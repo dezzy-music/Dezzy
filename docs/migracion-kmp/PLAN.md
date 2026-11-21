@@ -11,6 +11,8 @@
 | Repo nuevo | `dezzy-music/dezzy-app`, **privado** |
 | Escritorio | **Se queda en Electron.** La app KMP es para Android (e iOS más adelante). Escritorio y móvil se entienden por protocolos (Connect, Juntos, Nostr), no por código compartido |
 | App Android actual | Sigue en GPL-3.0 con aviso de marca (sección 7e, `TRADEMARKS.md`) hasta que la sustituya la nueva |
+| Compilar al final de cada fase | **Sí** (autorizado por Dezzy el 2026-11-21) |
+| Interfaz y reproductores | **100 % de Dezzy**: la interfaz de la app (`com/dezzy/music/ui/`) y todos los reproductores (Aurora, Classic, Dezzy, Spotify, Deezer, Ipod, Vinyl, MiniPlayer, etc.) son autoría original de Dezzy. Se portan directamente a Compose Multiplatform sin necesidad de bocetos A/B/C. |
 
 
 ## 0. Por qué existe esto
@@ -29,10 +31,11 @@ Es lo único que hace que la licencia nueva sea válida. Si una sesión las romp
 **Se puede abrir y traducir:**
 1. `antigravity/dezzy-desktop/` entero (17 commits, todos de Dezzy; dependencias MIT/ISC).
 2. Los archivos de [`archivos-propios.txt`](archivos-propios.txt) (124 archivos `.kt` que creó Dezzy), **salvo** las excepciones de §1.1.
-3. Los bocetos de `OpenTune/design/*.html` (son de Dezzy).
-4. Este documento y los que cuelguen de `docs/migracion-kmp/`.
-5. Documentación pública de APIs y protocolos (LRCLIB, Last.fm, Nostr NIPs, Gemini, Media3, Compose…).
-6. Librerías con licencia Apache-2.0, MIT, BSD, ISC o LGPL enlazada dinámicamente.
+3. La interfaz completa de la app en `OpenTune/app/src/main/kotlin/com/dezzy/music/ui/` (reproductores Aurora, Classic, Dezzy, Deezer, Ipod, Spotify, Vinyl, MiniPlayer, componentes, navegación y pantallas: es diseño y código 100% de Dezzy).
+4. Los bocetos de `OpenTune/design/*.html` (son de Dezzy).
+5. Este documento y los que cuelguen de `docs/migracion-kmp/`.
+6. Documentación pública de APIs y protocolos (LRCLIB, Last.fm, Nostr NIPs, Gemini, Media3, Compose…).
+7. Librerías con licencia Apache-2.0, MIT, BSD, ISC o LGPL enlazada dinámicamente.
 
 **No se puede abrir mientras se implementa** (ni para «mirar cómo lo hacía»):
 - Cualquier archivo de `OpenTune/` que **no** esté en `archivos-propios.txt`: módulos `innertube`, `kugou`, `lrclib`, `lastfm`, `simpmusic`, `betterlyrics`, `kizzy`, `canvas`, `shazamkit`, `artistvideo` y el grueso de `app/`.
@@ -281,10 +284,10 @@ Cada fase termina con: compila en Android, se ha probado en marcha (emulador o d
 
 | # | Fase | Entregable | Depende de | Estado |
 |---|---|---|---|---|
-| 0 | Cimientos | Repo nuevo con licencia, plantilla KMP, CI, «hola» en Android | — | pendiente |
-| 1 | Núcleo | `core:model`, `core:net`, `core:database`, `core:prefs`, Koin | 0 | pendiente |
-| 2 | Catálogo | `source:youtube`: inicio, búsqueda, álbum, artista, playlist | 1 | pendiente |
-| 3 | Audio | `source:stream` + poToken + caché de URLs + prioridades | 1 | pendiente |
+| 0 | Cimientos | Repo nuevo con licencia, plantilla KMP, CI, «hola» en Android | — | completada |
+| 1 | Núcleo | `core:model`, `core:net`, `core:database`, `core:prefs`, Koin | 0 | completada |
+| 2 | Catálogo | `source:youtube`: inicio, búsqueda, álbum, artista, playlist | 1 | completada |
+| 3 | Audio | `source:stream` + poToken + caché de URLs + prioridades | 1 | completada |
 | 4 | Reproductor | `feature:player` con servicio, notificación y controles del sistema | 3 | pendiente |
 | 5 | UI base | Tema, navegación, inicio, buscar, biblioteca, reproductor (1 estilo) | 2, 4 | pendiente |
 | 6 | Cuentas | Inicio de sesión con YouTube y Spotify, sesiones a prueba de fallos, importar Spotify | 5 | pendiente |
@@ -341,8 +344,9 @@ graph LR
 - **Hecho cuando:** se oye, se pausa desde la notificación y la pantalla de bloqueo, y la cola avanza sola.
 
 ### Fase 5 — UI base
-- Antes de cada pantalla: **3 bocetos HTML (A/B/C) en `design/`, abrirlos en Chrome y esperar la elección** (regla del usuario). Se pueden reutilizar los ya aprobados.
-- Inicio, Buscar, Biblioteca, Álbum/Artista/Playlist, reproductor completo y mini, ajustes básicos. Edge-to-edge en Android.
+- **Portar la interfaz 100% original de Dezzy** desde `OpenTune/app/src/main/kotlin/com/dezzy/music/ui/` hacia Compose Multiplatform.
+- Incluye el diseño exacto: pantallas (Inicio, Buscar, Biblioteca, Álbum/Artista/Playlist, Ajustes) y reproductores originales (Aurora, Classic, Dezzy, Deezer, Ipod, Spotify, Vinyl, MiniPlayer) adaptados a los nuevos modelos de dominio KMP.
+- Edge-to-edge en Android y soporte de temas/paletas dinámicas.
 
 ### Fases 6 a 10
 - Siguen §3 punto por punto. Para cada función: leer su apartado en §3, buscar si hay versión propia (`archivos-propios.txt` o `dezzy-desktop`) y traducirla; si no, escribirla de nuevo.
@@ -374,5 +378,9 @@ graph LR
 - Las marcas de tiempo del historial son hora local guardada como UTC.
 - La notificación se quedaba en la canción anterior al hacer crossfade: el metadato debe seguir a la canción que suena, no a la que se carga.
 - Prefetch con índice −1 rompía la cola: validar índices siempre.
+- En pruebas unitarias JVM de Android (`testDebugUnitTest`) no hay `Context` disponible: las implementaciones de plataforma de `SecureStorage` deben tener almacenamiento en memoria de respaldo para no romper la suite de pruebas.
 - Ningún secreto del dueño dentro del binario: todo lo de pago lo pone el usuario (BYOK).
 - Commits y PR **sin** firma de Claude.
+- El cliente iOS (`clientName: "iOS"`, version `"20.11.6"`) devuelve streams directos en AAC (itags 140/139) sin requerir descifrado por JS.
+- La verificación con probe HTTP 206 (`Range: bytes=0-1024`) confirma inmediatamente que la URL de audio es accesible sin bloqueos 403.
+- En pruebas unitarias de corrutinas (`runTest`), usar resolución secuencial con fallback protegido por `Mutex` para evitar corrutinas huérfanas (`UncompletedCoroutinesError`).
