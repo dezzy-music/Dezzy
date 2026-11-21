@@ -13,6 +13,8 @@
 | App Android actual | Sigue en GPL-3.0 con aviso de marca (sección 7e, `TRADEMARKS.md`) hasta que la sustituya la nueva |
 | Compilar al final de cada fase | **Sí** (autorizado por Dezzy el 2026-11-21) |
 | Interfaz y reproductores | **100 % de Dezzy**: la interfaz de la app (`com/dezzy/music/ui/`) y todos los reproductores (Aurora, Classic, Dezzy, Spotify, Deezer, Ipod, Vinyl, MiniPlayer, etc.) son autoría original de Dezzy. Se portan directamente a Compose Multiplatform sin necesidad de bocetos A/B/C. |
+| Compatibilidad y hardware | **Android 6.0+ (API 23+)**: optimizado para teléfonos con recursos limitados (bajo consumo de memoria, buffers acotados en streaming, sin fugas de corrutinas ni saturación de GC). |
+| Logins, lossless y descargas | Reconstrucción limpia en KMP basada en el flujo y comportamiento exacto del código creado por Dezzy (`lossless/`, `spotify/`, `playback/DownloadPostProcessor.kt`, logins WebView). |
 
 
 ## 0. Por qué existe esto
