@@ -144,3 +144,7 @@ app/src/main/kotlin/com/dezzy/music/ui/player/SpotifyPlayer.kt
 app/src/main/kotlin/com/dezzy/music/ui/player/Thumbnail.kt
 app/src/main/kotlin/com/dezzy/music/ui/player/VideoModePlayer.kt
 app/src/main/kotlin/com/dezzy/music/ui/player/VinylPlayer.kt
+app/src/main/cpp/CMakeLists.txt
+app/src/main/cpp/dezzy_dsp.cpp
+app/src/main/cpp/dezzy_dsp.hpp
+app/src/main/kotlin/com/dezzy/music/audio/DspFallbackEngine.kt
