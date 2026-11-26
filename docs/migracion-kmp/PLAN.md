@@ -290,7 +290,7 @@ Cada fase termina con: compila en Android, se ha probado en marcha (emulador o d
 | 1 | Núcleo | `core:model`, `core:net`, `core:database`, `core:prefs`, Koin | 0 | completada (1b, rama `fase-1b-3b-cimientos`): SQLDelight persistente compatible con Android 6, Keystore AES-GCM, Koin arrancado |
 | 2 | Catálogo | `source:youtube`: inicio, búsqueda, álbum, artista, playlist | 1 | completada |
 | 3 | Audio | `source:stream` + poToken + caché de URLs + prioridades | 1 | **hecha sin probar en el móvil** (3b): WebView con BotGuard real, resolvedor portado de Dezzy Desktop, caché persistente, deduplicación y plazas; falta probarla en un dispositivo |
-| 4 | Reproductor | `feature:player` con servicio, notificación y controles del sistema | 3 | pendiente |
+| 4 | Reproductor | `feature:player` con servicio, notificación y controles del sistema | 3 | hecha sin probar en el móvil (fase-4-reproductor, 2d10fca; faltan radio «a continuación», saltar silencios y ecualizador) |
 | 5 | UI base | Tema, navegación, inicio, buscar, biblioteca, reproductor (1 estilo) | 2, 4 | pendiente |
 | 6 | Cuentas | Inicio de sesión con YouTube y Spotify, sesiones a prueba de fallos, importar Spotify | 5 | pendiente |
 | 7 | Letras y vídeo | Letras sincronizadas, traducción, modo vídeo, canvas | 5 | pendiente |
