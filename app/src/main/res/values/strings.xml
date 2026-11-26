@@ -1091,4 +1091,31 @@ Dezzy will only extract your token, and everything else is stored locally.</stri
     <string name="system_prompt_placeholder">Custom instructions for AI translation...</string>
 
     <string name="lyrics_translation_title">Lyrics Translation</string>
+
+    <string name="app_interface_theme">App theme</string>
+    <string name="app_interface_theme_desc">Switch between Normal (Material 3), LiquidGlass, and Nothing OS 3.0</string>
+    <string name="app_interface_theme_normal">Normal</string>
+    <string name="app_interface_theme_liquid_glass">LiquidGlass</string>
+    <string name="app_interface_theme_nothing">Nothing OS</string>
+    <string name="liquid_glass_intensity">LiquidGlass intensity</string>
+    <string name="liquid_glass_intensity_subtle">Subtle</string>
+    <string name="liquid_glass_intensity_pure">Pure Apple</string>
+    <string name="liquid_glass_intensity_intense">Intense</string>
+    <string name="bubble_island_mode">Dynamic Island behavior</string>
+    <string name="bubble_island_mode_auto">Smart (hide if system has island)</string>
+    <string name="bubble_island_mode_always">Always show LiquidGlass Island</string>
+    <string name="bubble_island_mode_system">System native island only</string>
+    <string name="music_recognition_bubble">Recognition bubble</string>
+    <string name="music_recognition_bubble_desc">Identify songs from any app without leaving it</string>
+    <string name="music_recognition_bubble_active">Bubble active in background — switch to any app and tap it</string>
+    <string name="music_recognition_source_mic">Microphone</string>
+    <string name="music_recognition_source_internal">Internal audio (10+)</string>
+    <string name="music_recognition_listening_mic">Listening via mic…</string>
+    <string name="music_recognition_listening_internal">Listening to device audio…</string>
+    <string name="music_recognition_bubble_listen_now">Listen now</string>
+    <string name="music_recognition_bubble_close">Close bubble</string>
+    <string name="music_recognition_bubble_channel">Music recognition bubble</string>
+    <string name="music_recognition_internal_silent">No internal audio detected (app may mute or block capture)</string>
+    <string name="player_style_apply">Apply style</string>
+    <string name="player_style_in_use">Active</string>
 </resources>

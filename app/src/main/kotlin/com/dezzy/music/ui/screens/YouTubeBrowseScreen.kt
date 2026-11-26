@@ -35,7 +35,7 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.dezzy.music.ui.component.glass.DezzyIconButton as IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -62,7 +62,6 @@ import com.dezzy.music.constants.ListItemHeight
 import com.dezzy.music.extensions.togglePlayPause
 import com.dezzy.music.models.toMediaMetadata
 import com.dezzy.music.playback.queues.YouTubeQueue
-import com.dezzy.music.ui.component.IconButton
 import com.dezzy.music.ui.component.LocalMenuState
 import com.dezzy.music.ui.component.NavigationTitle
 import com.dezzy.music.ui.component.YouTubeGridItem

@@ -37,17 +37,17 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.dezzy.music.ui.component.glass.DezzyIconButton as IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import com.dezzy.music.ui.component.ConnectedButtonShapes
 import com.dezzy.music.ui.component.StandardToggleButton
 import com.dezzy.music.ui.component.ToggleColors
-import androidx.compose.material3.OutlinedButton
+import com.dezzy.music.ui.component.glass.DezzyOutlinedButton as OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.dezzy.music.ui.component.glass.DezzyTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf

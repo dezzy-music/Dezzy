@@ -57,12 +57,12 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedIconButton
+import com.dezzy.music.ui.component.glass.DezzyOutlinedButton as OutlinedButton
+import com.dezzy.music.ui.component.glass.DezzyOutlinedIconButton as OutlinedIconButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.dezzy.music.ui.component.glass.DezzyTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import com.dezzy.music.constants.ThumbnailCornerRadiusKey
@@ -149,6 +149,10 @@ import com.dezzy.music.constants.DisableBlurKey
 import com.dezzy.music.constants.PlayerButtonsStyle
 import com.dezzy.music.constants.PlayerButtonsStyleKey
 import com.dezzy.music.ui.theme.PlayerColorExtractor
+import com.dezzy.music.ui.theme.LocalLiquidGlassBackdrop
+import com.dezzy.music.ui.theme.isLiquidGlassTheme
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.dezzy.music.constants.QueuePeekHeight
 import com.dezzy.music.constants.SliderStyle
 import com.dezzy.music.constants.SliderStyleKey
@@ -977,33 +981,43 @@ fun BottomSheetPlayer(
             )
         }
 
-        if (!state.isCollapsed &&
-            playerDesignStyle != PlayerDesignStyle.V5 &&
+        val isGlass = isLiquidGlassTheme()
+        val usesSharedBackdrop = playerDesignStyle != PlayerDesignStyle.V5 &&
             playerDesignStyle != PlayerDesignStyle.V7 &&
             playerDesignStyle != PlayerDesignStyle.IPOD &&
             playerDesignStyle != PlayerDesignStyle.SPOTIFY &&
             playerDesignStyle != PlayerDesignStyle.CAR &&
-            // APPLE_MUSIC and LIVE_MESH are fully independent players — no overlay
             playerDesignStyle != PlayerDesignStyle.APPLE_MUSIC &&
             playerDesignStyle != PlayerDesignStyle.LIVE_MESH &&
             playerDesignStyle != PlayerDesignStyle.AURORA &&
-            // Clásico pinta su propio degradado con el color de la carátula.
             playerDesignStyle != PlayerDesignStyle.V1 &&
-            // Los cuatro estilos rediseñados pintan su propio fondo (claro u oscuro).
             playerDesignStyle !in RedesignedPlayerStyles
-        ) {
-            PlayerBackground(
-                playerBackground = playerBackground,
-                mediaMetadata = mediaMetadata,
-                gradientColors = gradientColors,
-                disableBlur = disableBlur,
-                blurRadius = blurRadius,
-                playerCustomImageUri = playerCustomImageUri,
-                playerCustomBlur = playerCustomBlur,
-                playerCustomContrast = playerCustomContrast,
-                playerCustomBrightness = playerCustomBrightness
-            )
+        val playerBackdrop = rememberLayerBackdrop()
+
+        if (!state.isCollapsed && usesSharedBackdrop) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(if (isGlass) Modifier.layerBackdrop(playerBackdrop) else Modifier),
+            ) {
+                PlayerBackground(
+                    playerBackground = playerBackground,
+                    mediaMetadata = mediaMetadata,
+                    gradientColors = gradientColors,
+                    disableBlur = disableBlur,
+                    blurRadius = blurRadius,
+                    playerCustomImageUri = playerCustomImageUri,
+                    playerCustomBlur = playerCustomBlur,
+                    playerCustomContrast = playerCustomContrast,
+                    playerCustomBrightness = playerCustomBrightness
+                )
+            }
         }
+
+        androidx.compose.runtime.CompositionLocalProvider(
+            LocalLiquidGlassBackdrop provides if (isGlass && usesSharedBackdrop) playerBackdrop else null,
+        ) {
+        Box(modifier = Modifier.fillMaxSize()) {
 
 // distance
 
@@ -1461,6 +1475,8 @@ fun BottomSheetPlayer(
                 }
             }
         }
+        }
+        } // Closes CompositionLocalProvider(LocalLiquidGlassBackdrop)
 
     }
 

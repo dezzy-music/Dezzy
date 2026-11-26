@@ -41,8 +41,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
+import com.dezzy.music.ui.component.glass.DezzyGlassContainer
+import com.dezzy.music.ui.component.glass.DezzySwitch as Switch
 import androidx.compose.material3.Text
+import com.dezzy.music.ui.theme.NothingLedBadge
+import com.dezzy.music.ui.theme.dezzyStyledSurface
+import com.dezzy.music.ui.theme.isCustomStyledTheme
+import com.dezzy.music.ui.theme.isNothingTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
@@ -175,6 +180,33 @@ fun DezzyStatusChip(
     modifier: Modifier = Modifier,
 ) {
     val cs = MaterialTheme.colorScheme
+    if (isNothingTheme()) {
+        NothingLedBadge(
+            text = text,
+            active = active,
+            modifier = modifier,
+        )
+        return
+    }
+    if (isCustomStyledTheme()) {
+        DezzyGlassContainer(
+            shape = CircleShape,
+            prominent = active,
+            tintColor = if (active) Color(0xFF28D68D) else Color.Unspecified,
+            useBackdrop = false,
+            modifier = modifier,
+        ) {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelMedium,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            )
+        }
+        return
+    }
     Surface(
         shape = CircleShape,
         color = if (active) cs.primaryContainer else cs.surfaceContainerHighest,
@@ -206,6 +238,20 @@ fun DezzySettingsRow(
     trailing: (@Composable () -> Unit)? = null,
     onClick: () -> Unit,
 ) {
+    if (isCustomStyledTheme()) {
+        DezzyGlassContainer(
+            shape = shape,
+            prominent = false,
+            useBackdrop = true,
+            onClick = onClick,
+            modifier = modifier
+                .fillMaxWidth()
+                .semantics(mergeDescendants = true) {},
+        ) {
+            DezzyRowContent(title = title, subtitle = subtitle, leading = leading, trailing = trailing)
+        }
+        return
+    }
     Surface(
         onClick = onClick,
         shape = shape,
@@ -275,11 +321,25 @@ fun DezzySettingsSwitchRow(
     subtitle: String? = null,
     tone: DezzyIconTone = DezzyIconTone.SECONDARY,
 ) {
+    val isStyled = isCustomStyledTheme()
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .then(
+                if (isStyled) {
+                    Modifier.dezzyStyledSurface(
+                        shape = shape,
+                        prominent = false,
+                        useBackdrop = true,
+                        enableShadow = false,
+                        refractionScale = 0.85f,
+                    )
+                } else {
+                    Modifier
+                        .clip(shape)
+                        .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                },
+            )
             .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
     ) {
         DezzyRowContent(
@@ -287,7 +347,7 @@ fun DezzySettingsSwitchRow(
             subtitle = subtitle,
             leading = { DezzySettingsIcon(icon, tone) },
             trailing = {
-                Switch(
+                com.dezzy.music.ui.component.glass.DezzySwitch(
                     checked = checked,
                     onCheckedChange = null,
                     modifier = Modifier.clearAndSetSemantics { },
@@ -336,6 +396,35 @@ fun DezzySettingsSearchPill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (isCustomStyledTheme()) {
+        DezzyGlassContainer(
+            shape = CircleShape,
+            prominent = false,
+            useBackdrop = true,
+            onClick = onClick,
+            modifier = modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.search),
+                    contentDescription = null,
+                    modifier = Modifier.size(24.dp),
+                )
+                Spacer(Modifier.width(16.dp))
+                Text(
+                    text = "Buscar en Ajustes",
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontSize = 16.sp,
+                )
+            }
+        }
+        return
+    }
     Surface(
         onClick = onClick,
         shape = CircleShape,
@@ -374,15 +463,7 @@ fun DezzySettingsAccountCard(
     modifier: Modifier = Modifier,
 ) {
     val cs = MaterialTheme.colorScheme
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(24.dp),
-        color = cs.primaryContainer,
-        contentColor = cs.onPrimaryContainer,
-        modifier = modifier
-            .fillMaxWidth()
-            .semantics(mergeDescendants = true) {},
-    ) {
+    val accountRow: @Composable (Color) -> Unit = { subtitleColor ->
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(16.dp),
@@ -427,7 +508,7 @@ fun DezzySettingsAccountCard(
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     fontSize = 13.sp,
-                    color = cs.onPrimaryContainer.copy(alpha = 0.85f),
+                    color = subtitleColor,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -438,6 +519,32 @@ fun DezzySettingsAccountCard(
                 modifier = Modifier.size(24.dp),
             )
         }
+    }
+    if (isCustomStyledTheme()) {
+        DezzyGlassContainer(
+            shape = RoundedCornerShape(24.dp),
+            prominent = isLoggedIn,
+            tintColor = if (isLoggedIn) cs.primary else Color.Unspecified,
+            useBackdrop = true,
+            onClick = onClick,
+            modifier = modifier
+                .fillMaxWidth()
+                .semantics(mergeDescendants = true) {},
+        ) {
+            accountRow(MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        return
+    }
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(24.dp),
+        color = cs.primaryContainer,
+        contentColor = cs.onPrimaryContainer,
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {},
+    ) {
+        accountRow(cs.onPrimaryContainer.copy(alpha = 0.85f))
     }
 }
 

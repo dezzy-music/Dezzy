@@ -17,7 +17,7 @@ import androidx.compose.runtime.collectAsState
 import kotlinx.coroutines.flow.MutableStateFlow
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.TextButton
+import com.dezzy.music.ui.component.glass.DezzyTextButton as TextButton
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.TabRowDefaults
@@ -75,12 +75,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
+import com.dezzy.music.ui.component.glass.DezzyButton as Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import com.dezzy.music.ui.component.glass.DezzyFilterChip as FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -366,7 +366,7 @@ fun PublicRoomsScreen(
                 }
             },
             navigationIcon = {
-                androidx.compose.material3.IconButton(
+                com.dezzy.music.ui.component.glass.DezzyIconButton(
                     onClick = { if (selectedTab == 1) selectedTab = 0 else navController.navigateUp() }
                 ) {
                     Icon(painterResource(R.drawable.arrow_back), contentDescription = "Volver")
@@ -374,7 +374,7 @@ fun PublicRoomsScreen(
             },
             actions = {
                 if (selectedTab == 0) {
-                    androidx.compose.material3.IconButton(
+                    com.dezzy.music.ui.component.glass.DezzyIconButton(
                         onClick = {
                             showSearch = !showSearch
                             if (!showSearch) searchQuery = ""
@@ -386,7 +386,7 @@ fun PublicRoomsScreen(
                             modifier = Modifier.size(22.dp),
                         )
                     }
-                    androidx.compose.material3.IconButton(
+                    com.dezzy.music.ui.component.glass.DezzyIconButton(
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             fetchRooms()
@@ -474,7 +474,7 @@ fun PublicRoomsScreen(
                             },
                             trailingIcon = {
                                 if (searchQuery.isNotEmpty()) {
-                                    androidx.compose.material3.IconButton(onClick = { searchQuery = "" }) {
+                                    com.dezzy.music.ui.component.glass.DezzyIconButton(onClick = { searchQuery = "" }) {
                                         Icon(painterResource(R.drawable.close), contentDescription = null, modifier = Modifier.size(18.dp))
                                     }
                                 }
@@ -675,11 +675,11 @@ fun PublicRoomsScreen(
                         .padding(horizontal = 12.dp),
                     trailingIcon = {
                         if (privateRoomCode.isNotEmpty()) {
-                            androidx.compose.material3.IconButton(onClick = { privateRoomCode = "" }) {
+                            com.dezzy.music.ui.component.glass.DezzyIconButton(onClick = { privateRoomCode = "" }) {
                                 Icon(painterResource(R.drawable.close), null, modifier = Modifier.size(18.dp))
                             }
                         } else Row(verticalAlignment = Alignment.CenterVertically) {
-                            androidx.compose.material3.IconButton(
+                            com.dezzy.music.ui.component.glass.DezzyIconButton(
                                 onClick = {
                                     val text = clipboard.getText()?.text?.trim().orEmpty()
                                     if (text.isNotBlank()) {

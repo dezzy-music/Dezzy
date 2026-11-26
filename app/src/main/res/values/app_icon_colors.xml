@@ -9,4 +9,7 @@
     <color name="app_icon_bg_5">#FF7A59</color>
     <color name="app_icon_bg_6">#14532D</color>
     <color name="app_icon_bg_7">#F7F5FF</color>
+    <color name="app_icon_bg_8">#07080B</color>
+    <color name="app_icon_bg_9">#F2F2EC</color>
+    <color name="app_icon_bg_10">#0B0D14</color>
 </resources>

@@ -23,6 +23,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <!-- Social «Cerca»: radar Bluetooth LE de oyentes de Dezzy al lado (sin ubicación en Android 12+) -->
     <uses-permission
@@ -431,6 +433,96 @@
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
         </activity-alias>
+        <activity-alias
+            android:name=".AppIcon_d_8"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_d_8"
+            android:roundIcon="@mipmap/ic_launcher_d_8"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".AppIcon_d_9"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_d_9"
+            android:roundIcon="@mipmap/ic_launcher_d_9"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".AppIcon_d_10"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_d_10"
+            android:roundIcon="@mipmap/ic_launcher_d_10"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".AppIcon_star_8"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_star_8"
+            android:roundIcon="@mipmap/ic_launcher_star_8"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".AppIcon_star_9"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_star_9"
+            android:roundIcon="@mipmap/ic_launcher_star_9"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".AppIcon_star_10"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_star_10"
+            android:roundIcon="@mipmap/ic_launcher_star_10"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
 
         <provider
             android:name="androidx.core.content.FileProvider"
@@ -475,6 +567,22 @@
         <service
             android:name=".playback.BubbleService"
             android:exported="false" />
+
+        <service
+            android:name=".recognition.RecognitionBubbleService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync|microphone|mediaProjection" />
+
+        <service
+            android:name=".recognition.RecognitionTileService"
+            android:exported="true"
+            android:icon="@drawable/mic"
+            android:label="@string/music_recognition_bubble"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
 
         <service
             android:name=".spotify.SpotifyPreloadService"
@@ -533,6 +641,13 @@
             android:name=".ui.screens.settings.PoTokenExtractionActivity"
             android:exported="false"
             android:theme="@style/Theme.Dezzy" />
+
+        <activity
+            android:name=".recognition.RecognitionCapturePermissionActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
     </application>
 
 </manifest>

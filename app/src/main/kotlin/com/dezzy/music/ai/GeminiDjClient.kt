@@ -225,7 +225,7 @@ class GeminiDjClient(private val client: OkHttpClient, private val apiKey: Strin
     suspend fun generateSearchQuery(userRequest: String, sentiment: String): Result<String> = withContext(Dispatchers.IO) {
         try {
             val modelId = MODEL_ID
-            val prompt = "El usuario de una app de música ha introducido la siguiente petición textual: '$userRequest'. El análisis de sentimiento detectó que su estado de ánimo es: '$sentiment'. Tu tarea es devolver ÚNICAMENTE los términos de búsqueda ideales (nombre de género, artista o mood) para buscar en YouTube Music. Por ejemplo, si dice 'acabo de terminar con mi novia', devuelve 'sad breakup songs' o 'canciones tristes de desamor'. Si dice 'vamos a entrenar', devuelve 'workout hype music'. Devuelve SOLO la consulta de búsqueda, sin comillas, ni explicaciones adicionales."
+            val prompt = "El usuario de una app de música ha introducido la siguiente petición textual: '$userRequest'. El análisis de sentimiento detectó que su estado de ánimo es: '$sentiment'. Tu tarea es devolver ÚNICAMENTE los términos de búsqueda ideales (nombre de género, artista o mood) para buscar en YouTube Music. Por ejemplo, si dice 'acabo de terminar con mi novia', devuelve 'sad breakup songs' o 'canciones tristes de desamor'. Si dice 'vamos a entrenar', devuelve 'workout hype music'. Nunca repitas palabras genéricas de la petición como 'vibra', 'vibe', 'mood' o 'mix': tradúcelas a géneros o ambientes concretos. Devuelve SOLO la consulta de búsqueda, sin comillas, ni explicaciones adicionales."
             
             val jsonBody = JSONObject().apply {
                 put("contents", JSONArray().apply {

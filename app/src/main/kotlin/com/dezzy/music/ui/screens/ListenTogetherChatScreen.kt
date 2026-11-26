@@ -18,6 +18,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import com.dezzy.music.ui.component.glass.DezzyIconButton as IconButton
+import com.dezzy.music.ui.component.glass.DezzyFloatingActionButton as FloatingActionButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,7 +45,6 @@ import com.dezzy.music.listentogether.ListenTogetherClient
 import com.dezzy.music.listentogether.RoomState
 import com.dezzy.music.models.MediaMetadata
 import com.dezzy.music.playback.queues.YouTubeQueue
-import com.dezzy.music.ui.component.IconButton
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject

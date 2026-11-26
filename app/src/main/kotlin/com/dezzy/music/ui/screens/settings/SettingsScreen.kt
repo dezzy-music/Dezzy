@@ -43,6 +43,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.Color
+import com.dezzy.music.ui.theme.isCustomStyledTheme
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
@@ -191,6 +193,7 @@ fun SettingsScreen(
         onUpdateClick = { navController.navigate("settings/update") },
     )
 
+    val isStyled = isCustomStyledTheme()
     Scaffold(
         topBar = {
             if (!showSearchBar) {
@@ -214,13 +217,13 @@ fun SettingsScreen(
                     },
                     scrollBehavior = scrollBehavior,
                     colors = TopAppBarDefaults.largeTopAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
-                        scrolledContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
+                        containerColor = if (isStyled) Color.Transparent else MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
+                        scrolledContainerColor = if (isStyled) Color.Black.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
                     ),
                 )
             }
         },
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = if (isStyled) Color.Transparent else MaterialTheme.colorScheme.surface,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         modifier = Modifier.fillMaxSize(),
     ) { innerPadding ->

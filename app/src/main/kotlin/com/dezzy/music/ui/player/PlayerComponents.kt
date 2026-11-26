@@ -113,6 +113,8 @@ import com.dezzy.music.extensions.toggleRepeatMode
 import com.dezzy.music.models.MediaMetadata
 import com.dezzy.music.playback.PlayerConnection
 import com.dezzy.music.ui.component.BottomSheetPageState
+import com.dezzy.music.ui.component.glass.DezzyGlassSurfaceButton
+import com.dezzy.music.ui.theme.isCustomStyledTheme
 import com.dezzy.music.ui.component.BottomSheetState
 import com.dezzy.music.ui.component.MenuState
 import com.dezzy.music.ui.component.PlayerSliderTrack
@@ -1397,35 +1399,31 @@ fun PlayerPlaybackControls(
 
                 Spacer(Modifier.width(8.dp))
 
-                Box(
-                    modifier =
-                        Modifier
-                            .size(72.dp)
-                            .clip(RoundedCornerShape(playPauseRoundness))
-                            .background(textButtonColor)
-                            .clickable {
-                                if (playbackState == STATE_ENDED) {
-                                    playerConnection.player.seekTo(0, 0)
-                                    playerConnection.player.playWhenReady = true
-                                } else {
-                                    playerConnection.player.togglePlayPause()
-                                }
-                            },
+                DezzyGlassSurfaceButton(
+                    onClick = {
+                        if (playbackState == STATE_ENDED) {
+                            playerConnection.player.seekTo(0, 0)
+                            playerConnection.player.playWhenReady = true
+                        } else {
+                            playerConnection.player.togglePlayPause()
+                        }
+                    },
+                    shape = RoundedCornerShape(playPauseRoundness),
+                    normalContainerColor = textButtonColor,
+                    normalContentColor = iconButtonColor,
+                    prominent = true,
+                    modifier = Modifier.size(72.dp),
                 ) {
                     if (isLoading) {
                         CircularProgressIndicator(
-                            modifier = Modifier
-                                .align(Alignment.Center)
-                                .size(36.dp),
-                            color = iconButtonColor,
+                            modifier = Modifier.size(36.dp),
+                            color = if (isCustomStyledTheme()) androidx.compose.material3.LocalContentColor.current else iconButtonColor,
                         )
                     } else {
-                        Image(
+                        Icon(
                             painter =
                                 painterResource(
-                                    if (playbackState ==
-                                        STATE_ENDED
-                                    ) {
+                                    if (playbackState == STATE_ENDED) {
                                         R.drawable.replay
                                     } else if (isPlaying) {
                                         R.drawable.pause
@@ -1434,11 +1432,8 @@ fun PlayerPlaybackControls(
                                     },
                                 ),
                             contentDescription = null,
-                            colorFilter = ColorFilter.tint(iconButtonColor),
-                            modifier =
-                                Modifier
-                                    .align(Alignment.Center)
-                                    .size(36.dp),
+                            tint = if (isCustomStyledTheme()) androidx.compose.material3.LocalContentColor.current else iconButtonColor,
+                            modifier = Modifier.size(36.dp),
                         )
                     }
                 }
@@ -1481,29 +1476,26 @@ fun PlayerPlaybackControls(
                     .fillMaxWidth()
                     .padding(horizontal = PlayerHorizontalPadding)
             ) {
-                Surface(
+                DezzyGlassSurfaceButton(
                     onClick = playerConnection::seekToPrevious,
                     enabled = canSkipPrevious,
                     shape = CircleShape,
-                    color = Color.Transparent,
-                    modifier = Modifier.size(64.dp)
+                    normalContainerColor = Color.Transparent,
+                    normalContentColor = textBackgroundColor,
+                    prominent = false,
+                    modifier = Modifier.size(64.dp),
                 ) {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.skip_previous),
-                            contentDescription = null,
-                            tint = textBackgroundColor.copy(
-                                alpha = if (canSkipPrevious) 1f else 0.4f
-                            ),
-                            modifier = Modifier.size(44.dp)
-                        )
-                    }
+                    Icon(
+                        painter = painterResource(R.drawable.skip_previous),
+                        contentDescription = null,
+                        tint = textBackgroundColor.copy(
+                            alpha = if (canSkipPrevious) 1f else 0.4f
+                        ),
+                        modifier = Modifier.size(44.dp)
+                    )
                 }
 
-                Surface(
+                DezzyGlassSurfaceButton(
                     onClick = {
                         if (playbackState == STATE_ENDED) {
                             playerConnection.player.seekTo(0, 0)
@@ -1513,32 +1505,29 @@ fun PlayerPlaybackControls(
                         }
                     },
                     shape = CircleShape,
-                    color = Color.Transparent,
-                    modifier = Modifier.size(72.dp)
+                    normalContainerColor = Color.Transparent,
+                    normalContentColor = textBackgroundColor,
+                    prominent = true,
+                    modifier = Modifier.size(72.dp),
                 ) {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (isLoading) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(44.dp),
-                                color = textBackgroundColor,
-                            )
-                        } else {
-                            Icon(
-                                painter = painterResource(
-                                    when {
-                                        playbackState == STATE_ENDED -> R.drawable.replay
-                                        isPlaying -> R.drawable.pause
-                                        else -> R.drawable.play
-                                    }
-                                ),
-                                contentDescription = null,
-                                tint = textBackgroundColor,
-                                modifier = Modifier.size(52.dp)
-                            )
-                        }
+                    if (isLoading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(44.dp),
+                            color = textBackgroundColor,
+                        )
+                    } else {
+                        Icon(
+                            painter = painterResource(
+                                when {
+                                    playbackState == STATE_ENDED -> R.drawable.replay
+                                    isPlaying -> R.drawable.pause
+                                    else -> R.drawable.play
+                                }
+                            ),
+                            contentDescription = null,
+                            tint = textBackgroundColor,
+                            modifier = Modifier.size(52.dp)
+                        )
                     }
                 }
 

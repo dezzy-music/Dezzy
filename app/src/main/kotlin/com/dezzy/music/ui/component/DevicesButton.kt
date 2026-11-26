@@ -6,17 +6,24 @@
 
 package com.dezzy.music.ui.component
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -25,7 +32,10 @@ import androidx.compose.ui.unit.dp
 import androidx.mediarouter.media.MediaRouteSelector
 import androidx.mediarouter.media.MediaRouter
 import com.dezzy.music.R
+import com.dezzy.music.connect.DezzyConnect
+import com.dezzy.music.connect.DezzyConnectSession
 import com.dezzy.music.playback.cast.CastOptionsProvider
+import com.dezzy.music.ui.component.glass.DezzyIconButton
 import com.google.android.gms.cast.CastMediaControlIntent
 
 /**
@@ -45,15 +55,30 @@ fun DevicesButton(
     idleIcon: Int = R.drawable.devices,
 ) {
     val casting = rememberIsCasting()
+    val dzDevices by DezzyConnect.devices.collectAsState()
+    val dzRole by DezzyConnectSession.role.collectAsState()
+    val remotePlaying = !casting && dzRole == null && dzDevices.any { it.available && it.now?.playing == true }
     var showSheet by remember { mutableStateOf(false) }
 
-    IconButton(onClick = { showSheet = true }, modifier = modifier) {
-        Icon(
-            painter = painterResource(if (casting) R.drawable.cast_connected else idleIcon),
-            contentDescription = "Conectar a un dispositivo",
-            tint = if (casting) activeTint else tint,
-            modifier = Modifier.size(iconSize),
-        )
+    DezzyIconButton(onClick = { showSheet = true }, modifier = modifier) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                painter = painterResource(if (casting) R.drawable.cast_connected else idleIcon),
+                contentDescription = "Conectar a un dispositivo",
+                tint = if (casting) activeTint else tint,
+                modifier = Modifier.size(iconSize),
+            )
+            if (remotePlaying) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = 2.dp, y = (-2).dp)
+                        .size(7.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary),
+                )
+            }
+        }
     }
 
     if (showSheet) {

@@ -26,7 +26,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.dezzy.music.ui.component.glass.DezzyIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -72,7 +72,6 @@ import com.dezzy.music.playback.queues.ListQueue
 import com.dezzy.music.playback.queues.YouTubeQueue
 import com.dezzy.music.ui.component.ChipsRow
 import com.dezzy.music.ui.component.HideOnScrollFAB
-import com.dezzy.music.ui.component.IconButton
 import com.dezzy.music.ui.component.LocalMenuState
 import com.dezzy.music.ui.component.NavigationTitle
 import com.dezzy.music.ui.component.SongListItem

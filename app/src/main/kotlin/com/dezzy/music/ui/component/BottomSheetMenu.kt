@@ -33,6 +33,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
+import com.dezzy.music.ui.theme.dezzyStyledSurface
+import com.dezzy.music.ui.theme.isCustomStyledTheme
 
 val LocalMenuState = compositionLocalOf { MenuState() }
 
@@ -66,13 +68,16 @@ fun BottomSheetMenu(
     val focusManager = LocalFocusManager.current
 
     if (state.isVisible) {
+        val isStyled = isCustomStyledTheme()
+        val glassShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
         ModalBottomSheet(
             onDismissRequest = {
                 focusManager.clearFocus()
                 state.isVisible = false
             },
-            containerColor = background,
+            containerColor = if (isStyled) Color.Transparent else background,
             contentColor = MaterialTheme.colorScheme.onSurface,
+            shape = if (isStyled) glassShape else BottomSheetDefaults.ExpandedShape,
             dragHandle = {
                 Box(
                     modifier = Modifier
@@ -87,6 +92,18 @@ fun BottomSheetMenu(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .then(
+                        if (isStyled) {
+                            Modifier.dezzyStyledSurface(
+                                shape = glassShape,
+                                prominent = false,
+                                useBackdrop = false,
+                                enableShadow = true,
+                            )
+                        } else {
+                            Modifier
+                        }
+                    )
                     .padding(horizontal = 20.dp)
                     .weight(1f, fill = false)
             ) {

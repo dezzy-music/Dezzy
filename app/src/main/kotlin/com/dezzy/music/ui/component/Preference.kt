@@ -43,10 +43,12 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
+import com.dezzy.music.ui.component.glass.DezzySwitch as Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.dezzy.music.ui.component.glass.DezzyTextButton as TextButton
+import com.dezzy.music.ui.theme.dezzyStyledSurface
+import com.dezzy.music.ui.theme.isCustomStyledTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
@@ -157,16 +159,34 @@ fun PreferenceEntry(
     if (inGroup) {
         rowContent()
     } else {
+        val isStyled = isCustomStyledTheme()
         Card(
             shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                containerColor = if (isStyled) {
+                    androidx.compose.ui.graphics.Color.Transparent
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerLow
+                },
             ),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             modifier = modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 1.dp)
-                .graphicsLayer { scaleX = scale; scaleY = scale },
+                .graphicsLayer { scaleX = scale; scaleY = scale }
+                .then(
+                    if (isStyled) {
+                        Modifier.dezzyStyledSurface(
+                            shape = RoundedCornerShape(20.dp),
+                            prominent = false,
+                            useBackdrop = true,
+                            enableShadow = false,
+                            refractionScale = 0.85f,
+                        )
+                    } else {
+                        Modifier
+                    },
+                ),
         ) {
             rowContent()
         }
@@ -665,13 +685,32 @@ fun PreferenceGroup(
                     .semantics { heading() },
             )
         }
+        val isStyled = isCustomStyledTheme()
         Card(
             shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                containerColor = if (isStyled) {
+                    androidx.compose.ui.graphics.Color.Transparent
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerLow
+                },
             ),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(
+                    if (isStyled) {
+                        Modifier.dezzyStyledSurface(
+                            shape = RoundedCornerShape(24.dp),
+                            prominent = false,
+                            useBackdrop = true,
+                            enableShadow = false,
+                            refractionScale = 0.88f,
+                        )
+                    } else {
+                        Modifier
+                    },
+                ),
         ) {
             CompositionLocalProvider(LocalPreferenceInGroup provides true) {
                 Column(content = content)

@@ -25,6 +25,7 @@ import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,9 +46,9 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledIconButton
+import com.dezzy.music.ui.component.glass.DezzyFilledIconButton as FilledIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.dezzy.music.ui.component.glass.DezzyIconButton as IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -90,6 +91,13 @@ import com.dezzy.music.LocalDatabase
 import com.dezzy.music.db.entities.ArtistEntity
 
 import com.dezzy.music.constants.MiniPlayerStyle
+import com.dezzy.music.ui.component.glass.DezzyFilledIconButton
+import com.dezzy.music.ui.component.glass.DezzyIconButton
+import com.dezzy.music.ui.theme.NothingVermilion
+import com.dezzy.music.ui.theme.dezzyStyledSurface
+import com.dezzy.music.ui.theme.isCustomStyledTheme
+import com.dezzy.music.ui.theme.isNothingTheme
+import com.dezzy.music.ui.theme.liquidGlassPressScale
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 
@@ -342,29 +350,54 @@ private fun MiniPlayerTransportButton(
     enabled: Boolean = true,
     isPrimary: Boolean = false
 ) {
+    val isStyled = isCustomStyledTheme()
+    val isNothing = isNothingTheme()
     val containerColor =
         if (isPrimary) MaterialTheme.colorScheme.surface else Color.Transparent
     val borderColor =
         if (enabled) MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
         else MaterialTheme.colorScheme.outline.copy(alpha = 0.12f)
-    val iconTint =
-        if (enabled) MaterialTheme.colorScheme.onSurface
-        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+    val iconTint = when {
+        !enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+        isNothing && isPrimary -> Color.White
+        else -> MaterialTheme.colorScheme.onSurface
+    }
+    val interactionSource = remember { MutableInteractionSource() }
 
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .then(modifier)
             .size(if (isPrimary) 40.dp else 36.dp)
-            .clip(CircleShape)
-            .background(containerColor)
-            .border(width = 1.dp, color = borderColor, shape = CircleShape)
-            .clickable(enabled = enabled, onClick = onClick)
+            .then(
+                if (isStyled) {
+                    Modifier
+                        .liquidGlassPressScale(interactionSource, enabled = enabled, pressedScale = 0.88f)
+                        .dezzyStyledSurface(
+                            shape = CircleShape,
+                            prominent = isPrimary,
+                            tintColor = if (isNothing && isPrimary) NothingVermilion else Color.Unspecified,
+                            useBackdrop = false,
+                            enableShadow = false,
+                        )
+                } else {
+                    Modifier
+                        .clip(CircleShape)
+                        .background(containerColor)
+                        .border(width = 1.dp, color = borderColor, shape = CircleShape)
+                }
+            )
+            .clickable(
+                interactionSource = interactionSource,
+                indication = androidx.compose.foundation.LocalIndication.current,
+                enabled = enabled,
+                onClick = onClick,
+            )
     ) {
         Icon(
             painter = painterResource(iconResId),
             contentDescription = contentDescription,
-            tint = iconTint,
+            tint = if (isStyled && !isNothing && isPrimary && enabled) MaterialTheme.colorScheme.onPrimary else iconTint,
             modifier = Modifier.size(if (isPrimary) 22.dp else 18.dp)
         )
     }
@@ -501,9 +534,10 @@ fun NewMiniPlayerContent(
         }
 
         // ── Ícono de Corazón (guardar en favoritos) ────────────────
-        IconButton(
+        DezzyIconButton(
             onClick = { playerConnection.toggleLike() },
-            modifier = Modifier.size(40.dp)
+            modifier = Modifier.size(40.dp),
+            prominent = isLiked,
         ) {
             val heartScale by animateFloatAsState(
                 targetValue = if (isLiked) 1.25f else 1f,
@@ -555,7 +589,7 @@ private fun MiniPlayerPlayPauseButton(
 
     val animationKey by rememberUpdatedState(isPlaying)
 
-    FilledIconButton(
+    DezzyFilledIconButton(
         onClick = {
             if (!isLoading) playerConnection.player.togglePlayPause()
         },

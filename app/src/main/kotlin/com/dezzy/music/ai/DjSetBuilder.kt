@@ -10,6 +10,7 @@ import androidx.media3.common.MediaItem
 import com.dezzy.music.ai.TasteProfile.Companion.soft
 import com.dezzy.music.extensions.toMediaItem
 import com.dezzy.music.innertube.YouTube
+import com.dezzy.music.innertube.models.PlaylistItem
 import com.dezzy.music.innertube.models.SongItem
 import com.dezzy.music.innertube.models.WatchEndpoint
 import kotlinx.coroutines.Dispatchers
@@ -358,6 +359,80 @@ object DjSetBuilder {
             val picked = diversify(ordered, minGap = 4, focus = focus, limit = 30)
             // Si la variedad dejó casi nada (búsqueda de un solo artista sin radio), mejor algo que nada.
             DjSet(picked.ifEmpty { requested.take(1) })
+        }
+
+    // ── Vibras ──────────────────────────────────────────────────────────────────
+
+    /** Palabras que no dicen nada de la música que se quiere («elige tu vibra para esta noche»). */
+    private val EMPTY_WORDS = setOf(
+        "vibra", "vibras", "vibe", "vibes", "elige", "eligeme", "ponme", "pon", "quiero", "algo", "para", "esta",
+        "este", "estos", "estas", "noche", "dia", "tarde", "manana", "musica", "canciones", "cancion", "mezcla",
+        "mix", "sesion", "playlist", "lista", "como", "una", "unos", "unas", "tus", "mis", "con", "sin", "que",
+        "the", "for", "some", "music", "songs", "tonight", "your",
+    )
+
+    /** Palabras con contenido de la petición, sin tildes. */
+    fun requestWords(text: String): Set<String> =
+        DjText.normalize(text).split(Regex("[^\\p{L}\\p{N}]+")).filter { it.length >= 4 && it !in EMPTY_WORDS }.toSet()
+
+    /**
+     * La canción sólo «encaja» porque su título repite palabras de la petición (pides «tu vibra» y
+     * sale una canción que se llama «Vibra»). Si la palabra está en el artista, sí vale: «pon Peso Pluma».
+     */
+    private fun literalMatch(song: SongItem, words: Set<String>): Boolean {
+        if (words.isEmpty()) return false
+        val title = DjText.normalize(song.title)
+        val artist = DjText.normalize(song.artists.joinToString(" ") { it.name })
+        return words.any { title.contains(it) && !artist.contains(it) }
+    }
+
+    /** Canciones de las playlists que mejor encajan con [query]: traen el ambiente, no el texto. */
+    private suspend fun vibeSongs(query: String): List<SongItem> = coroutineScope {
+        val lists = listOf(YouTube.SearchFilter.FILTER_FEATURED_PLAYLIST, YouTube.SearchFilter.FILTER_COMMUNITY_PLAYLIST)
+            .map { f -> async { runCatching { YouTube.search(query, f).getOrNull()?.items.orEmpty() }.getOrDefault(emptyList()) } }
+            .awaitAll()
+            .flatMap { it.filterIsInstance<PlaylistItem>().take(2) }
+            .distinctBy { it.id }
+            .take(3)
+        val pages = lists.map { pl ->
+            async { runCatching { YouTube.playlist(pl.id).getOrNull()?.songs.orEmpty() }.getOrDefault(emptyList()).take(25) }
+        }.awaitAll()
+        // Intercaladas: una de cada playlist, para no depender de una sola.
+        val out = ArrayList<SongItem>()
+        for (i in 0 until (pages.maxOfOrNull { it.size } ?: 0)) pages.forEach { page -> page.getOrNull(i)?.let { out += it } }
+        out.distinctBy { it.id }
+    }
+
+    /**
+     * Sesión para una vibra o petición. Antes se buscaban canciones con el texto tal cual y salían
+     * títulos o artistas que contenían «vibra». Ahora el ambiente sale de playlists de ese estilo,
+     * se quitan las que sólo coinciden por el título, se ordena por tu gusto y se mezclan algunas
+     * tuyas de los mismos artistas, para que sean canciones que van contigo.
+     */
+    suspend fun buildForRequest(request: String, query: String, profile: TasteProfile?): DjSet =
+        withContext(Dispatchers.IO) {
+            val words = requestWords(request)
+            val vibe = vibeSongs(query)
+            val songs = runCatching {
+                YouTube.search(query, YouTube.SearchFilter.FILTER_SONG).getOrNull()?.items?.filterIsInstance<SongItem>().orEmpty()
+            }.getOrDefault(emptyList())
+            val clean = (vibe + songs).distinctBy { it.id }.filterNot { literalMatch(it, words) }
+            val set = buildFromRequest(query, clean.ifEmpty { songs }, profile)
+            if (profile == null || profile.isEmpty || set.picks.isEmpty()) return@withContext set
+
+            // Tuyas que van con la vibra: de los mismos artistas que trae la sesión.
+            val vibeArtists = clean.flatMapTo(HashSet()) { s -> DjText.artistKeys(s.artists.joinToString { it.name }) }
+            val inSet = set.picks.mapTo(HashSet()) { it.item.mediaId }
+            val mine = profile.songScore.entries.sortedByDescending { it.value }.asSequence()
+                .mapNotNull { (id, _) -> profile.songs[id]?.takeIf { id !in inSet && profile.songSkips(id) < 2 } }
+                .filter { song -> DjText.artistKeys(song.artists.joinToString { it.name }).any { it in vibeArtists } }
+                .take(6)
+                .map { Pick(it.toMediaItem(), Kind.FAVORITES, reason = "Es de las suyas y va con lo que pidió.") }
+                .toList()
+            if (mine.isEmpty()) return@withContext set
+            val mixed = ArrayList<Pick>(set.picks)
+            mine.forEachIndexed { i, pick -> mixed.add(minOf(mixed.size, 2 + i * 4), pick) }
+            DjSet(diversify(mixed, limit = 30))
         }
 
     // ── Lo que dice el DJ ────────────────────────────────────────────────────────

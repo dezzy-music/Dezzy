@@ -20,7 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
+import com.dezzy.music.ui.component.glass.DezzySwitch as Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -359,7 +359,7 @@ if (showProviderDialog) {
             TopAppBar(
                 title = { Text(stringResource(R.string.lyrics_translation_title)) },
                 navigationIcon = {
-                    androidx.compose.material3.IconButton(onClick = { navController.navigateUp() }) {
+                    com.dezzy.music.ui.component.glass.DezzyIconButton(onClick = { navController.navigateUp() }) {
                         androidx.compose.material3.Icon(
                             painterResource(R.drawable.arrow_back),
                             contentDescription = null

@@ -50,7 +50,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.BasicAlertDialog
-import androidx.compose.material3.Button
+import com.dezzy.music.ui.component.glass.DezzyButton as Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -59,7 +59,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.dezzy.music.ui.component.glass.DezzyTextButton as TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -87,6 +87,8 @@ import androidx.compose.ui.window.Popup
 import androidx.navigation.NavController
 import com.dezzy.music.R
 import com.dezzy.music.ui.screens.settings.AccountSettings
+import com.dezzy.music.ui.theme.dezzyStyledSurface
+import com.dezzy.music.ui.theme.isCustomStyledTheme
 import kotlinx.coroutines.delay
 import androidx.compose.ui.platform.LocalContext
 
@@ -113,11 +115,26 @@ fun DefaultDialog(
                 .navigationBarsPadding(),
             contentAlignment = Alignment.Center,
         ) {
+            val isStyled = isCustomStyledTheme()
+            val dialogShape = RoundedCornerShape(28.dp)
             Surface(
-                modifier = Modifier.heightIn(max = maxHeight),
-                shape = AlertDialogDefaults.shape,
-                color = AlertDialogDefaults.containerColor,
-                tonalElevation = AlertDialogDefaults.TonalElevation,
+                modifier = Modifier
+                    .heightIn(max = maxHeight)
+                    .then(
+                        if (isStyled) {
+                            Modifier.dezzyStyledSurface(
+                                shape = dialogShape,
+                                prominent = false,
+                                useBackdrop = false,
+                                enableShadow = true,
+                            )
+                        } else {
+                            Modifier
+                        }
+                    ),
+                shape = if (isStyled) dialogShape else AlertDialogDefaults.shape,
+                color = if (isStyled) Color.Transparent else AlertDialogDefaults.containerColor,
+                tonalElevation = if (isStyled) 0.dp else AlertDialogDefaults.TonalElevation,
             ) {
                 Column(
                     modifier = modifier.padding(24.dp),

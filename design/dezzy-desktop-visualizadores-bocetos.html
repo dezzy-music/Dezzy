@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dezzy escritorio · Visualizadores y Apariencia (bocetos)</title>
+<style>
+  :root { --bg:#120d0e; --card:#1e1617; --line:#3a2c2e; --ink:#f5ecec; --muted:#baa8aa; --primary:#1ba9c9; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--ink); font-family:Roboto,system-ui,sans-serif; padding:32px 24px 64px; }
+  .wrap { max-width:1180px; margin:0 auto; }
+  h1 { font-size:32px; font-weight:800; letter-spacing:-.02em; }
+  .lead { color:var(--muted); margin-top:8px; max-width:820px; line-height:1.5; }
+  .toolbar { display:flex; flex-wrap:wrap; gap:14px; align-items:center; margin:22px 0; padding:12px 16px; border-radius:14px; background:var(--card); border:1px solid var(--line); }
+  .toolbar label { display:inline-flex; align-items:center; gap:8px; font-size:13px; color:var(--muted); }
+  h2 { font-size:20px; margin:34px 0 12px; }
+  .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+  @media (max-width:860px) { .grid { grid-template-columns:1fr; } }
+  .win { position:relative; aspect-ratio:16/10; border-radius:16px; overflow:hidden; border:1px solid var(--line); background:#07080b; box-shadow:0 16px 40px rgba(0,0,0,.45); }
+  .win canvas { width:100%; height:100%; display:block; }
+  .top { position:absolute; inset:0 0 auto; display:flex; align-items:center; justify-content:space-between; padding:12px 14px; background:linear-gradient(180deg,rgba(0,0,0,.6),transparent); font-size:12px; }
+  .pills { display:inline-flex; gap:4px; padding:3px; border-radius:999px; background:rgba(0,0,0,.45); border:1px solid rgba(255,255,255,.15); }
+  .pills span { padding:4px 10px; border-radius:999px; color:rgba(255,255,255,.78); }
+  .pills span.on { background:#fff; color:#111; font-weight:600; }
+  .bot { position:absolute; inset:auto 0 0; display:flex; align-items:center; justify-content:space-between; padding:12px 16px; background:linear-gradient(0deg,rgba(0,0,0,.7),transparent); }
+  .bot b { display:block; font-size:15px; } .bot small { color:rgba(255,255,255,.7); font-size:12px; }
+  .pp { width:34px; height:34px; border-radius:50%; background:#fff; color:#111; display:grid; place-items:center; font-weight:700; }
+  .app-box { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:18px; }
+  .app-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-top:14px; }
+  .app-card { display:flex; flex-direction:column; align-items:center; gap:8px; cursor:pointer; background:none; border:0; color:inherit; font:inherit; }
+  .app-card .frame { width:100%; aspect-ratio:9/15; border-radius:16px; overflow:hidden; border:3px solid transparent; background:#07080b; }
+  .app-card.on .frame { border-color:var(--primary); }
+  .app-card canvas { width:100%; height:100%; display:block; }
+  .app-card span { font-size:13px; font-weight:500; }
+  .app-card.on span { color:var(--primary); font-weight:600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Visualizadores de Android en Dezzy para ordenador</h1>
+  <p class="lead">Los cuatro estilos de Dezzy para Android (<b>Esfera</b>, <b>Cordillera</b>, <b>Túnel</b> y <b>Espejo</b>) en la ventana de escritorio y dentro de <b>Ajustes › Apariencia</b> con sus vistas previas animadas en tiempo real.</p>
+
+  <div class="toolbar">
+    <label>Color de carátula / acento <input id="tint" type="color" value="#1BA9C9"></label>
+  </div>
+
+  <h2>1 · Cómo se ven en el visualizador a pantalla completa</h2>
+  <div class="grid" id="full-grid"></div>
+
+  <h2>2 · Selector con vista previa en Ajustes › Apariencia</h2>
+  <div class="app-box">
+    <b>Visualizador</b>
+    <div style="font-size:13px;color:var(--muted);margin-top:2px">Elige cómo reacciona el visualizador ✨ a tu música (mismos estilos de Dezzy para Android).</div>
+    <div class="app-grid" id="app-grid"></div>
+  </div>
+</div>
+<script>
+const STYLES = [
+  { id: 'esfera', name: 'Esfera' },
+  { id: 'cordillera', name: 'Cordillera' },
+  { id: 'tunel', name: 'Túnel' },
+  { id: 'espejo', name: 'Espejo' },
+];
+let selected = 'esfera', tintHex = '#1BA9C9';
+const fullGrid = document.getElementById('full-grid');
+const appGrid = document.getElementById('app-grid');
+
+STYLES.forEach(s => {
+  fullGrid.insertAdjacentHTML('beforeend', `
+    <div class="win">
+      <canvas class="cv" data-s="${s.id}"></canvas>
+      <div class="top">
+        <div class="pills">${STYLES.map(o => `<span class="${o.id === s.id ? 'on' : ''}">${o.name}</span>`).join('')}</div>
+        <span style="color:rgba(255,255,255,.6)">←/→ estilo · F11 · Esc</span>
+      </div>
+      <div class="bot">
+        <div><b>Luces de neón</b><small>Aurora Vega</small></div>
+        <div class="pp">❚❚</div>
+      </div>
+    </div>`);
+  appGrid.insertAdjacentHTML('beforeend', `
+    <button class="app-card ${s.id === selected ? 'on' : ''}" data-pick="${s.id}">
+      <div class="frame"><canvas class="cv" data-s="${s.id}"></canvas></div>
+      <span>${s.id === selected ? '✓ ' : ''}${s.name}</span>
+    </button>`);
+});
+
+document.getElementById('tint').oninput = e => {
+  tintHex = e.target.value;
+  document.documentElement.style.setProperty('--primary', tintHex);
+};
+appGrid.onclick = e => {
+  const b = e.target.closest('[data-pick]');
+  if (!b) return;
+  selected = b.dataset.pick;
+  document.querySelectorAll('.app-card').forEach(el => {
+    const on = el.dataset.pick === selected;
+    el.classList.toggle('on', on);
+    const meta = STYLES.find(x => x.id === el.dataset.pick);
+    el.querySelector('span').textContent = (on ? '✓ ' : '') + meta.name;
+  });
+};
+
+const BANDS = 64, TWO_PI = Math.PI * 2;
+const hexRgb = h => { const n = parseInt(h.slice(1), 16); return [(n>>16)&255,(n>>8)&255,n&255]; };
+const rgbHsl = ([r,g,b]) => { r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;if(mx===mn)return[0,0,l];const d=mx-mn,s=l>.5?d/(2-mx-mn):d/(mx+mn);const h=mx===r?((g-b)/d+(g<b?6:0))/6:mx===g?((b-r)/d+2)/6:((r-g)/d+4)/6;return[h*360,s,l]; };
+const hslRgb = (h,s,l) => { h=((h%360)+360)%360;const c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs(((h/60)%2)-1)),m=l-c/2;const[r,g,b]=h<60?[c,x,0]:h<120?[x,c,0]:h<180?[0,c,x]:h<240?[0,x,c]:h<300?[x,0,c]:[c,0,x];return[Math.round((r+m)*255),Math.round((g+m)*255),Math.round((b+m)*255)]; };
+const palOf = hex => { const [h0,s0]=rgbHsl(hexRgb(hex));const base=s0<0.12?[27,169,201]:hslRgb(h0,Math.min(.85,Math.max(.45,s0*1.15)),.52);const[h,s]=rgbHsl(base);return{base,light:hslRgb(h,s*.7,.82),accent:hslRgb(h,s,.66),deep:hslRgb(h,s,.36)}; };
+const rgba = ([r,g,b],a) => `rgba(${r},${g},${b},${Math.max(0,Math.min(1,a))})`;
+function rng(seed){let a=seed|0;return()=>{a=(a+0x6d2b79f5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};}
+const r1=rng(20260716),stars=Array.from({length:110},()=>({x:r1(),y:r1(),z:r1(),ph:r1()*TWO_PI,sp:.6+r1()*1.8}));
+const r2=rng(777),sparkles=Array.from({length:18},()=>({a:r2()*TWO_PI,d:1.25+r2()*.75,ph:r2()*TWO_PI,rot:(r2()-.5)*1.6,sc:.5+r2(),band:Math.floor(r2()*BANDS)}));
+const sphere=Array.from({length:950},(_,i)=>{const y=1-(2*(i+.5))/950,r=Math.sqrt(Math.max(0,1-y*y)),ph=i*2.399963;return{x:Math.cos(ph)*r,y,z:Math.sin(ph)*r,lat:Math.asin(y)};});
+function stepSpec(st,t){const beat=Math.pow(Math.max(0,Math.sin(t*Math.PI*2/.5)),12);st.loud=st.loud*.85+beat*.15;for(let i=0;i<BANDS;i++){const f=i/BANDS,base=(1-f)*.7*(.55+.45*beat)+.25*Math.abs(Math.sin(t*1.7+i*.35))*(1-f*.5)+.18*Math.abs(Math.sin(t*5.3+i*1.3))*f;st.bands[i]=st.bands[i]*.6+Math.min(1,base)*.4;}}
+function drawStyle(style,ctx,w,h,t,st,pal){
+  const b=st.bands,loud=st.loud;
+  if(style==='esfera'){
+    const g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,'#090D0F');g.addColorStop(.5,'#0D1113');g.addColorStop(1,'#0A1013');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+    const cx=w/2,cy=h/2,m=Math.min(w,h),R=m*.34*(1+loud*.06),sx=Math.max(1,Math.min(2.2,w/Math.max(1,h)));
+    for(const s of stars){ctx.fillStyle=rgba(pal.base,Math.min(.5,.05+.3*(.5+.5*Math.sin(t*s.sp+s.ph))*(.35+loud)));ctx.beginPath();ctx.arc(((s.x+t*.012*(.25+s.z))%1)*w,s.y*h,m*.0016*(.6+s.z*1.6),0,TWO_PI);ctx.fill();}
+    const bps=42,bw=w/(bps*2),maxH=h*.08;for(let i=0;i<bps;i++){const band=b[Math.floor(i*(BANDS-1)/(bps-1))],bh=m*.004+band*maxH*(.35+loud);ctx.fillStyle=rgba(pal.base,.08+band*.42);ctx.fillRect(cx+i*bw,h-bh,Math.max(1,bw*.62),bh);ctx.fillRect(cx-(i+1)*bw,h-bh,Math.max(1,bw*.62),bh);}
+    for(let k=0;k<3;k++){const dir=k%2===0?1:-1,orbR=R*(1.3+k*.22),tilt=.3+k*.1,ba=t*(.55+k*.18)*dir+k*2.1,tr=b[40+k*6];for(let j=0;j<7;j++){const a=ba-dir*j*.05*(1+loud),fade=1-j/7;ctx.fillStyle=rgba(pal.base,.1+.75*fade*(.35+.65*tr));ctx.beginPath();ctx.arc(cx+Math.cos(a)*orbR*sx,cy+Math.sin(a)*orbR*tilt,R*.018*fade*(1+tr),0,TWO_PI);ctx.fill();}}
+    ctx.lineCap='round';ctx.lineWidth=Math.max(1,m*.0022);for(const sp of sparkles){const band=b[sp.band],al=.05+.65*(.5+.5*Math.sin(t*1.8+sp.ph))*(.25+.75*band);if(al<.07)continue;const px=cx+Math.cos(sp.a)*R*sp.d*sx,py=cy+Math.sin(sp.a)*R*sp.d,len=R*.045*sp.sc*(.7+band),rot=t*sp.rot+sp.ph,c=Math.cos(rot),s2=Math.sin(rot);ctx.strokeStyle=rgba(pal.base,al);ctx.beginPath();ctx.moveTo(px-c*len,py-s2*len);ctx.lineTo(px+c*len,py+s2*len);ctx.moveTo(px+s2*len,py-c*len);ctx.lineTo(px-s2*len,py+c*len);ctx.stroke();}
+    const cosR=Math.cos(t*.3),sinR=Math.sin(t*.3),db=R*.016;for(const p of sphere){const x1=p.x*cosR+p.z*sinR,z1=-p.x*sinR+p.z*cosR,band=b[Math.floor(((p.y+1)/2)*(BANDS-1))],rr=R*(1+.055*Math.sin(p.lat*9-t*2.6)*(.35+loud)+band*.11),dp=(z1+1)/2;ctx.fillStyle=rgba(pal.base,.22+.72*dp);ctx.beginPath();ctx.arc(cx+x1*rr,cy+p.y*rr,db*(.55+.85*dp)*(1+band*.5),0,TWO_PI);ctx.fill();}
+  } else if(style==='cordillera'){
+    if(st.lastPush<0||t-st.lastPush>=.07){st.lastPush=t;st.rows.unshift(b.slice());if(st.rows.length>34)st.rows.pop();}
+    ctx.fillStyle='#000';ctx.fillRect(0,0,w,h);const pad=w*.11,base=h*.66,gap=h*.0135,amp=h*.19,usable=w-pad*2;
+    for(let r=st.rows.length-1;r>=0;r--){const row=st.rows[r],y0=base-r*gap;ctx.beginPath();ctx.moveTo(pad,y0);for(let i=0;i<=60;i++){const f=i/60,c=Math.exp(-Math.pow((f-.5)*2.6,2)),idx=Math.min(BANDS-1,Math.floor(Math.abs(f-.5)*2*(BANDS-1)));ctx.lineTo(pad+f*usable,y0-(row[idx]+.12*Math.abs(Math.sin(f*40+r)))*c*amp);}ctx.lineTo(w-pad,y0);ctx.closePath();ctx.fillStyle='#000';ctx.fill();ctx.strokeStyle=r===0?rgba(pal.accent,1):rgba(pal.light,Math.max(0,1-r/40));ctx.lineWidth=r===0?2:1.2;ctx.stroke();}
+  } else if(style==='tunel'){
+    const frames=st.lastT<0?1:Math.min(3,Math.max(0,(t-st.lastT)*60));st.lastT=t;const bass=(b[0]+b[1]+b[2]+b[3])/4;st.z=(st.z+(.012+bass*.01)*frames)%1;
+    ctx.fillStyle='#0A0410';ctx.fillRect(0,0,w,h);const unit=Math.min(w,h)/360,cx=w/2+Math.sin(t*.7)*20*unit,cy=h*.4+Math.cos(t*.5)*16*unit,cols=[pal.light,pal.accent,pal.deep];
+    for(let k=0;k<22;k++){const s=Math.pow((k/22+st.z)%1,2.2),r=10*unit+s*420*unit;ctx.beginPath();for(let j=0;j<=48;j++){const a=(j/48)*TWO_PI,idx=Math.min(BANDS-1,Math.floor((j/48)*(BANDS/2))),rr=r+b[idx]*s*30*unit*Math.sin(a*6+t*2),x=cx+Math.cos(a)*rr,y=cy+Math.sin(a)*rr;j===0?ctx.moveTo(x,y):ctx.lineTo(x,y);}ctx.strokeStyle=rgba(cols[k%3],Math.min(1,s*1.6));ctx.lineWidth=1+s*3;ctx.stroke();}
+  } else {
+    ctx.fillStyle='#07070B';ctx.fillRect(0,0,w,h);const cy=h*.42,side=w*.04,bw=(w-side*2)/40,maxH=h*.24,barW=Math.max(1,bw-3),g=ctx.createLinearGradient(0,cy-maxH,0,cy);g.addColorStop(0,rgba(pal.accent,1));g.addColorStop(1,rgba(pal.deep,1));
+    for(let i=0;i<40;i++){const v=b[Math.min(BANDS-1,Math.floor((i/40)*BANDS*.8))];st.peaks[i]=v>st.peaks[i]?v:Math.max(v,st.peaks[i]-.006);const bh=v*maxH,px=side+i*bw+1.5;if(bh>.5){ctx.fillStyle=g;ctx.fillRect(px,cy-bh,barW,bh);ctx.fillStyle=rgba(pal.deep,.25);ctx.fillRect(px,cy+4,barW,bh*.55);}ctx.fillStyle='#fff';ctx.fillRect(px,cy-st.peaks[i]*maxH-5,barW,2);}
+    const f=ctx.createLinearGradient(0,cy+2,0,cy+2+h*.16);f.addColorStop(0,'rgba(7,7,11,0)');f.addColorStop(1,'#07070B');ctx.fillStyle=f;ctx.fillRect(0,cy+2,w,h*.16);
+  }
+}
+const items = [...document.querySelectorAll('.cv')].map(c => {
+  const st = { bands: new Float32Array(BANDS), loud: 0, rows: [], lastPush: -1, z: 0, lastT: -1, peaks: new Float32Array(40) };
+  if (c.dataset.s === 'cordillera') for (let i = 20; i >= 1; i--) { stepSpec(st, -i * .07); st.rows.push(st.bands.slice()); }
+  return { c, ctx: c.getContext('2d'), s: c.dataset.s, st };
+});
+const t0 = performance.now();
+function loop(now) {
+  const t = (now - t0) / 1000, pal = palOf(tintHex), dpr = Math.min(2, window.devicePixelRatio || 1);
+  items.forEach(o => {
+    const w = Math.max(1, o.c.clientWidth), h = Math.max(1, o.c.clientHeight);
+    if (o.c.width !== Math.round(w*dpr) || o.c.height !== Math.round(h*dpr)) { o.c.width = Math.round(w*dpr); o.c.height = Math.round(h*dpr); }
+    o.ctx.setTransform(dpr,0,0,dpr,0,0); stepSpec(o.st, t); drawStyle(o.s, o.ctx, w, h, t, o.st, pal);
+  });
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

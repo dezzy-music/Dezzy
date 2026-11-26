@@ -9,6 +9,14 @@ add_library(dezzy_dsp SHARED
     dezzy_dsp.cpp
 )
 
+target_compile_options(dezzy_dsp PRIVATE
+    -O3
+    -fno-math-errno
+    -ffp-contract=fast
+    -fno-exceptions
+    -fno-rtti
+)
+
 find_library(log-lib log)
 find_library(m-lib m)
 

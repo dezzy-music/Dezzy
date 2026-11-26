@@ -12,10 +12,9 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.media.AudioFormat
-import android.media.AudioRecord
-import android.media.MediaRecorder
 import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -55,14 +54,14 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.AssistChip
+import com.dezzy.music.ui.component.glass.DezzyAssistChip as AssistChip
 import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.Button
+import com.dezzy.music.ui.component.glass.DezzyButton as Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
+import com.dezzy.music.ui.component.glass.DezzyFilledTonalButton as FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
@@ -70,7 +69,7 @@ import androidx.compose.material3.MaterialTheme
 import com.dezzy.music.ui.component.ConnectedButtonShapes
 import com.dezzy.music.ui.component.StandardToggleButton
 import com.dezzy.music.ui.component.ToggleColors
-import androidx.compose.material3.OutlinedButton
+import com.dezzy.music.ui.component.glass.DezzyOutlinedButton as OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -122,21 +121,32 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.dezzy.music.LocalPlayerConnection
 import com.dezzy.music.R
-import com.dezzy.music.innertube.YouTube
-import com.dezzy.music.innertube.models.SongItem
+import com.dezzy.music.constants.EnableRecognitionBubbleKey
+import com.dezzy.music.constants.RecognitionAudioSource
+import com.dezzy.music.constants.RecognitionAudioSourceKey
 import com.dezzy.music.models.toMediaMetadata
-import com.dezzy.music.playback.PlayerConnection
 import com.dezzy.music.playback.queues.YouTubeQueue
-import com.dezzy.music.shazamkit.Shazam
-import com.dezzy.music.shazamkit.ShazamSignatureGenerator
+import com.dezzy.music.recognition.MusicRecognitionEngine
+import com.dezzy.music.recognition.RecognitionBubbleService
+import com.dezzy.music.recognition.RecognitionCapturePhase
+import com.dezzy.music.recognition.RecognitionOutcome
 import com.dezzy.music.shazamkit.models.RecognitionResult
+import com.dezzy.music.ui.component.glass.DezzyGlassContainer
+import com.dezzy.music.ui.component.glass.DezzySingleChoiceSegmentedRow
+import com.dezzy.music.ui.component.glass.DezzySwitch
+import com.dezzy.music.ui.theme.NothingDotRing
+import com.dezzy.music.ui.theme.NothingVermilion
+import com.dezzy.music.ui.theme.isCustomStyledTheme
+import com.dezzy.music.ui.theme.isNothingTheme
 import com.dezzy.music.ui.utils.appBarScrollBehavior
+import com.dezzy.music.utils.rememberEnumPreference
+import com.dezzy.music.utils.rememberPreference
 import android.widget.Toast
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.TextButton
+import com.dezzy.music.ui.component.glass.DezzyTextButton as TextButton
 import androidx.compose.ui.text.style.TextAlign
 
 @SuppressLint("LocalContextGetResourceValueCall", "UnrememberedGetBackStackEntry")
@@ -152,6 +162,14 @@ fun MusicRecognitionScreen(
 
     var state by remember { mutableStateOf<MusicRecognitionState>(MusicRecognitionState.Ready) }
     var recognitionJob by remember { mutableStateOf<Job?>(null) }
+    val (enableRecognitionBubble, onEnableRecognitionBubbleChange) = rememberPreference(
+        EnableRecognitionBubbleKey,
+        defaultValue = false,
+    )
+    val (recognitionAudioSource, onRecognitionAudioSourceChange) = rememberEnumPreference(
+        RecognitionAudioSourceKey,
+        defaultValue = RecognitionAudioSource.MICROPHONE,
+    )
     // Historial de reconocimientos: se lee reactivo para que aparezca al instante
     // la coincidencia que se acaba de guardar.
     val history by RecognitionHistory.flow(context).collectAsStateWithLifecycle(initialValue = emptyList())
@@ -166,7 +184,7 @@ fun MusicRecognitionScreen(
         }
         scope.launch {
             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-            val song = resolveSong(title, artist)
+            val song = MusicRecognitionEngine.resolveSongOnYouTube(title, artist)
             if (song != null) {
                 connection.playQueue(YouTubeQueue.radio(song.toMediaMetadata()))
             } else {
@@ -189,6 +207,34 @@ fun MusicRecognitionScreen(
                 recognitionFailedFallback = context.getString(R.string.music_recognition_recognition_failed),
             )
         }
+
+    val overlayPermissionLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            if (Settings.canDrawOverlays(context)) {
+                onEnableRecognitionBubbleChange(true)
+                RecognitionBubbleService.startOverlay(context)
+            } else {
+                onEnableRecognitionBubbleChange(false)
+            }
+        }
+
+    fun toggleRecognitionBubble(enabled: Boolean) {
+        if (enabled && !Settings.canDrawOverlays(context)) {
+            val intent = Intent(
+                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                Uri.parse("package:${context.packageName}"),
+            )
+            overlayPermissionLauncher.launch(intent)
+            onEnableRecognitionBubbleChange(false)
+        } else {
+            onEnableRecognitionBubbleChange(enabled)
+            if (enabled) {
+                RecognitionBubbleService.startOverlay(context)
+            } else {
+                RecognitionBubbleService.stop(context)
+            }
+        }
+    }
 
     val requestPermissionLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -312,11 +358,12 @@ fun MusicRecognitionScreen(
                 )
             }
 
+        val isStyled = isCustomStyledTheme()
         Box(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .background(backgroundBrush)
+                    .then(if (isStyled) Modifier else Modifier.background(backgroundBrush))
                     .padding(padding)
                     .statusBarsPadding(),
         ) {
@@ -367,6 +414,10 @@ fun MusicRecognitionScreen(
                             RecognitionListenPane(
                                 state = target,
                                 history = history,
+                                enableRecognitionBubble = enableRecognitionBubble,
+                                recognitionAudioSource = recognitionAudioSource,
+                                onToggleRecognitionBubble = ::toggleRecognitionBubble,
+                                onAudioSourceChange = onRecognitionAudioSourceChange,
                                 onStart = {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     startOrRequestPermission()
@@ -392,6 +443,10 @@ fun MusicRecognitionScreen(
 private fun RecognitionListenPane(
     state: MusicRecognitionState,
     history: List<RecognitionEntry>,
+    enableRecognitionBubble: Boolean,
+    recognitionAudioSource: RecognitionAudioSource,
+    onToggleRecognitionBubble: (Boolean) -> Unit,
+    onAudioSourceChange: (RecognitionAudioSource) -> Unit,
     onStart: () -> Unit,
     onCancel: () -> Unit,
     onRequestPermission: () -> Unit,
@@ -502,6 +557,17 @@ private fun RecognitionListenPane(
             }
         }
 
+        // Burbuja flotante y escucha en segundo plano (sin salir de TikTok / Instagram / YouTube).
+        if (!isBusy) {
+            Spacer(modifier = Modifier.height(20.dp))
+            RecognitionBubbleControlCard(
+                enabled = enableRecognitionBubble,
+                source = recognitionAudioSource,
+                onToggle = onToggleRecognitionBubble,
+                onSourceChange = onAudioSourceChange,
+            )
+        }
+
         // Historial: solo cuando no está trabajando, para no distraer del orbe.
         AnimatedVisibility(
             visible = !isBusy && state is MusicRecognitionState.Ready && history.isNotEmpty(),
@@ -513,6 +579,87 @@ private fun RecognitionListenPane(
                 onPlay = onHistoryPlay,
                 onClear = onHistoryClear,
             )
+        }
+    }
+}
+
+@Composable
+private fun RecognitionBubbleControlCard(
+    enabled: Boolean,
+    source: RecognitionAudioSource,
+    onToggle: (Boolean) -> Unit,
+    onSourceChange: (RecognitionAudioSource) -> Unit,
+) {
+    DezzyGlassContainer(
+        prominent = enabled && isCustomStyledTheme(),
+        tintColor = if (enabled && isNothingTheme()) NothingVermilion else Color.Unspecified,
+        useBackdrop = true,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Surface(
+            color = if (isCustomStyledTheme()) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
+            shape = MaterialTheme.shapes.extraLarge,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.motion_photos_on),
+                        contentDescription = null,
+                        tint = if (enabled && isNothingTheme()) NothingVermilion else MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(22.dp),
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.music_recognition_bubble),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            text = stringResource(
+                                if (enabled) R.string.music_recognition_bubble_active
+                                else R.string.music_recognition_bubble_desc,
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    DezzySwitch(
+                        checked = enabled,
+                        onCheckedChange = onToggle,
+                    )
+                }
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    val micLabel = stringResource(R.string.music_recognition_source_mic)
+                    val internalLabel = stringResource(R.string.music_recognition_source_internal)
+                    val items = listOf(
+                        RecognitionAudioSource.MICROPHONE,
+                        RecognitionAudioSource.INTERNAL_AUDIO,
+                    )
+                    DezzySingleChoiceSegmentedRow(
+                        items = items,
+                        selected = source,
+                        onSelect = onSourceChange,
+                        label = { item ->
+                            when (item) {
+                                RecognitionAudioSource.MICROPHONE -> micLabel
+                                RecognitionAudioSource.INTERNAL_AUDIO -> internalLabel
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
         }
     }
 }
@@ -631,62 +778,28 @@ private suspend fun runRecognitionFlow(
     onHaptic()
     onState(MusicRecognitionState.Listening)
 
-    val samples =
-        withContext(Dispatchers.IO) {
-            recordMicPcm16Mono(
-                sampleRateHz = 16000,
-                recordMs = 4200L,
-            ).first
-        }
+    val outcome =
+        MusicRecognitionEngine.recognizeFromMicrophone(
+            onPhase = { phase ->
+                onState(
+                    if (phase == RecognitionCapturePhase.PROCESSING) {
+                        MusicRecognitionState.Processing
+                    } else {
+                        MusicRecognitionState.Listening
+                    },
+                )
+            },
+        )
 
-    onState(MusicRecognitionState.Processing)
-
-    val signature =
-        withContext(Dispatchers.Default) {
-            ShazamSignatureGenerator().apply {
-                feedPcm16Mono(samples)
-            }.nextSignatureOrNull()
-        }
-
-    if (signature == null) {
-        onState(MusicRecognitionState.Error(strings.signatureFailed))
-        return
+    when (outcome) {
+        is RecognitionOutcome.Success -> onState(MusicRecognitionState.Success(outcome.result))
+        is RecognitionOutcome.NoMatch -> onState(MusicRecognitionState.NoMatch(outcome.message.ifEmpty { strings.noMatchFallback }))
+        RecognitionOutcome.SignatureFailed -> onState(MusicRecognitionState.Error(strings.signatureFailed))
+        RecognitionOutcome.PermissionDenied -> onState(MusicRecognitionState.PermissionRequired)
+        RecognitionOutcome.SilentInternalAudio -> onState(MusicRecognitionState.NoMatch(strings.noMatchFallback))
+        is RecognitionOutcome.Error -> onState(MusicRecognitionState.Error(outcome.message.ifEmpty { strings.recognitionFailedFallback }))
     }
-
-    val result =
-        withContext(Dispatchers.IO) {
-            Shazam.recognize(signature.uri, signature.sampleDurationMs)
-        }
-
-    result.fold(
-        onSuccess = { onState(MusicRecognitionState.Success(it)) },
-        onFailure = { e ->
-            val msg = e.message?.trim().orEmpty()
-            when {
-                msg.contains("no match", ignoreCase = true) || msg.contains("404") -> {
-                    onState(MusicRecognitionState.NoMatch(msg.ifEmpty { strings.noMatchFallback }))
-                }
-                else -> onState(MusicRecognitionState.Error(msg.ifEmpty { strings.recognitionFailedFallback }))
-            }
-        },
-    )
 }
-
-/**
- * Busca la coincidencia en YouTube Music (filtro de canciones) y devuelve la
- * primera pista, o null si no hay red o no aparece. Se usa tanto para reproducir
- * el resultado como para reproducir una entrada del historial.
- */
-private suspend fun resolveSong(title: String, artist: String): SongItem? =
-    withContext(Dispatchers.IO) {
-        runCatching {
-            YouTube.search("$title $artist".trim(), YouTube.SearchFilter.FILTER_SONG)
-                .getOrNull()
-                ?.items
-                ?.filterIsInstance<SongItem>()
-                ?.firstOrNull()
-        }.getOrNull()
-    }
 
 /** Comparte el resultado por el selector del sistema (enlace de Shazam si lo hay). */
 private fun shareRecognition(context: android.content.Context, result: RecognitionResult) {
@@ -711,75 +824,6 @@ private fun buildMetadata(result: RecognitionResult): String {
             result.releaseDate?.takeIf { it.isNotBlank() },
         )
     return pieces.joinToString(" • ")
-}
-
-private suspend fun recordMicPcm16Mono(
-    sampleRateHz: Int,
-    recordMs: Long,
-): Pair<ShortArray, Int> = withContext(Dispatchers.IO) {
-    val channel = AudioFormat.CHANNEL_IN_MONO
-    val encoding = AudioFormat.ENCODING_PCM_16BIT
-
-    try {
-        val minBuffer =
-            AudioRecord.getMinBufferSize(sampleRateHz, channel, encoding).coerceAtLeast(4096)
-
-        val record = AudioRecord(
-            MediaRecorder.AudioSource.MIC,
-            sampleRateHz,
-            channel,
-            encoding,
-            minBuffer,
-        )
-
-        // Verificar si AudioRecord está inicializado correctamente
-        if (record.state != AudioRecord.STATE_INITIALIZED) {
-            return@withContext ShortArray(0) to sampleRateHz
-        }
-
-        val totalSamples = ((recordMs / 1000.0) * sampleRateHz).toInt().coerceAtLeast(sampleRateHz)
-        val output = ShortArray(totalSamples)
-        val buffer = ShortArray(minBuffer / 2)
-
-        try {
-            record.startRecording()
-
-            // Verificar que está grabando
-            if (record.recordingState != AudioRecord.RECORDSTATE_RECORDING) {
-                return@withContext ShortArray(0) to sampleRateHz
-            }
-
-            var written = 0
-            while (written < output.size && isActive) {
-                val read = record.read(buffer, 0, minOf(buffer.size, output.size - written))
-                if (read > 0) {
-                    System.arraycopy(buffer, 0, output, written, read)
-                    written += read
-                } else if (read == AudioRecord.ERROR_INVALID_OPERATION ||
-                    read == AudioRecord.ERROR_BAD_VALUE
-                ) {
-                    break
-                }
-            }
-
-            if (written <= 0) {
-                ShortArray(0) to sampleRateHz
-            } else {
-                output.copyOf(written) to sampleRateHz
-            }
-        } finally {
-            runCatching {
-                if (record.recordingState == AudioRecord.RECORDSTATE_RECORDING) {
-                    record.stop()
-                }
-            }
-            runCatching { record.release() }
-        }
-    } catch (e: SecurityException) {
-        // Permiso denegado en tiempo de ejecución
-        e.printStackTrace()
-        ShortArray(0) to sampleRateHz
-    }
 }
 
 @Composable
@@ -1070,18 +1114,27 @@ private fun ListeningOrb(
                 .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val r = size.minDimension / 2f
-            val center = Offset(size.width / 2f, size.height / 2f)
+        val isNothing = isNothingTheme()
+        if (isNothing) {
+            NothingDotRing(
+                modifier = Modifier.fillMaxSize().padding(14.dp),
+                isPlaying = isActive || isProcessing,
+                ringCount = 5,
+            )
+        } else {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val r = size.minDimension / 2f
+                val center = Offset(size.width / 2f, size.height / 2f)
 
-            if (isActive) {
-                drawRing(center, r, ringProgress, baseColor, ringStroke)
-                drawRing(center, r, ringProgress2, baseColor.copy(alpha = 0.85f), ringStroke)
+                if (isActive) {
+                    drawRing(center, r, ringProgress, baseColor, ringStroke)
+                    drawRing(center, r, ringProgress2, baseColor.copy(alpha = 0.85f), ringStroke)
+                }
+
+                val glow = baseColor.copy(alpha = if (isActive) 0.22f else 0.12f)
+                drawCircle(glow, radius = r * 0.88f, center = center)
+                drawCircle(Color.Black.copy(alpha = 0.06f), radius = r * 0.78f, center = center)
             }
-
-            val glow = baseColor.copy(alpha = if (isActive) 0.22f else 0.12f)
-            drawCircle(glow, radius = r * 0.88f, center = center)
-            drawCircle(Color.Black.copy(alpha = 0.06f), radius = r * 0.78f, center = center)
         }
 
         val icon =

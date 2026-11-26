@@ -52,7 +52,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.dezzy.music.ui.component.glass.DezzyIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -134,6 +134,7 @@ import com.dezzy.music.ui.component.BottomSheetState
 import com.dezzy.music.ui.component.ConnectDeviceBottomSheet
 import com.dezzy.music.ui.component.DevicesButton
 import com.dezzy.music.ui.component.LocalSliderTrackBase
+import com.dezzy.music.ui.component.glass.DezzyGlassSurfaceButton
 import com.dezzy.music.ui.component.rememberCastingRouteName
 import com.dezzy.music.ui.utils.highRes
 import com.dezzy.music.utils.AudioSpectrumEngine
@@ -692,23 +693,22 @@ private fun CinematicPosterPlayer(
             )
             StyledIcon(R.drawable.skip_previous, "Anterior", ink, playerConnection::seekToPrevious, Modifier.size(56.dp), 36.dp)
             // Play blanco sólido (negro en claro): el único elemento con relleno.
-            Surface(
+            DezzyGlassSurfaceButton(
                 onClick = { playerConnection.playOrReplay() },
                 shape = CircleShape,
-                color = ink,
-                contentColor = base,
+                normalContainerColor = ink,
+                normalContentColor = base,
+                prominent = true,
                 modifier = Modifier.size(70.dp),
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    if (playbackState == Player.STATE_BUFFERING) {
-                        CircularProgressIndicator(modifier = Modifier.size(32.dp), color = base, strokeWidth = 3.dp)
-                    } else {
-                        Icon(
-                            painter = painterResource(playIcon(isPlaying, playbackState)),
-                            contentDescription = if (isPlaying) "Pausar" else "Reproducir",
-                            modifier = Modifier.size(36.dp),
-                        )
-                    }
+                if (playbackState == Player.STATE_BUFFERING) {
+                    CircularProgressIndicator(modifier = Modifier.size(32.dp), color = base, strokeWidth = 3.dp)
+                } else {
+                    Icon(
+                        painter = painterResource(playIcon(isPlaying, playbackState)),
+                        contentDescription = if (isPlaying) "Pausar" else "Reproducir",
+                        modifier = Modifier.size(36.dp),
+                    )
                 }
             }
             StyledIcon(R.drawable.skip_next, "Siguiente", ink, playerConnection::seekToNext, Modifier.size(56.dp), 36.dp)
@@ -1003,25 +1003,24 @@ private fun ExpressiveTypePlayer(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 // Play ancho: ocupa todo el espacio libre.
-                Surface(
+                DezzyGlassSurfaceButton(
                     onClick = { playerConnection.playOrReplay() },
                     shape = RoundedCornerShape(36.dp),
-                    color = accent,
-                    contentColor = onAccent,
+                    normalContainerColor = accent,
+                    normalContentColor = onAccent,
+                    prominent = true,
                     modifier = Modifier
                         .weight(1f)
                         .height(72.dp),
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        if (playbackState == Player.STATE_BUFFERING) {
-                            CircularProgressIndicator(modifier = Modifier.size(36.dp), color = onAccent, strokeWidth = 3.dp)
-                        } else {
-                            Icon(
-                                painter = painterResource(playIcon(isPlaying, playbackState)),
-                                contentDescription = if (isPlaying) "Pausar" else "Reproducir",
-                                modifier = Modifier.size(44.dp),
-                            )
-                        }
+                    if (playbackState == Player.STATE_BUFFERING) {
+                        CircularProgressIndicator(modifier = Modifier.size(36.dp), color = onAccent, strokeWidth = 3.dp)
+                    } else {
+                        Icon(
+                            painter = painterResource(playIcon(isPlaying, playbackState)),
+                            contentDescription = if (isPlaying) "Pausar" else "Reproducir",
+                            modifier = Modifier.size(44.dp),
+                        )
                     }
                 }
                 ExpressiveSquareButton(R.drawable.skip_previous, "Anterior", accent, playerConnection::seekToPrevious)
@@ -1138,20 +1137,20 @@ private fun ExpressiveTypePlayer(
 
 @Composable
 private fun ExpressiveSquareButton(iconRes: Int, description: String, accent: Color, onClick: () -> Unit) {
-    Surface(
+    DezzyGlassSurfaceButton(
         onClick = onClick,
         shape = RoundedCornerShape(22.dp),
-        color = accent.copy(alpha = 0.18f),
-        contentColor = accent,
+        normalContainerColor = accent.copy(alpha = 0.18f),
+        normalContentColor = accent,
+        prominent = false,
+        glassTintColor = accent,
         modifier = Modifier.size(72.dp),
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                painter = painterResource(iconRes),
-                contentDescription = description,
-                modifier = Modifier.size(32.dp),
-            )
-        }
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = description,
+            modifier = Modifier.size(32.dp),
+        )
     }
 }
 
@@ -1362,23 +1361,22 @@ private fun ModernGlassPlayer(
                     iconSize = 22.dp,
                 )
                 StyledIcon(R.drawable.skip_previous, "Anterior", ink, playerConnection::seekToPrevious, Modifier.size(56.dp), 36.dp)
-                Surface(
+                DezzyGlassSurfaceButton(
                     onClick = { playerConnection.playOrReplay() },
                     shape = CircleShape,
-                    color = ink,
-                    contentColor = onInk,
+                    normalContainerColor = ink,
+                    normalContentColor = onInk,
+                    prominent = true,
                     modifier = Modifier.size(64.dp),
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        if (playbackState == Player.STATE_BUFFERING) {
-                            CircularProgressIndicator(modifier = Modifier.size(30.dp), color = onInk, strokeWidth = 3.dp)
-                        } else {
-                            Icon(
-                                painter = painterResource(playIcon(isPlaying, playbackState)),
-                                contentDescription = if (isPlaying) "Pausar" else "Reproducir",
-                                modifier = Modifier.size(36.dp),
-                            )
-                        }
+                    if (playbackState == Player.STATE_BUFFERING) {
+                        CircularProgressIndicator(modifier = Modifier.size(30.dp), color = onInk, strokeWidth = 3.dp)
+                    } else {
+                        Icon(
+                            painter = painterResource(playIcon(isPlaying, playbackState)),
+                            contentDescription = if (isPlaying) "Pausar" else "Reproducir",
+                            modifier = Modifier.size(36.dp),
+                        )
                     }
                 }
                 StyledIcon(R.drawable.skip_next, "Siguiente", ink, playerConnection::seekToNext, Modifier.size(56.dp), 36.dp)

@@ -9,12 +9,17 @@ package com.dezzy.music.appicon
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.ColorFilter
+import android.graphics.DashPathEffect
+import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.RectF
+import android.graphics.Shader
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -53,24 +58,54 @@ enum class AppIconShape(val id: String, val label: String) {
     }
 }
 
-@Immutable
-data class AppIconPalette(val name: String, val bg: Int, val fg: Int, val ac: Int)
+enum class AppIconFinish {
+    SOLID,
+    NOTHING_DOTS,
+    LIQUID_GLASS_DARK,
+}
 
 @Immutable
-data class AppIconStyle(val shape: AppIconShape, val bg: Int, val fg: Int, val ac: Int) {
-    /** Paleta del APK idéntica a estos colores, o -1 si son colores propios. */
+data class AppIconPalette(
+    val name: String,
+    val bg: Int,
+    val fg: Int,
+    val ac: Int,
+    val finish: AppIconFinish = AppIconFinish.SOLID,
+)
+
+@Immutable
+data class AppIconStyle(
+    val shape: AppIconShape,
+    val bg: Int,
+    val fg: Int,
+    val ac: Int,
+    val finish: AppIconFinish = AppIconFinish.SOLID,
+) {
+    /** Paleta del APK idéntica a estos colores y acabado, o -1 si son colores propios. */
     val paletteIndex: Int
-        get() = AppIcon.PALETTES.indexOfFirst { it.bg == bg && it.fg == fg && it.ac == ac }
+        get() = AppIcon.PALETTES.indexOfFirst {
+            it.bg == bg && it.fg == fg && it.ac == ac && it.finish == finish
+        }
 
-    /** Paleta del APK más parecida (el fondo pesa más: es lo que más se ve). */
+    /** Paleta del APK más parecida (si coincide exactamente usa 0..10; colores propios usan 0..7). */
     val nearestPalette: Int
-        get() = AppIcon.PALETTES.indices.minBy { i ->
-            val p = AppIcon.PALETTES[i]
-            3 * dist(p.bg, bg) + 2 * dist(p.fg, fg) + dist(p.ac, ac)
+        get() {
+            val exact = paletteIndex
+            if (exact >= 0) return exact
+            return (0 until AppIcon.CLASSIC_PALETTE_COUNT).minBy { i ->
+                val p = AppIcon.PALETTES[i]
+                3 * dist(p.bg, bg) + 2 * dist(p.fg, fg) + dist(p.ac, ac)
+            }
         }
 
     companion object {
-        val Default = AppIconStyle(AppIconShape.D_PLAY, AppIcon.PALETTES[0].bg, AppIcon.PALETTES[0].fg, AppIcon.PALETTES[0].ac)
+        val Default = AppIconStyle(
+            AppIconShape.D_PLAY,
+            AppIcon.PALETTES[0].bg,
+            AppIcon.PALETTES[0].fg,
+            AppIcon.PALETTES[0].ac,
+            AppIcon.PALETTES[0].finish,
+        )
 
         private fun dist(a: Int, b: Int): Double {
             val la = DoubleArray(3).also { ColorUtils.colorToLAB(a, it) }
@@ -81,6 +116,8 @@ data class AppIconStyle(val shape: AppIconShape, val bg: Int, val fg: Int, val a
 }
 
 object AppIcon {
+    const val CLASSIC_PALETTE_COUNT = 8
+
     val PALETTES = listOf(
         AppIconPalette("Original", 0xFF7C3AED.toInt(), 0xFF0B0B10.toInt(), 0xFF34D399.toInt()),
         AppIconPalette("Medianoche", 0xFF0B0B10.toInt(), 0xFFF7F5FF.toInt(), 0xFF7C3AED.toInt()),
@@ -90,24 +127,40 @@ object AppIcon {
         AppIconPalette("Coral", 0xFFFF7A59.toInt(), 0xFF1B1B1F.toInt(), 0xFFFFF1E6.toInt()),
         AppIconPalette("Bosque", 0xFF14532D.toInt(), 0xFFECFDF5.toInt(), 0xFFFACC15.toInt()),
         AppIconPalette("Papel", 0xFFF7F5FF.toInt(), 0xFF0B0B10.toInt(), 0xFF7C3AED.toInt()),
+        AppIconPalette("Nothing OLED", 0xFF07080B.toInt(), 0xFFF4F4F0.toInt(), 0xFFD71920.toInt(), AppIconFinish.NOTHING_DOTS),
+        AppIconPalette("Nothing Claro", 0xFFF2F2EC.toInt(), 0xFF121316.toInt(), 0xFFD71920.toInt(), AppIconFinish.NOTHING_DOTS),
+        AppIconPalette("Liquid Glass", 0xFF0B0D14.toInt(), 0xFFE2E8F0.toInt(), 0xFF38BDF8.toInt(), AppIconFinish.LIQUID_GLASS_DARK),
     )
 
     val ShapeKey = stringPreferencesKey("appIconShape")
     val BgKey = intPreferencesKey("appIconBg")
     val FgKey = intPreferencesKey("appIconFg")
     val AcKey = intPreferencesKey("appIconAc")
+    val FinishKey = stringPreferencesKey("appIconFinish")
 
-    /** Alias del launcher activo («d_0», «star_3»…), guardado al pulsar «Aplicar al launcher». */
+    /** Alias del launcher activo («d_0», «star_8»…), guardado al pulsar «Aplicar al launcher». */
     val LauncherKey = stringPreferencesKey("appIconLauncher")
 
     fun styleOf(prefs: Preferences?): AppIconStyle {
         val d = AppIconStyle.Default
+        val finish = prefs?.get(FinishKey)?.let { raw ->
+            runCatching { AppIconFinish.valueOf(raw) }.getOrNull()
+        } ?: AppIconFinish.SOLID
         return AppIconStyle(
             shape = AppIconShape.of(prefs?.get(ShapeKey)),
             bg = prefs?.get(BgKey) ?: d.bg,
             fg = prefs?.get(FgKey) ?: d.fg,
             ac = prefs?.get(AcKey) ?: d.ac,
+            finish = finish,
         )
+    }
+
+    /** Estilo del icono actualmente aplicado al launcher (si nunca se aplicó, coincide con [activeLauncherAlias]). */
+    fun styleForLauncherAlias(alias: String?): AppIconStyle {
+        val shapeId = alias?.substringBefore('_')
+        val palIdx = alias?.substringAfter('_')?.toIntOrNull() ?: 0
+        val p = PALETTES.getOrElse(palIdx) { PALETTES[0] }
+        return AppIconStyle(AppIconShape.of(shapeId), p.bg, p.fg, p.ac, p.finish)
     }
 
     /** Estilo actual sin bloquear (usa la caché de PreferenceStore; si no hay, el predeterminado). */
@@ -115,11 +168,15 @@ object AppIcon {
         PreferenceStore.start(context.applicationContext)
         val shape = PreferenceStore.get(ShapeKey)
         val d = AppIconStyle.Default
+        val finish = PreferenceStore.get(FinishKey)?.let { raw ->
+            runCatching { AppIconFinish.valueOf(raw) }.getOrNull()
+        } ?: AppIconFinish.SOLID
         return AppIconStyle(
             AppIconShape.of(shape),
             PreferenceStore.get(BgKey) ?: d.bg,
             PreferenceStore.get(FgKey) ?: d.fg,
             PreferenceStore.get(AcKey) ?: d.ac,
+            finish,
         )
     }
 
@@ -129,6 +186,7 @@ object AppIcon {
             it[BgKey] = style.bg
             it[FgKey] = style.fg
             it[AcKey] = style.ac
+            it[FinishKey] = style.finish.name
         }
     }
 
@@ -196,13 +254,13 @@ object AppIcon {
 
     // ── Dibujo ───────────────────────────────────────────────────────────────────────────
 
-    private val RING = PathParser.createPathFromPathData("M110,300a110,110 0 1,0 220,0a110,110 0 1,0 -220,0")
-    private val STEM = PathParser.createPathFromPathData("M328,130a30,30 0 0,1 30,30v220a30,30 0 0,1 -60,0v-220a30,30 0 0,1 30,-30z")
-    private val PLAY = PathParser.createPathFromPathData("M188,250L292,300L188,350Z")
+    private val RING by lazy { PathParser.createPathFromPathData("M110,300a110,110 0 1,0 220,0a110,110 0 1,0 -220,0") }
+    private val STEM by lazy { PathParser.createPathFromPathData("M328,130a30,30 0 0,1 30,30v220a30,30 0 0,1 -60,0v-220a30,30 0 0,1 30,-30z") }
+    private val PLAY by lazy { PathParser.createPathFromPathData("M188,250L292,300L188,350Z") }
     private const val STAR_OUT_D = "M233,840L298,559L80,370L368,345L480,80L592,345L880,370L662,559L727,840L480,691L233,840Z"
     private const val STAR_IN_D = "M354,673L480,597L606,674L573,530L684,434L538,421L480,285L422,420L276,433L387,530L354,673Z"
-    private val STAR_RING = PathParser.createPathFromPathData("$STAR_OUT_D $STAR_IN_D").apply { fillType = Path.FillType.EVEN_ODD }
-    private val STAR_IN = PathParser.createPathFromPathData(STAR_IN_D)
+    private val STAR_RING by lazy { PathParser.createPathFromPathData("$STAR_OUT_D $STAR_IN_D").apply { fillType = Path.FillType.EVEN_ODD } }
+    private val STAR_IN by lazy { PathParser.createPathFromPathData(STAR_IN_D) }
 
     /** Caja de la figura dentro del lienzo de 512 (para dibujar sólo la marca, sin fondo). */
     private fun glyphBounds(shape: AppIconShape) = when (shape) {
@@ -227,9 +285,61 @@ object AppIcon {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         canvas.save()
         if (background) {
-            paint.color = style.bg
             val r = size * corner
-            canvas.drawRoundRect(0f, 0f, size, size, r, r, paint)
+            when (style.finish) {
+                AppIconFinish.LIQUID_GLASS_DARK -> {
+                    paint.shader = LinearGradient(
+                        0f,
+                        0f,
+                        size,
+                        size,
+                        0xFF1D2234.toInt(),
+                        0xFF07080D.toInt(),
+                        Shader.TileMode.CLAMP,
+                    )
+                    canvas.drawRoundRect(0f, 0f, size, size, r, r, paint)
+                    paint.shader = null
+
+                    // Specular top meniscus reflection
+                    paint.color = 0x1EFFFFFF
+                    canvas.drawOval(RectF(size * 0.14f, size * 0.06f, size * 0.86f, size * 0.34f), paint)
+
+                    // Metallic rim border
+                    paint.style = Paint.Style.STROKE
+                    paint.strokeWidth = (size * 0.025f).coerceAtLeast(1.5f)
+                    paint.shader = LinearGradient(
+                        0f,
+                        0f,
+                        size,
+                        size,
+                        0x99FFFFFF.toInt(),
+                        0x4438BDF8.toInt(),
+                        Shader.TileMode.CLAMP,
+                    )
+                    val inset = paint.strokeWidth / 2f
+                    canvas.drawRoundRect(inset, inset, size - inset, size - inset, r, r, paint)
+                    paint.shader = null
+                    paint.style = Paint.Style.FILL
+                }
+                AppIconFinish.NOTHING_DOTS -> {
+                    paint.color = style.bg
+                    canvas.drawRoundRect(0f, 0f, size, size, r, r, paint)
+                    val isLight = android.graphics.Color.luminance(style.bg) > 0.5f
+                    paint.style = Paint.Style.STROKE
+                    paint.strokeWidth = (size * 0.02f).coerceAtLeast(1.2f)
+                    paint.color = if (isLight) 0x2E121316 else 0x3DFFFFFF
+                    val inset = paint.strokeWidth / 2f
+                    canvas.drawRoundRect(inset, inset, size - inset, size - inset, r, r, paint)
+                    paint.style = Paint.Style.FILL
+                    // Vermilion hardware LED indicator
+                    paint.color = style.ac
+                    canvas.drawCircle(size * 0.78f, size * 0.22f, (size * 0.036f).coerceAtLeast(2f), paint)
+                }
+                AppIconFinish.SOLID -> {
+                    paint.color = style.bg
+                    canvas.drawRoundRect(0f, 0f, size, size, r, r, paint)
+                }
+            }
             canvas.scale(size / 512f, size / 512f)
         } else {
             val b = glyphBounds(style.shape)
@@ -240,12 +350,18 @@ object AppIcon {
         }
         val fg = mono ?: style.fg
         val ac = mono ?: style.ac
+        val nothingDots = mono == null && style.finish == AppIconFinish.NOTHING_DOTS
         when (style.shape) {
             AppIconShape.D_PLAY -> {
                 paint.style = Paint.Style.STROKE
-                paint.strokeWidth = 56f
+                paint.strokeWidth = if (nothingDots) 52f else 56f
+                if (nothingDots) {
+                    paint.strokeCap = Paint.Cap.ROUND
+                    paint.pathEffect = DashPathEffect(floatArrayOf(2f, 38f), 0f)
+                }
                 paint.color = fg
                 canvas.drawPath(RING, paint)
+                paint.pathEffect = null
                 paint.style = Paint.Style.FILL
                 canvas.drawPath(STEM, paint)
                 paint.color = ac
@@ -254,15 +370,38 @@ object AppIcon {
             AppIconShape.STAR -> {
                 canvas.translate(76f, 76f)
                 canvas.scale(0.375f, 0.375f)
-                paint.color = fg
-                canvas.drawPath(STAR_RING, paint)
-                if (mono == null) {
+                if (nothingDots) {
+                    paint.style = Paint.Style.FILL
+                    paint.color = ColorUtils.setAlphaComponent(fg, 44)
+                    canvas.drawPath(STAR_RING, paint)
+                    paint.style = Paint.Style.STROKE
+                    paint.strokeWidth = 28f
+                    paint.strokeCap = Paint.Cap.ROUND
+                    paint.pathEffect = DashPathEffect(floatArrayOf(2f, 52f), 0f)
+                    paint.color = fg
+                    canvas.drawPath(STAR_RING, paint)
+                    paint.pathEffect = null
+                    paint.style = Paint.Style.FILL
                     paint.color = ac
                     canvas.drawPath(STAR_IN, paint)
+                } else {
+                    paint.color = fg
+                    canvas.drawPath(STAR_RING, paint)
+                    if (mono == null) {
+                        paint.color = ac
+                        canvas.drawPath(STAR_IN, paint)
+                    }
                 }
             }
         }
         canvas.restore()
+    }
+
+    /** Renderiza el ícono circular completo del launcher en un [Drawable] listo para ImageView / burbuja. */
+    fun launcherDrawable(context: Context, style: AppIconStyle, sizePx: Int = 144): Drawable {
+        val bmp = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+        draw(Canvas(bmp), sizePx.toFloat(), style, background = true, corner = 0.5f, mono = null)
+        return BitmapDrawable(context.resources, bmp)
     }
 
     /**

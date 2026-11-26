@@ -31,10 +31,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.dezzy.music.ui.theme.dezzyStyledSurface
+import com.dezzy.music.ui.theme.isCustomStyledTheme
 
 @Composable
 fun SettingsIntegrationsSection(
@@ -74,12 +77,15 @@ fun IntegrationPill(
         label = "pillLift",
     )
 
+    val isStyled = isCustomStyledTheme()
+    val pillShape = RoundedCornerShape(SettingsDimensions.IntegrationPillCornerRadius)
     Surface(
         modifier = modifier
             .scale(scale)
-            .graphicsLayer { translationY = lift },
-        shape = RoundedCornerShape(SettingsDimensions.IntegrationPillCornerRadius),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+            .graphicsLayer { translationY = lift }
+            .then(if (isStyled) Modifier.dezzyStyledSurface(shape = pillShape, prominent = false, useBackdrop = true) else Modifier),
+        shape = pillShape,
+        color = if (isStyled) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerLow,
         onClick = action.onClick,
         interactionSource = interactionSource,
     ) {

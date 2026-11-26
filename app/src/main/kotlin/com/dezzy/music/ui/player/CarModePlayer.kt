@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import com.dezzy.music.ui.component.glass.DezzyIconButton as IconButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,6 +27,7 @@ import com.dezzy.music.R
 import com.dezzy.music.extensions.togglePlayPause
 import com.dezzy.music.models.MediaMetadata
 import com.dezzy.music.ui.component.BottomSheetState
+import com.dezzy.music.ui.component.glass.DezzyGlassSurfaceButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -173,52 +175,47 @@ fun CarModePlayer(
                             horizontalArrangement = Arrangement.SpaceEvenly,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(70.dp)
-                                    .clip(CircleShape)
-                                    .background(Color.White.copy(alpha = 0.1f))
-                                    .clickable { playerConnection.player.seekToPrevious() },
-                                contentAlignment = Alignment.Center
+                            DezzyGlassSurfaceButton(
+                                onClick = { playerConnection.player.seekToPrevious() },
+                                shape = CircleShape,
+                                normalContainerColor = Color.White.copy(alpha = 0.1f),
+                                normalContentColor = Color.White,
+                                prominent = false,
+                                modifier = Modifier.size(70.dp),
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.skip_previous),
                                     contentDescription = "Previous",
-                                    tint = Color.White,
                                     modifier = Modifier.size(42.dp)
                                 )
                             }
 
-                            Box(
-                                modifier = Modifier
-                                    .size(90.dp)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.primary)
-                                    .clickable {
-                                        playerConnection.player.togglePlayPause()
-                                    },
-                                contentAlignment = Alignment.Center
+                            DezzyGlassSurfaceButton(
+                                onClick = { playerConnection.player.togglePlayPause() },
+                                shape = CircleShape,
+                                normalContainerColor = MaterialTheme.colorScheme.primary,
+                                normalContentColor = MaterialTheme.colorScheme.onPrimary,
+                                prominent = true,
+                                modifier = Modifier.size(90.dp),
                             ) {
                                 Icon(
                                     painter = painterResource(if (isPlaying) R.drawable.pause else R.drawable.play),
                                     contentDescription = "Play/Pause",
-                                    tint = MaterialTheme.colorScheme.onPrimary,
                                     modifier = Modifier.size(54.dp)
                                 )
                             }
 
-                            Box(
-                                modifier = Modifier
-                                    .size(70.dp)
-                                    .clip(CircleShape)
-                                    .background(Color.White.copy(alpha = 0.1f))
-                                    .clickable { playerConnection.player.seekToNext() },
-                                contentAlignment = Alignment.Center
+                            DezzyGlassSurfaceButton(
+                                onClick = { playerConnection.player.seekToNext() },
+                                shape = CircleShape,
+                                normalContainerColor = Color.White.copy(alpha = 0.1f),
+                                normalContentColor = Color.White,
+                                prominent = false,
+                                modifier = Modifier.size(70.dp),
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.skip_next),
                                     contentDescription = "Next",
-                                    tint = Color.White,
                                     modifier = Modifier.size(42.dp)
                                 )
                             }
@@ -274,52 +271,47 @@ fun CarModePlayer(
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(80.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.1f))
-                            .clickable { playerConnection.player.seekToPrevious() },
-                        contentAlignment = Alignment.Center
+                    DezzyGlassSurfaceButton(
+                        onClick = { playerConnection.player.seekToPrevious() },
+                        shape = CircleShape,
+                        normalContainerColor = Color.White.copy(alpha = 0.1f),
+                        normalContentColor = Color.White,
+                        prominent = false,
+                        modifier = Modifier.size(80.dp),
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.skip_previous),
                             contentDescription = "Previous",
-                            tint = Color.White,
                             modifier = Modifier.size(48.dp)
                         )
                     }
 
-                    Box(
-                        modifier = Modifier
-                            .size(110.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary)
-                            .clickable {
-                                playerConnection.player.togglePlayPause()
-                            },
-                        contentAlignment = Alignment.Center
+                    DezzyGlassSurfaceButton(
+                        onClick = { playerConnection.player.togglePlayPause() },
+                        shape = CircleShape,
+                        normalContainerColor = MaterialTheme.colorScheme.primary,
+                        normalContentColor = MaterialTheme.colorScheme.onPrimary,
+                        prominent = true,
+                        modifier = Modifier.size(110.dp),
                     ) {
                         Icon(
                             painter = painterResource(if (isPlaying) R.drawable.pause else R.drawable.play),
                             contentDescription = "Play/Pause",
-                            tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(64.dp)
                         )
                     }
 
-                    Box(
-                        modifier = Modifier
-                            .size(80.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.1f))
-                            .clickable { playerConnection.player.seekToNext() },
-                        contentAlignment = Alignment.Center
+                    DezzyGlassSurfaceButton(
+                        onClick = { playerConnection.player.seekToNext() },
+                        shape = CircleShape,
+                        normalContainerColor = Color.White.copy(alpha = 0.1f),
+                        normalContentColor = Color.White,
+                        prominent = false,
+                        modifier = Modifier.size(80.dp),
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.skip_next),
                             contentDescription = "Next",
-                            tint = Color.White,
                             modifier = Modifier.size(48.dp)
                         )
                     }

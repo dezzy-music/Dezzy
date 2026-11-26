@@ -12,6 +12,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import com.dezzy.music.ui.component.glass.DezzyTextButton as TextButton
+import com.dezzy.music.ui.component.glass.DezzyIconButton as IconButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,7 +28,6 @@ import kotlinx.coroutines.launch
 import com.dezzy.music.LocalPlayerAwareWindowInsets
 import com.dezzy.music.constants.UpdateChannel
 import com.dezzy.music.constants.UpdateChannelKey
-import com.dezzy.music.ui.component.IconButton
 import com.dezzy.music.ui.component.MarkdownText
 import com.dezzy.music.ui.utils.backToMain
 import com.dezzy.music.utils.NightlyInfo

@@ -43,6 +43,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.dezzy.music.ui.theme.dezzyStyledSurface
+import com.dezzy.music.ui.theme.isCustomStyledTheme
 
 @Composable
 fun SettingsQuickActionsSection(
@@ -94,12 +96,15 @@ fun QuickActionCard(
         label = "iconRotation",
     )
 
+    val isStyled = isCustomStyledTheme()
+    val cardShape = RoundedCornerShape(SettingsDimensions.QuickActionCardCornerRadius)
     Surface(
         modifier = modifier
             .scale(scale)
-            .aspectRatio(SettingsDimensions.QuickActionTileAspectRatio),
-        shape = RoundedCornerShape(SettingsDimensions.QuickActionCardCornerRadius),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+            .aspectRatio(SettingsDimensions.QuickActionTileAspectRatio)
+            .then(if (isStyled) Modifier.dezzyStyledSurface(shape = cardShape, prominent = false, useBackdrop = true) else Modifier),
+        shape = cardShape,
+        color = if (isStyled) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerLow,
         onClick = action.onClick,
         interactionSource = interactionSource,
     ) {

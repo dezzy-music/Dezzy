@@ -870,4 +870,31 @@
 
     <string name="lyrics_translation_title">Traducción de Letras</string>
     <string name="parametric_eq_title">Ecualizador Paramétrico</string>
+
+    <string name="app_interface_theme">Tema de la aplicación</string>
+    <string name="app_interface_theme_desc">Alterna entre Normal (Material 3), LiquidGlass y Nothing OS 3.0</string>
+    <string name="app_interface_theme_normal">Normal</string>
+    <string name="app_interface_theme_liquid_glass">LiquidGlass</string>
+    <string name="app_interface_theme_nothing">Nothing OS</string>
+    <string name="liquid_glass_intensity">Intensidad de LiquidGlass</string>
+    <string name="liquid_glass_intensity_subtle">Sutil</string>
+    <string name="liquid_glass_intensity_pure">Puro Apple</string>
+    <string name="liquid_glass_intensity_intense">Intenso</string>
+    <string name="bubble_island_mode">Modo de Isla Dinámica</string>
+    <string name="bubble_island_mode_auto">Inteligente (ocultar si ya tiene isla)</string>
+    <string name="bubble_island_mode_always">Mostrar siempre Isla LiquidGlass</string>
+    <string name="bubble_island_mode_system">Solo isla nativa del sistema</string>
+    <string name="music_recognition_bubble">Burbuja de reconocimiento</string>
+    <string name="music_recognition_bubble_desc">Identifica canciones desde TikTok, Reels o cualquier app sin salir</string>
+    <string name="music_recognition_bubble_active">Burbuja activa — abre otra app y tócala cuando suene algo</string>
+    <string name="music_recognition_source_mic">Micrófono</string>
+    <string name="music_recognition_source_internal">Audio interno (10+)</string>
+    <string name="music_recognition_listening_mic">Escuchando micrófono…</string>
+    <string name="music_recognition_listening_internal">Escuchando audio del dispositivo…</string>
+    <string name="music_recognition_bubble_listen_now">Escuchar ahora</string>
+    <string name="music_recognition_bubble_close">Cerrar burbuja</string>
+    <string name="music_recognition_bubble_channel">Burbuja de reconocimiento</string>
+    <string name="music_recognition_internal_silent">No se detectó audio interno (puede estar en silencio o protegido)</string>
+    <string name="player_style_apply">Aplicar estilo</string>
+    <string name="player_style_in_use">En uso</string>
 </resources>

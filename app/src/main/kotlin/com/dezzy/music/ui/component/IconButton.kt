@@ -38,6 +38,9 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.dezzy.music.ui.theme.dezzyStyledSurface
+import com.dezzy.music.ui.theme.isCustomStyledTheme
+import com.dezzy.music.ui.theme.liquidGlassPressScale
 
 @Composable
 fun ResizableIconButton(
@@ -48,19 +51,49 @@ fun ResizableIconButton(
     indication: Indication? = null,
     onClick: () -> Unit = {},
 ) {
-    Image(
-        painter = painterResource(icon),
-        contentDescription = null,
-        colorFilter = ColorFilter.tint(color),
-        modifier = modifier
-            .clickable(
-                indication = indication ?: ripple(bounded = false),
-                interactionSource = remember { MutableInteractionSource() },
-                enabled = enabled,
-                onClick = onClick,
+    val isStyled = isCustomStyledTheme()
+    val interactionSource = remember { MutableInteractionSource() }
+    if (isStyled) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = modifier
+                .sizeIn(minWidth = 38.dp, minHeight = 38.dp)
+                .liquidGlassPressScale(interactionSource, enabled = enabled, pressedScale = 0.88f)
+                .dezzyStyledSurface(
+                    shape = CircleShape,
+                    prominent = false,
+                    refractionScale = 0.75f,
+                    enableShadow = false,
+                )
+                .clickable(
+                    indication = indication ?: ripple(bounded = false),
+                    interactionSource = interactionSource,
+                    enabled = enabled,
+                    onClick = onClick,
+                )
+                .alpha(if (enabled) 1f else 0.5f),
+        ) {
+            Image(
+                painter = painterResource(icon),
+                contentDescription = null,
+                colorFilter = ColorFilter.tint(color),
             )
-            .alpha(if (enabled) 1f else 0.5f),
-    )
+        }
+    } else {
+        Image(
+            painter = painterResource(icon),
+            contentDescription = null,
+            colorFilter = ColorFilter.tint(color),
+            modifier = modifier
+                .clickable(
+                    indication = indication ?: ripple(bounded = false),
+                    interactionSource = interactionSource,
+                    enabled = enabled,
+                    onClick = onClick,
+                )
+                .alpha(if (enabled) 1f else 0.5f),
+        )
+    }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -74,12 +107,33 @@ fun IconButton(
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     content: @Composable () -> Unit,
 ) {
+    val isStyled = isCustomStyledTheme()
+    val tint = if (colors.containerColor != Color.Unspecified && colors.containerColor != Color.Transparent) {
+        colors.containerColor
+    } else {
+        Color.Unspecified
+    }
     Box(
         modifier = modifier
             .minimumInteractiveComponentSize()
             .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-            .clip(CircleShape)
-            .background(color = colors.containerColor)
+            .then(
+                if (isStyled) {
+                    Modifier
+                        .liquidGlassPressScale(interactionSource, enabled = enabled, pressedScale = 0.88f)
+                        .dezzyStyledSurface(
+                            shape = CircleShape,
+                            prominent = false,
+                            tintColor = tint,
+                            refractionScale = 0.85f,
+                            enableShadow = false,
+                        )
+                } else {
+                    Modifier
+                        .clip(CircleShape)
+                        .background(color = colors.containerColor)
+                }
+            )
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onLongClick,

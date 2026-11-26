@@ -78,6 +78,9 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.RepeatMode
 import com.dezzy.music.ui.theme.PlayerColorExtractor
+import com.dezzy.music.ui.theme.dezzyStyledSurface
+import com.dezzy.music.ui.theme.isCustomStyledTheme
+import com.dezzy.music.ui.theme.isNothingTheme
 
 enum class MiniPlayerBackgroundStyle {
     DEFAULT,
@@ -188,12 +191,18 @@ private fun NewMiniPlayer(
         pureBlack = pureBlack,
         useLegacyBackground = false
     ) { offsetX ->
-        val shape = when (miniPlayerStyle) {
-            MiniPlayerStyle.PILL -> RoundedCornerShape(32.dp)
-            MiniPlayerStyle.CARD -> RoundedCornerShape(16.dp)
-            MiniPlayerStyle.GLASS -> RoundedCornerShape(24.dp)
-            MiniPlayerStyle.COMPACT -> RoundedCornerShape(8.dp)
-            MiniPlayerStyle.GLOW_ANIMATED -> RoundedCornerShape(24.dp)
+        val isStyled = isCustomStyledTheme()
+        val isNothing = isNothingTheme()
+        val shape = when {
+            isNothing -> RoundedCornerShape(24.dp)
+            isStyled -> RoundedCornerShape(28.dp)
+            else -> when (miniPlayerStyle) {
+                MiniPlayerStyle.PILL -> RoundedCornerShape(32.dp)
+                MiniPlayerStyle.CARD -> RoundedCornerShape(16.dp)
+                MiniPlayerStyle.GLASS -> RoundedCornerShape(24.dp)
+                MiniPlayerStyle.COMPACT -> RoundedCornerShape(8.dp)
+                MiniPlayerStyle.GLOW_ANIMATED -> RoundedCornerShape(24.dp)
+            }
         }
         val baseBackgroundColor = when (miniPlayerStyle) {
             MiniPlayerStyle.PILL -> MaterialTheme.colorScheme.surfaceContainer
@@ -324,12 +333,29 @@ private fun NewMiniPlayer(
                 .fillMaxWidth()
                 .height(64.dp)
                 .offset { IntOffset(offsetX.roundToInt(), 0) }
-                .then(if (miniPlayerStyle == MiniPlayerStyle.CARD) Modifier.shadow(3.dp, shape) else Modifier)
-                .clip(shape)
-                .then(if (miniPlayerBackground == MiniPlayerBackgroundStyle.DEFAULT) glowModifier else Modifier)
-                .then(if (miniPlayerStyle == MiniPlayerStyle.GLASS || miniPlayerStyle == MiniPlayerStyle.GLOW_ANIMATED) Modifier.border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha=0.2f), shape) else Modifier)
+                .graphicsLayer {
+                    if (isStyled && offsetX != 0f) {
+                        rotationZ = (offsetX / 90f).coerceIn(-2.5f, 2.5f)
+                    }
+                }
+                .then(
+                    if (isStyled) {
+                        Modifier.dezzyStyledSurface(
+                            shape = shape,
+                            prominent = false,
+                            useBackdrop = true,
+                            enableShadow = true,
+                        )
+                    } else {
+                        Modifier
+                            .then(if (miniPlayerStyle == MiniPlayerStyle.CARD) Modifier.shadow(3.dp, shape) else Modifier)
+                            .clip(shape)
+                            .then(if (miniPlayerBackground == MiniPlayerBackgroundStyle.DEFAULT) glowModifier else Modifier)
+                            .then(if (miniPlayerStyle == MiniPlayerStyle.GLASS || miniPlayerStyle == MiniPlayerStyle.GLOW_ANIMATED) Modifier.border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f), shape) else Modifier)
+                    }
+                )
         ) {
-            if (miniPlayerBackground != MiniPlayerBackgroundStyle.DEFAULT) {
+            if (!isStyled && miniPlayerBackground != MiniPlayerBackgroundStyle.DEFAULT) {
                 MiniPlayerBackgroundLayer(
                     style = miniPlayerBackground,
                     mediaMetadata = mediaMetadata,

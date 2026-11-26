@@ -28,7 +28,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.Button
+import com.dezzy.music.ui.component.glass.DezzyButton as Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -56,14 +56,20 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.dezzy.music.BuildConfig
 import com.dezzy.music.R
+import com.dezzy.music.ui.theme.dezzyStyledSurface
+import com.dezzy.music.ui.theme.isCustomStyledTheme
 
 @Composable
 fun SettingsProfileHeader(modifier: Modifier = Modifier) {
+    val isStyled = isCustomStyledTheme()
+    val heroShape = RoundedCornerShape(SettingsDimensions.HeroCardCornerRadius)
     Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(SettingsDimensions.HeroCardCornerRadius),
+        modifier = modifier
+            .fillMaxWidth()
+            .then(if (isStyled) Modifier.dezzyStyledSurface(shape = heroShape, prominent = false, useBackdrop = true) else Modifier),
+        shape = heroShape,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            containerColor = if (isStyled) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerLow,
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
@@ -135,11 +141,15 @@ fun SettingsPermissionBanner(
     onRequestPermission: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val isStyled = isCustomStyledTheme()
+    val bannerShape = RoundedCornerShape(SettingsDimensions.BannerCardCornerRadius)
     Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(SettingsDimensions.BannerCardCornerRadius),
+        modifier = modifier
+            .fillMaxWidth()
+            .then(if (isStyled) Modifier.dezzyStyledSurface(shape = bannerShape, prominent = false, useBackdrop = true) else Modifier),
+        shape = bannerShape,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            containerColor = if (isStyled) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerLow,
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
@@ -229,18 +239,21 @@ fun SettingsUpdateBanner(
         label = "updateScale",
     )
 
+    val isStyled = isCustomStyledTheme()
+    val bannerShape = RoundedCornerShape(SettingsDimensions.BannerCardCornerRadius)
     Card(
         modifier = modifier
             .fillMaxWidth()
             .scale(scale)
+            .then(if (isStyled) Modifier.dezzyStyledSurface(shape = bannerShape, prominent = false, useBackdrop = true) else Modifier)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
                 onClick = onClick,
             ),
-        shape = RoundedCornerShape(SettingsDimensions.BannerCardCornerRadius),
+        shape = bannerShape,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            containerColor = if (isStyled) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerLow,
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
@@ -325,11 +338,15 @@ fun SettingsUpdateBanner(
 fun SettingsSearchEmpty(
     modifier: Modifier = Modifier,
 ) {
+    val isStyled = isCustomStyledTheme()
+    val groupShape = RoundedCornerShape(SettingsDimensions.GroupCardCornerRadius)
     Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(SettingsDimensions.GroupCardCornerRadius),
+        modifier = modifier
+            .fillMaxWidth()
+            .then(if (isStyled) Modifier.dezzyStyledSurface(shape = groupShape, prominent = false, useBackdrop = true, enableShadow = false) else Modifier),
+        shape = groupShape,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            containerColor = if (isStyled) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerLow,
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
@@ -389,10 +406,14 @@ fun SettingsGroupCard(
             ),
         )
 
+        val isStyled = isCustomStyledTheme()
+        val groupShape = RoundedCornerShape(SettingsDimensions.GroupCardCornerRadius)
         Card(
-            shape = RoundedCornerShape(SettingsDimensions.GroupCardCornerRadius),
+            modifier = Modifier
+                .then(if (isStyled) Modifier.dezzyStyledSurface(shape = groupShape, prominent = false, useBackdrop = true, enableShadow = false) else Modifier),
+            shape = groupShape,
             colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                containerColor = if (isStyled) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerLow,
             ),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         ) {

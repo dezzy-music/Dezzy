@@ -44,6 +44,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
+import com.dezzy.music.ui.component.glass.DezzyButton as Button
+import com.dezzy.music.ui.component.glass.DezzyOutlinedButton as OutlinedButton
+import com.dezzy.music.ui.component.glass.DezzyTextButton as TextButton
+import com.dezzy.music.ui.component.glass.DezzyIconButton as IconButton
+import com.dezzy.music.ui.component.glass.DezzyFilledIconButton as FilledIconButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -342,47 +347,105 @@ fun ConnectDeviceBottomSheet(
                 val connectingThis = dzBusy == device.id
                 var menuOpen by remember { mutableStateOf(false) }
                 val canUse = device.available && dzBusy == null
-                DeviceRow(
-                    icon = if (device.kind == "phone") R.drawable.smartphone else R.drawable.desktop_windows,
-                    title = device.name,
-                    subtitle = when {
-                        connectingThis -> "Conectando…"
-                        !device.available -> "No disponible ahora"
-                        else -> "Toca para que suene sólo allí; marca la casilla para sumarlo"
-                    },
-                    badge = if (device.kind == "phone") "MÓVIL" else "PC",
-                    state = when {
-                        connectingThis -> DeviceRowState.Connecting
-                        !device.available || dzBusy != null -> DeviceRowState.Unavailable
-                        else -> DeviceRowState.Idle
-                    },
-                    onClick = { if (canUse) DezzyConnectSession.moveTo(device.id) },
-                    trailing = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(
-                                checked = false,
-                                enabled = canUse,
-                                onCheckedChange = { DezzyConnectSession.setPlaying(device.id, true) },
-                                modifier = Modifier.semantics { stateDescription = "Que suene también en ${device.name}" },
-                            )
-                            Box {
-                                IconButton(onClick = { menuOpen = true }) {
-                                    Icon(painterResource(R.drawable.more_vert), contentDescription = "Opciones de ${device.name}")
+                val now = if (device.available) device.now else null
+                val localLive = DezzyConnectSession.hasLivePlayback()
+                val localPlaying = playerConnection?.player?.playWhenReady == true &&
+                    playerConnection.player.playbackState != androidx.media3.common.Player.STATE_ENDED
+                val primaryJoins = now != null && !localPlaying
+                Column {
+                    DeviceRow(
+                        icon = if (device.kind == "phone") R.drawable.smartphone else R.drawable.desktop_windows,
+                        title = device.name,
+                        subtitle = when {
+                            connectingThis -> "Conectando…"
+                            !device.available -> "No disponible ahora"
+                            now != null -> buildString {
+                                append(if (now.playing) "▶ Sonando: " else "⏸ En pausa: ")
+                                append(now.title)
+                                if (now.artists.isNotBlank()) append(" · ${now.artists}")
+                            }
+                            else -> "Toca para que suene sólo allí; marca la casilla para sumarlo"
+                        },
+                        badge = if (now?.playing == true) "SONANDO" else if (device.kind == "phone") "MÓVIL" else "PC",
+                        state = when {
+                            connectingThis -> DeviceRowState.Connecting
+                            !device.available || dzBusy != null -> DeviceRowState.Unavailable
+                            else -> DeviceRowState.Idle
+                        },
+                        onClick = {
+                            if (canUse) {
+                                if (primaryJoins) DezzyConnectSession.joinRemote(device.id)
+                                else DezzyConnectSession.moveTo(device.id)
+                            }
+                        },
+                        trailing = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(
+                                    checked = false,
+                                    enabled = canUse,
+                                    onCheckedChange = { DezzyConnectSession.setPlaying(device.id, true) },
+                                    modifier = Modifier.semantics {
+                                        stateDescription = if (!localLive && now != null) {
+                                            "Escuchar aquí también lo de ${device.name}"
+                                        } else {
+                                            "Que suene también en ${device.name}"
+                                        }
+                                    },
+                                )
+                                Box {
+                                    IconButton(onClick = { menuOpen = true }) {
+                                        Icon(painterResource(R.drawable.more_vert), contentDescription = "Opciones de ${device.name}")
+                                    }
+                                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                                        DropdownMenuItem(
+                                            text = { Text("Olvidar este dispositivo") },
+                                            leadingIcon = { Icon(painterResource(R.drawable.delete), contentDescription = null) },
+                                            onClick = {
+                                                menuOpen = false
+                                                DezzyConnectSession.forget(device.id)
+                                            },
+                                        )
+                                    }
                                 }
-                                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                                    DropdownMenuItem(
-                                        text = { Text("Olvidar este dispositivo") },
-                                        leadingIcon = { Icon(painterResource(R.drawable.delete), contentDescription = null) },
-                                        onClick = {
-                                            menuOpen = false
-                                            DezzyConnectSession.forget(device.id)
-                                        },
-                                    )
+                            }
+                        },
+                    )
+                    if (now != null && device.available) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 78.dp, end = 16.dp, bottom = 8.dp),
+                        ) {
+                            OutlinedButton(
+                                onClick = { DezzyConnectSession.joinRemote(device.id) },
+                                enabled = canUse,
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                                modifier = Modifier.height(32.dp),
+                            ) {
+                                Text("Controlar", style = MaterialTheme.typography.labelMedium)
+                            }
+                            FilledTonalButton(
+                                onClick = { DezzyConnectSession.pullFrom(device.id) },
+                                enabled = canUse,
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                                modifier = Modifier.height(32.dp),
+                            ) {
+                                Text("Reproducir aquí", style = MaterialTheme.typography.labelMedium)
+                            }
+                            if (localLive) {
+                                OutlinedButton(
+                                    onClick = { DezzyConnectSession.moveTo(device.id) },
+                                    enabled = canUse,
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                                    modifier = Modifier.height(32.dp),
+                                ) {
+                                    Text("Pasar la mía", style = MaterialTheme.typography.labelMedium)
                                 }
                             }
                         }
-                    },
-                )
+                    }
+                }
             }
 
             items(

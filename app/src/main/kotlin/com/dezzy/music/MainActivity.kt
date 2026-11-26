@@ -67,16 +67,16 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.Button
+import com.dezzy.music.ui.component.glass.DezzyButton as Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.dezzy.music.ui.component.glass.DezzyIconButton as IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.core.content.ContextCompat
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.OutlinedButton
+import com.dezzy.music.ui.component.glass.DezzyOutlinedButton as OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Surface
@@ -173,10 +173,13 @@ import kotlinx.coroutines.launch
 import com.dezzy.music.utils.PreferenceStore
 import kotlinx.coroutines.withContext
 import com.dezzy.music.constants.AppBarHeight
+import com.dezzy.music.constants.AppInterfaceTheme
+import com.dezzy.music.constants.AppInterfaceThemeKey
 import com.dezzy.music.constants.AppLanguageKey
 import com.dezzy.music.constants.CustomThemeColorKey
 import com.dezzy.music.constants.DarkModeKey
 import com.dezzy.music.constants.DefaultOpenTabKey
+import com.dezzy.music.constants.DisableBlurKey
 import com.dezzy.music.constants.DisableScreenshotKey
 import com.dezzy.music.constants.DynamicThemeKey
 import com.dezzy.music.constants.FloatingToolbarBottomPadding
@@ -185,6 +188,8 @@ import com.dezzy.music.constants.FloatingToolbarHeight
 import com.dezzy.music.constants.FloatingToolbarHorizontalPadding
 import com.dezzy.music.constants.HasPressedStarKey
 import com.dezzy.music.constants.LaunchCountKey
+import com.dezzy.music.constants.LiquidGlassIntensity
+import com.dezzy.music.constants.LiquidGlassIntensityKey
 import com.dezzy.music.constants.LiquidGlassNavBarKey
 import com.dezzy.music.constants.LyricsSyncOffsetKey
 import com.dezzy.music.constants.MiniPlayerBottomSpacing
@@ -233,7 +238,6 @@ import com.dezzy.music.ui.component.FloatingNavigationToolbar
 import com.dezzy.music.ui.component.DezzyNavigationBar
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
-import com.dezzy.music.ui.component.IconButton
 import com.dezzy.music.ui.component.LocalBottomSheetPageState
 import com.dezzy.music.ui.component.LocalMenuState
 import com.mikepenz.markdown.m3.Markdown
@@ -261,11 +265,18 @@ import com.dezzy.music.ui.screens.settings.DiscordPresenceManager
 import com.dezzy.music.ui.screens.settings.NavigationTab
 import com.dezzy.music.ui.screens.settings.ThemePalettes
 import com.dezzy.music.ui.theme.DezzyTheme
+import com.dezzy.music.ui.theme.AmbientLiquidGlassBackground
+import com.dezzy.music.ui.theme.LocalLiquidGlassBackdrop
+import com.dezzy.music.ui.theme.LocalLiquidGlassHazeState
+import com.dezzy.music.ui.theme.NothingDotMatrixBackground
 import com.dezzy.music.ui.theme.ColorSaver
 import com.dezzy.music.ui.theme.DefaultThemeColor
 import com.dezzy.music.ui.theme.ThemeSeedPalette
 import com.dezzy.music.ui.theme.ThemeSeedPaletteCodec
 import com.dezzy.music.ui.theme.extractThemeColor
+import com.dezzy.music.ui.theme.liquidGlassSurface
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.dezzy.music.ui.utils.appBarScrollBehavior
 import com.dezzy.music.ui.utils.backToMain
 import com.dezzy.music.ui.utils.resetHeightOffset
@@ -603,9 +614,33 @@ class MainActivity : AppCompatActivity() {
             }
 
             val bottomSheetPageState = remember { BottomSheetPageState() }
-            val (liquidGlassNavBar) = rememberPreference(LiquidGlassNavBarKey, defaultValue = false)
-            // Fuente del desenfoque de la barra Liquid Glass: el contenido de las pantallas.
+            val (appInterfaceTheme) = rememberEnumPreference(
+                AppInterfaceThemeKey,
+                defaultValue = AppInterfaceTheme.NORMAL,
+            )
+            val enableRecognitionBubble by rememberPreference(
+                com.dezzy.music.constants.EnableRecognitionBubbleKey,
+                defaultValue = false,
+            )
+            LaunchedEffect(enableRecognitionBubble) {
+                if (enableRecognitionBubble && android.provider.Settings.canDrawOverlays(this@MainActivity)) {
+                    com.dezzy.music.recognition.RecognitionBubbleService.startOverlay(this@MainActivity)
+                } else if (!enableRecognitionBubble) {
+                    com.dezzy.music.recognition.RecognitionBubbleService.stop(this@MainActivity)
+                }
+            }
+            val (liquidGlassIntensity) = rememberEnumPreference(
+                LiquidGlassIntensityKey,
+                defaultValue = LiquidGlassIntensity.PURE,
+            )
+            val (disableBlur) = rememberPreference(DisableBlurKey, defaultValue = false)
+            val isLiquidGlass = appInterfaceTheme == AppInterfaceTheme.LIQUID_GLASS
+            val isNothing = appInterfaceTheme == AppInterfaceTheme.NOTHING
+            val isStyledTheme = isLiquidGlass || isNothing
+            // Fuente del desenfoque y refracción LiquidGlass para barras y hojas flotantes.
             val navHazeState = remember { HazeState() }
+            val rootBackdrop = rememberLayerBackdrop()
+            val ambientBackdrop = rememberLayerBackdrop()
             val menuState = remember { MenuState() }
             val uriHandler = LocalUriHandler.current
             val releaseNotesState = remember { mutableStateOf<String?>(null) }
@@ -803,6 +838,9 @@ class MainActivity : AppCompatActivity() {
                 themeColor = themeColor,
                 seedPalette = if (!enableDynamicTheme) customThemeSeedPalette else null,
                 useSystemFont = useSystemFont,
+                interfaceTheme = appInterfaceTheme,
+                liquidGlassIntensity = liquidGlassIntensity,
+                disableBlur = disableBlur,
             ) {
                 // El fondo de la ventana sigue al tema de la app (modo oscuro propio,
                 // negro puro, color dinámico) para que no asome un fondo distinto
@@ -957,9 +995,9 @@ class MainActivity : AppCompatActivity() {
                     val shouldShowHomeShuffleButton =
                         currentRoute == Screens.Home.route
 
-                    // Boceto A (fase 1): NavigationBar M3 acoplada al borde. La barra
-                    // flotante se conserva sólo con el estilo "liquid glass".
-                    val dockedNav = !liquidGlassNavBar
+                    // En tema Normal: NavigationBar M3 acoplada al borde. En LiquidGlass / Nothing:
+                    // barra flotante con píldora deslizante.
+                    val dockedNav = !isStyledTheme
                     val navVisibleHeight = when {
                         dockedNav -> DockedNavigationBarHeight
                         slimNav -> SlimFloatingToolbarHeight
@@ -1280,12 +1318,14 @@ class MainActivity : AppCompatActivity() {
                         LocalSyncUtils provides syncUtils,
                         LocalBottomSheetPageState provides bottomSheetPageState,
                         LocalMenuState provides menuState,
+                        LocalLiquidGlassBackdrop provides if (isLiquidGlass) rootBackdrop else null,
+                        LocalLiquidGlassHazeState provides if (isLiquidGlass) navHazeState else null,
                     ) {
                         Row {
                             AnimatedVisibility(useRail && shouldShowNavigationBar) {
                                 NavigationRail(
-                                    containerColor = if(pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainer,
-                                    contentColor = if(pureBlack) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    containerColor = if (isNothing || pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainer,
+                                    contentColor = if (isNothing || pureBlack) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
                                     header = { Spacer(Modifier.height(24.dp)) }
                                 ) {
                                     navigationItems.fastForEach { screen ->
@@ -1354,16 +1394,17 @@ class MainActivity : AppCompatActivity() {
                             }
 
                             Scaffold(
-                                containerColor = if (isWallpaperActive && isWallpaperScreen && !active) Color.Transparent else MaterialTheme.colorScheme.background,
+                                containerColor = if ((isWallpaperActive && isWallpaperScreen && !active) || isNothing) Color.Transparent else MaterialTheme.colorScheme.background,
                                 topBar = {
                                     if (shouldShowTopBar) {
-                                        val shouldUseFloatingTopBar = remember(navBackStackEntry) {
-                                            navBackStackEntry?.destination?.route == Screens.Home.route ||
+                                        val shouldUseFloatingTopBar = remember(navBackStackEntry, isStyledTheme) {
+                                            isStyledTheme ||
+                                                    navBackStackEntry?.destination?.route == Screens.Home.route ||
                                                     navBackStackEntry?.destination?.route == Screens.MoodAndGenres.route ||
                                                     navBackStackEntry?.destination?.route == Screens.Library.route
                                         }
-                                        val shouldShowBlurBackground = remember(navBackStackEntry) {
-                                            shouldUseFloatingTopBar
+                                        val shouldShowBlurBackground = remember(navBackStackEntry, isStyledTheme) {
+                                            shouldUseFloatingTopBar && !isStyledTheme
                                         }
 
                                         val surfaceColor = MaterialTheme.colorScheme.surface
@@ -1839,8 +1880,8 @@ class MainActivity : AppCompatActivity() {
                                                     { navController.navigate(MusicRecognitionRoute) }
                                                 } else null,
                                                 musicRecognitionContentDescription = if (shouldShowHomeShuffleButton) stringResource(R.string.music_recognition) else "",
-                                                liquidGlass = liquidGlassNavBar,
-                                                hazeState = if (liquidGlassNavBar) navHazeState else null,
+                                                liquidGlass = isLiquidGlass,
+                                                hazeState = if (isLiquidGlass) navHazeState else null,
                                                 isSelected = { screen ->
                                                     navBackStackEntry?.destination?.hierarchy?.any { it.route == screen.route } ==
                                                             true
@@ -1898,58 +1939,90 @@ class MainActivity : AppCompatActivity() {
                                     }
                                 }
 
-                                NavHost(
-                                    navController = navController,
-                                    startDestination = when (tabOpenedFromShortcut ?: defaultOpenTab) {
-                                        NavigationTab.HOME -> Screens.Home
-                                        NavigationTab.LIBRARY -> Screens.Library
-                                        else -> Screens.Home
-                                    }.route,
-                                    enterTransition = {
-                                        if (initialState.destination.route in topLevelScreens && targetState.destination.route in topLevelScreens) {
-                                            fadeIn(tween(250))
-                                        } else {
-                                            fadeIn(tween(250)) + slideInHorizontally { it / 2 }
-                                        }
-                                    },
-                                    exitTransition = {
-                                        if (initialState.destination.route in topLevelScreens && targetState.destination.route in topLevelScreens) {
-                                            fadeOut(tween(200))
-                                        } else {
-                                            fadeOut(tween(200)) + slideOutHorizontally { -it / 2 }
-                                        }
-                                    },
-                                    popEnterTransition = {
-                                        if ((initialState.destination.route in topLevelScreens || initialState.destination.route?.startsWith("search/") == true) && targetState.destination.route in topLevelScreens) {
-                                            fadeIn(tween(250))
-                                        } else {
-                                            fadeIn(tween(250)) + slideInHorizontally { -it / 2 }
-                                        }
-                                    },
-                                    popExitTransition = {
-                                        if ((initialState.destination.route in topLevelScreens || initialState.destination.route?.startsWith("search/") == true) && targetState.destination.route in topLevelScreens) {
-                                            fadeOut(tween(200))
-                                        } else {
-                                            fadeOut(tween(200)) + slideOutHorizontally { it / 2 }
-                                        }
-                                    },
+                                Box(
                                     modifier = Modifier
-                                        .then(if (liquidGlassNavBar) Modifier.hazeSource(navHazeState) else Modifier)
-                                        .nestedScroll(
-                                        if (navigationItems.fastAny { it.route == navBackStackEntry?.destination?.route } ||
-                                            navBackStackEntry?.destination?.route?.startsWith("search/") == true
-                                        ) {
-                                            searchBarScrollBehavior.nestedScrollConnection
-                                        } else {
-                                            topAppBarScrollBehavior.nestedScrollConnection
-                                        }
-                                    )
+                                        .fillMaxSize()
+                                        .then(
+                                            if (isLiquidGlass) {
+                                                Modifier
+                                                    .layerBackdrop(rootBackdrop)
+                                                    .hazeSource(navHazeState)
+                                            } else {
+                                                Modifier
+                                            }
+                                        )
                                 ) {
-                                    navigationBuilder(
-                                        navController,
-                                        topAppBarScrollBehavior,
-                                        latestVersionName
-                                    )
+                                    if (isLiquidGlass) {
+                                        AmbientLiquidGlassBackground(
+                                            pureBlack = pureBlack,
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .layerBackdrop(ambientBackdrop),
+                                        )
+                                    } else if (isNothing) {
+                                        NothingDotMatrixBackground(
+                                            modifier = Modifier.fillMaxSize(),
+                                        )
+                                    }
+                                    // Inside NavHost screens, provide ambientBackdrop (captured behind NavHost)
+                                    // so Settings, Accounts, Services, and screen buttons get real Tier-1
+                                    // refraction without circular GraphicsLayer recording.
+                                    CompositionLocalProvider(
+                                        LocalLiquidGlassBackdrop provides if (isLiquidGlass) ambientBackdrop else null,
+                                        LocalLiquidGlassHazeState provides null,
+                                    ) {
+                                        NavHost(
+                                            navController = navController,
+                                            startDestination = when (tabOpenedFromShortcut ?: defaultOpenTab) {
+                                                NavigationTab.HOME -> Screens.Home
+                                                NavigationTab.LIBRARY -> Screens.Library
+                                                else -> Screens.Home
+                                            }.route,
+                                            enterTransition = {
+                                                if (initialState.destination.route in topLevelScreens && targetState.destination.route in topLevelScreens) {
+                                                    fadeIn(tween(250))
+                                                } else {
+                                                    fadeIn(tween(250)) + slideInHorizontally { it / 2 }
+                                                }
+                                            },
+                                            exitTransition = {
+                                                if (initialState.destination.route in topLevelScreens && targetState.destination.route in topLevelScreens) {
+                                                    fadeOut(tween(200))
+                                                } else {
+                                                    fadeOut(tween(200)) + slideOutHorizontally { -it / 2 }
+                                                }
+                                            },
+                                            popEnterTransition = {
+                                                if ((initialState.destination.route in topLevelScreens || initialState.destination.route?.startsWith("search/") == true) && targetState.destination.route in topLevelScreens) {
+                                                    fadeIn(tween(250))
+                                                } else {
+                                                    fadeIn(tween(250)) + slideInHorizontally { -it / 2 }
+                                                }
+                                            },
+                                            popExitTransition = {
+                                                if ((initialState.destination.route in topLevelScreens || initialState.destination.route?.startsWith("search/") == true) && targetState.destination.route in topLevelScreens) {
+                                                    fadeOut(tween(200))
+                                                } else {
+                                                    fadeOut(tween(200)) + slideOutHorizontally { it / 2 }
+                                                }
+                                            },
+                                            modifier = Modifier.nestedScroll(
+                                                if (navigationItems.fastAny { it.route == navBackStackEntry?.destination?.route } ||
+                                                    navBackStackEntry?.destination?.route?.startsWith("search/") == true
+                                                ) {
+                                                    searchBarScrollBehavior.nestedScrollConnection
+                                                } else {
+                                                    topAppBarScrollBehavior.nestedScrollConnection
+                                                }
+                                            )
+                                        ) {
+                                            navigationBuilder(
+                                                navController,
+                                                topAppBarScrollBehavior,
+                                                latestVersionName
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -1958,7 +2031,7 @@ class MainActivity : AppCompatActivity() {
                         // Se oculta con el reproductor expandido, que tiene su propio fondo.
                         SystemBarScrims(
                             color = MaterialTheme.colorScheme.primary,
-                            visible = !playerBottomSheetState.isExpanded,
+                            visible = !playerBottomSheetState.isExpanded && !isStyledTheme,
                             isDarkTheme = useDarkTheme,
                         )
 
@@ -2063,6 +2136,28 @@ class MainActivity : AppCompatActivity() {
         // Botón de micro del widget de inicio: abre el reconocimiento y lo arranca.
         if (intent.action == com.dezzy.music.widget.MusicWidgetProvider.ACTION_RECOGNIZE) {
             navController.openMusicRecognition()
+            return
+        }
+
+        if (intent.action == com.dezzy.music.recognition.RecognitionBubbleService.ACTION_PLAY_RECOGNIZED_SONG) {
+            val songTitle = intent.getStringExtra(
+                com.dezzy.music.recognition.RecognitionBubbleService.EXTRA_SONG_TITLE,
+            ).orEmpty()
+            val songArtist = intent.getStringExtra(
+                com.dezzy.music.recognition.RecognitionBubbleService.EXTRA_SONG_ARTIST,
+            ).orEmpty()
+            if (songTitle.isNotBlank()) {
+                lifecycleScope.launch {
+                    val song = com.dezzy.music.recognition.MusicRecognitionEngine
+                        .resolveSongOnYouTube(songTitle, songArtist)
+                    val connection = playerConnection
+                    if (song != null && connection != null) {
+                        connection.playQueue(YouTubeQueue.radio(song.toMediaMetadata()))
+                    } else {
+                        navController.navigate("search/${android.net.Uri.encode("$songTitle $songArtist".trim())}")
+                    }
+                }
+            }
             return
         }
 

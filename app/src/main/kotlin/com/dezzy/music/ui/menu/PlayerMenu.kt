@@ -36,8 +36,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
-import androidx.compose.material3.AssistChip
+import com.dezzy.music.ui.component.glass.DezzyButton as Button
+import com.dezzy.music.ui.component.glass.DezzyAssistChip as AssistChip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -45,7 +45,7 @@ import com.dezzy.music.ui.component.ShareBottomSheet
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import com.dezzy.music.ui.component.glass.DezzyFilterChip as FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
@@ -53,16 +53,16 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.dezzy.music.ui.component.glass.DezzyIconButton as IconButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
+import com.dezzy.music.ui.component.glass.DezzySwitch as Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.dezzy.music.ui.component.glass.DezzyTextButton as TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.ListItem
@@ -279,6 +279,11 @@ fun ColumnScope.PlayerMenu(
         }
     }
 
+    var showVocalIsolationDialog by rememberSaveable { mutableStateOf(false) }
+    if (showVocalIsolationDialog) {
+        VocalIsolationDialog(onDismiss = { showVocalIsolationDialog = false })
+    }
+
     var showPitchTempoDialog by rememberSaveable { mutableStateOf(false) }
     if (showPitchTempoDialog) {
         TempoPitchDialog(onDismiss = { showPitchTempoDialog = false })
@@ -374,6 +379,7 @@ fun ColumnScope.PlayerMenu(
 
         // ── Acciones rápidas ─────────────────────────────────────────────────
         item {
+            val vocalMix by com.dezzy.music.audio.DezzyEqManager.vocalMix.collectAsState()
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -386,6 +392,21 @@ fun ColumnScope.PlayerMenu(
                     label = { Text("Compartir") },
                     leadingIcon = { Icon(painterResource(R.drawable.share), null, Modifier.size(18.dp)) },
                 )
+                if (inPlayer) {
+                    AssistChip(
+                        onClick = { showVocalIsolationDialog = true },
+                        label = {
+                            Text(
+                                when {
+                                    vocalMix <= -0.15f -> "Karaoke"
+                                    vocalMix >= 0.15f -> "Solo Voz"
+                                    else -> "Voz / Pista"
+                                },
+                            )
+                        },
+                        leadingIcon = { Icon(painterResource(R.drawable.mic), null, Modifier.size(18.dp)) },
+                    )
+                }
                 AssistChip(
                     onClick = { showChoosePlaylistDialog = true },
                     label = { Text("Añadir") },
@@ -477,6 +498,22 @@ fun ColumnScope.PlayerMenu(
             item { MenuGroupTitle("Audio") }
         }
         if (inPlayer) {
+            item {
+                val vocalMix by com.dezzy.music.audio.DezzyEqManager.vocalMix.collectAsState()
+                val vocalSummary = when {
+                    vocalMix <= -0.80f -> "Solo Instrumental (Karaoke)"
+                    vocalMix <= -0.05f -> "Voz reducida (${(vocalMix * 100).roundToInt()}%)"
+                    vocalMix >= 0.80f -> "Solo Voz (Acapella)"
+                    vocalMix >= 0.05f -> "Voz aislada (+${(vocalMix * 100).roundToInt()}%)"
+                    else -> "Original · 0 ms DSP"
+                }
+                MenuGroupItem(
+                    iconRes = R.drawable.mic,
+                    title = "Voz / Instrumental",
+                    supporting = vocalSummary,
+                    onClick = { showVocalIsolationDialog = true },
+                )
+            }
             item {
                 MenuGroupItem(
                     iconRes = R.drawable.equalizer,
@@ -1255,6 +1292,64 @@ fun EqualizerDialog(onDismiss: () -> Unit, openSystemEqualizer: () -> Unit) {
                 )
 
                 Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
+                    val limiterEnabled by com.dezzy.music.audio.DezzyEqManager.limiterEnabled.collectAsState()
+                    val limiterGrDb by com.dezzy.music.audio.DezzyEqManager.limiterGainReductionDb.collectAsState()
+                    val hiResEnabled by rememberPreference(com.dezzy.music.constants.HighResEngineEnabledKey, defaultValue = false)
+
+                    Spacer(Modifier.height(10.dp))
+
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        shape = RoundedCornerShape(18.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = buildString {
+                                        append(
+                                            if (com.dezzy.music.utils.NativeDspEngine.isNativeSupported()) {
+                                                "Dezzy DSP C++20 · 64-bit"
+                                            } else {
+                                                "Dezzy DSP · 64-bit"
+                                            },
+                                        )
+                                        append(if (hiResEnabled) " · 32-bit Float Hi-Res" else " · TPDF Dither")
+                                    },
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                                Text(
+                                    text = if (limiterEnabled) {
+                                        if (limiterGrDb > 0.05f) {
+                                            "Limitador Anti-Clip activo (${String.format("-%.1f", limiterGrDb)} dB)"
+                                        } else {
+                                            "Limitador Anti-Clip activo · Sin saturación"
+                                        }
+                                    } else {
+                                        "Limitador desactivado (modo directo)"
+                                    },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Switch(
+                                checked = limiterEnabled,
+                                onCheckedChange = { com.dezzy.music.audio.DezzyEqManager.setLimiterEnabled(it) },
+                                thumbContent = {
+                                    Icon(
+                                        painter = painterResource(id = if (limiterEnabled) R.drawable.check else R.drawable.close),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(SwitchDefaults.IconSize),
+                                    )
+                                },
+                            )
+                        }
+                    }
+
                     Spacer(Modifier.height(12.dp))
 
                     if (caps == null || bandCount <= 0) {
@@ -1380,30 +1475,57 @@ fun EqualizerDialog(onDismiss: () -> Unit, openSystemEqualizer: () -> Unit) {
                                     }
                                 }
                                 if (expanded) {
-                                    Column(modifier = Modifier.fillMaxWidth().padding(start = 64.dp, end = 16.dp, bottom = 8.dp)) {
+                                    val minLog = remember { kotlin.math.ln(20.0) }
+                                    val maxLog = remember { kotlin.math.ln(20000.0) }
+                                    val freqNorm = ((kotlin.math.ln(band.frequencyHz.coerceIn(20f, 20000f).toDouble()) - minLog) / (maxLog - minLog))
+                                        .toFloat()
+                                        .coerceIn(0f, 1f)
+                                    Column(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, bottom = 8.dp)) {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Text("Freq: ${band.frequencyHz.toInt()}Hz", style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(80.dp))
+                                            Text("Freq: ${band.frequencyHz.toInt()}Hz", style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(88.dp))
                                             Slider(
-                                                value = band.frequencyHz,
-                                                onValueChange = { newValue ->
-                                                    val newBands = parametricBands.toMutableList().apply { set(bandIndex, band.copy(frequencyHz = newValue)) }
+                                                value = freqNorm,
+                                                onValueChange = { norm ->
+                                                    val hz = kotlin.math.exp(minLog + norm.coerceIn(0f, 1f) * (maxLog - minLog)).toFloat()
+                                                    val newBands = parametricBands.toMutableList().apply { set(bandIndex, band.copy(frequencyHz = hz)) }
                                                     saveBands(newBands)
                                                 },
-                                                valueRange = 20f..20000f,
+                                                valueRange = 0f..1f,
                                                 modifier = Modifier.weight(1f)
                                             )
                                         }
                                         Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Text("Q: ${String.format("%.2f", band.qFactor)}", style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(80.dp))
+                                            Text("Q: ${String.format("%.2f", band.qFactor)}", style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(88.dp))
                                             Slider(
                                                 value = band.qFactor,
                                                 onValueChange = { newValue ->
                                                     val newBands = parametricBands.toMutableList().apply { set(bandIndex, band.copy(qFactor = newValue)) }
                                                     saveBands(newBands)
                                                 },
-                                                valueRange = 0.1f..10f,
+                                                valueRange = 0.25f..12f,
                                                 modifier = Modifier.weight(1f)
                                             )
+                                        }
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        ) {
+                                            listOf(
+                                                com.dezzy.music.audio.models.FilterType.PEAKING to "Peak",
+                                                com.dezzy.music.audio.models.FilterType.LOW_SHELF to "Low Shelf",
+                                                com.dezzy.music.audio.models.FilterType.HIGH_SHELF to "High Shelf",
+                                                com.dezzy.music.audio.models.FilterType.LOW_PASS to "Low Pass",
+                                                com.dezzy.music.audio.models.FilterType.HIGH_PASS to "High Pass",
+                                            ).forEach { (filterType, label) ->
+                                                FilterChip(
+                                                    selected = band.type == filterType,
+                                                    onClick = {
+                                                        val newBands = parametricBands.toMutableList().apply { set(bandIndex, band.copy(type = filterType)) }
+                                                        saveBands(newBands)
+                                                    },
+                                                    label = { Text(label, style = MaterialTheme.typography.labelSmall) },
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -1513,4 +1635,138 @@ private fun formatHz(hz: Int): String {
 private fun formatDb(db: Float): String {
     val rounded = round(db * 10f) / 10f
     return "${if (rounded > 0f) "+" else ""}$rounded dB"
+}
+
+@Composable
+fun VocalIsolationDialog(onDismiss: () -> Unit) {
+    val vocalMix by com.dezzy.music.audio.DezzyEqManager.vocalMix.collectAsState()
+    val vocalBassGuard by com.dezzy.music.audio.DezzyEqManager.vocalBassGuard.collectAsState()
+
+    val modeTitle = when {
+        vocalMix <= -0.80f -> "Solo Instrumental (Karaoke)"
+        vocalMix < -0.02f -> "Voz reducida (${(vocalMix * 100).roundToInt()}%)"
+        vocalMix >= 0.80f -> "Solo Voz (Acapella)"
+        vocalMix > 0.02f -> "Acapella (+${(vocalMix * 100).roundToInt()}%)"
+        else -> "Original (Sin separación)"
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Column {
+                Text(text = "Voz / Instrumental", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    text = if (com.dezzy.music.utils.NativeDspEngine.isNativeSupported()) {
+                        "Motor DSP C++20 · Tiempo real (0 ms)"
+                    } else {
+                        "Motor DSP 64-bit · Tiempo real (0 ms)"
+                    },
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    text = modeTitle,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    FilterChip(
+                        selected = vocalMix <= -0.80f,
+                        onClick = { com.dezzy.music.audio.DezzyEqManager.setVocalIsolation(-1f, vocalBassGuard) },
+                        label = { Text("Karaoke") },
+                    )
+                    FilterChip(
+                        selected = vocalMix in -0.75f..-0.35f,
+                        onClick = { com.dezzy.music.audio.DezzyEqManager.setVocalIsolation(-0.6f, vocalBassGuard) },
+                        label = { Text("Voz guía") },
+                    )
+                    FilterChip(
+                        selected = kotlin.math.abs(vocalMix) < 0.05f,
+                        onClick = { com.dezzy.music.audio.DezzyEqManager.setVocalIsolation(0f, vocalBassGuard) },
+                        label = { Text("Original") },
+                    )
+                    FilterChip(
+                        selected = vocalMix >= 0.80f,
+                        onClick = { com.dezzy.music.audio.DezzyEqManager.setVocalIsolation(1f, vocalBassGuard) },
+                        label = { Text("Solo Voz") },
+                    )
+                }
+
+                Column {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text("Instrumental", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Original", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Solo Voz", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Slider(
+                        value = vocalMix,
+                        onValueChange = { value ->
+                            com.dezzy.music.audio.DezzyEqManager.setVocalIsolation(value, vocalBassGuard)
+                        },
+                        valueRange = -1f..1f,
+                        colors = SliderDefaults.colors(
+                            activeTrackColor = MaterialTheme.colorScheme.primary,
+                            inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        ),
+                    )
+                }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Proteger bajo y bombo",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = "Conserva graves (< 175 Hz) en modo Karaoke",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Switch(
+                        checked = vocalBassGuard,
+                        onCheckedChange = { guard ->
+                            com.dezzy.music.audio.DezzyEqManager.setVocalIsolation(vocalMix, guard)
+                        },
+                    )
+                }
+
+                Text(
+                    text = "Aísla voz central e instrumentos estéreo al instante sobre streams y descargas (en pistas mono o en vivo la separación es menor).",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+        dismissButton = {
+            if (kotlin.math.abs(vocalMix) >= 0.02f) {
+                TextButton(
+                    onClick = { com.dezzy.music.audio.DezzyEqManager.setVocalIsolation(0f, vocalBassGuard) },
+                ) {
+                    Text("Restaurar")
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = onDismiss) {
+                Text("Listo")
+            }
+        },
+    )
 }

@@ -56,17 +56,20 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalButton
+import com.dezzy.music.ui.component.glass.DezzyFilledTonalButton as FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.dezzy.music.ui.component.glass.DezzyIconButton as IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
+import com.dezzy.music.ui.component.glass.DezzySwitch as Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.dezzy.music.ui.component.glass.DezzyTextButton as TextButton
+import androidx.compose.material3.TopAppBarDefaults
+import com.dezzy.music.ui.theme.dezzyStyledSurface
+import com.dezzy.music.ui.theme.isCustomStyledTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -433,6 +436,7 @@ private fun AccountCard(
     onAccountClick: () -> Unit,
     onLogout: () -> Unit
 ) {
+    val isStyled = isCustomStyledTheme()
     val cardColor by animateColorAsState(
         targetValue = if (isLoggedIn)
             MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
@@ -445,10 +449,20 @@ private fun AccountCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
+            .then(
+                if (isStyled) {
+                    Modifier.dezzyStyledSurface(
+                        shape = RoundedCornerShape(24.dp),
+                        prominent = isLoggedIn,
+                        useBackdrop = true,
+                    )
+                } else {
+                    Modifier.clip(RoundedCornerShape(24.dp))
+                },
+            )
             .clickable(onClick = onAccountClick),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = cardColor),
+        colors = CardDefaults.cardColors(containerColor = if (isStyled) Color.Transparent else cardColor),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
@@ -564,11 +578,26 @@ private fun SettingsSection(
             )
         }
 
+        val isStyled = isCustomStyledTheme()
         Card(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(
+                    if (isStyled) {
+                        Modifier.dezzyStyledSurface(
+                            shape = RoundedCornerShape(20.dp),
+                            prominent = false,
+                            useBackdrop = true,
+                            enableShadow = false,
+                            refractionScale = 0.85f,
+                        )
+                    } else {
+                        Modifier
+                    },
+                ),
             shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                containerColor = if (isStyled) Color.Transparent else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
             ),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
@@ -1283,8 +1312,17 @@ fun AccountsServicesScreen(
         Spacer(Modifier.height(32.dp))
     }
 
+    val isStyledTopBar = isCustomStyledTheme()
     TopAppBar(
         title = { Text("Cuentas y servicios") },
+        colors = if (isStyledTopBar) {
+            TopAppBarDefaults.topAppBarColors(
+                containerColor = Color.Transparent,
+                scrolledContainerColor = Color.Transparent,
+            )
+        } else {
+            TopAppBarDefaults.topAppBarColors()
+        },
         navigationIcon = {
             com.dezzy.music.ui.component.IconButton(
                 onClick = navController::navigateUp,

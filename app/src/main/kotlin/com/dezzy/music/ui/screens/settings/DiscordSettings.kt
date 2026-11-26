@@ -20,6 +20,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import com.dezzy.music.ui.component.glass.DezzyButton as Button
+import com.dezzy.music.ui.component.glass.DezzyOutlinedButton as OutlinedButton
+import com.dezzy.music.ui.component.glass.DezzyIconButton as IconButton
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -43,7 +46,6 @@ import com.dezzy.music.LocalPlayerAwareWindowInsets
 import com.dezzy.music.LocalPlayerConnection
 import com.dezzy.music.constants.*
 import com.dezzy.music.db.entities.Song
-import com.dezzy.music.ui.component.IconButton
 import com.dezzy.music.ui.component.PreferenceEntry
 import com.dezzy.music.ui.component.SwitchPreference
 import com.dezzy.music.ui.utils.backToMain
@@ -51,10 +53,13 @@ import com.dezzy.music.utils.makeTimeString
 import com.dezzy.music.utils.rememberEnumPreference
 import com.dezzy.music.utils.rememberPreference
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.TextButton
+import com.dezzy.music.ui.component.glass.DezzyTextButton as TextButton
 import com.my.kizzy.rpc.KizzyRPC
 import timber.log.Timber
 import kotlinx.coroutines.*
+import androidx.compose.ui.graphics.Color
+import com.dezzy.music.ui.theme.dezzyStyledSurface
+import com.dezzy.music.ui.theme.isCustomStyledTheme
 import com.dezzy.music.utils.ArtworkStorage
 
 enum class ActivitySource { ARTIST, ALBUM, SONG, APP }
@@ -134,8 +139,10 @@ fun DiscordSettings(
 
     val isLoggedIn = remember(discordToken) { discordToken.isNotEmpty() }
 
+    val isStyled = isCustomStyledTheme()
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
+        containerColor = if (isStyled) Color.Transparent else MaterialTheme.colorScheme.background,
     ) { innerPadding ->
         Column(
             Modifier
@@ -155,11 +162,23 @@ fun DiscordSettings(
         AnimatedVisibility(visible = !infoDismissed) {
             Card(
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    containerColor = if (isStyled) Color.Transparent else MaterialTheme.colorScheme.surfaceVariant,
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp),
+                    .padding(16.dp)
+                    .then(
+                        if (isStyled) {
+                            Modifier.dezzyStyledSurface(
+                                shape = RoundedCornerShape(16.dp),
+                                prominent = false,
+                                useBackdrop = true,
+                                enableShadow = false,
+                            )
+                        } else {
+                            Modifier
+                        },
+                    ),
             ) {
                 Icon(
                     painter = painterResource(R.drawable.info),
@@ -786,6 +805,14 @@ if (smallImageType == "custom") {
 
     TopAppBar(
         title = { Text(stringResource(R.string.discord_integration)) },
+        colors = if (isStyled) {
+            TopAppBarDefaults.topAppBarColors(
+                containerColor = Color.Transparent,
+                scrolledContainerColor = Color.Transparent,
+            )
+        } else {
+            TopAppBarDefaults.topAppBarColors()
+        },
         navigationIcon = {
             IconButton(
                 onClick = navController::navigateUp,

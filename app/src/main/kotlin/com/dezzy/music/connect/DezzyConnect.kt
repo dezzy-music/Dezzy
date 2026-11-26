@@ -32,6 +32,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
@@ -119,7 +120,14 @@ object DezzyConnect {
     const val MAX_LINKS = 3
     private val ID_RE = Regex("^[0-9a-f]{16}$")
     private val NONCE_RE = Regex("^[0-9a-f]{32}$")
-    private val FORWARDED = setOf("take", "state", "cmd", "stop", "drift", "offset", "ctrl")
+    private val FORWARDED = setOf("take", "state", "cmd", "join", "handoff", "stop", "drift", "offset", "ctrl")
+
+    data class Now(
+        val id: String,
+        val title: String,
+        val artists: String,
+        val playing: Boolean,
+    )
 
     data class Device(
         val id: String,
@@ -128,6 +136,7 @@ object DezzyConnect {
         val kind: String,
         val available: Boolean,
         val connected: Boolean,
+        val now: Now? = null,
     )
 
     data class Peer(val id: String, val name: String, val kind: String, val incoming: Boolean, val rtt: Int? = null)
@@ -137,7 +146,7 @@ object DezzyConnect {
 
     /** `ip`: última dirección en la que respondió, para preguntarle directamente. */
     private data class Known(val id: String, val name: String, val kind: String, val ip: String? = null)
-    private data class Seen(val ip: InetAddress, val port: Int, val lastSeen: Long)
+    private data class Seen(val ip: InetAddress, val port: Int, val lastSeen: Long, val now: Now? = null)
 
     /** Dispositivo con el que se cortó la conexión sin despedirse: se intenta recuperar. */
     private class Wanted(val name: String, val kind: String, val since: Long, var next: Long) {
@@ -189,6 +198,9 @@ object DezzyConnect {
     private val wanted = LinkedHashMap<String, Wanted>()
     private var netSig = ""
     private var lastNetCheck = 0L
+    private var localNow: Now? = null
+    private var lastNowAnnounce = 0L
+    private var nowJob: Job? = null
 
     /* ── Clave de grupo ── */
 
@@ -353,7 +365,10 @@ object DezzyConnect {
             if (!w.graceOver && peers.none { it.id == id }) peers += Peer(id, w.name, w.kind, false, null)
         }
         val ids = peers.mapTo(HashSet()) { it.id }
-        _devices.value = known.map { Device(it.id, it.name, it.kind, isAvailable(it.id), it.id in ids) }
+        _devices.value = known.map {
+            val avail = isAvailable(it.id)
+            Device(it.id, it.name, it.kind, avail, it.id in ids, if (avail) seen[it.id]?.now else null)
+        }
         _peers.value = peers
         _peer.value = peers.firstOrNull()
         _rtt.value = peers.firstOrNull()?.rtt
@@ -440,6 +455,44 @@ object DezzyConnect {
         return out.toList()
     }
 
+    fun setNow(now: Now?) {
+        val clean = now?.takeIf { it.title.isNotBlank() }?.let {
+            Now(
+                id = it.id.trim().take(11),
+                title = it.title.trim().take(80),
+                artists = it.artists.trim().take(80),
+                playing = it.playing,
+            )
+        }
+        scope.launch {
+            if (localNow == clean) return@launch
+            localNow = clean
+            if (udp == null || disc == null || tcpPort == 0) return@launch
+            val wait = 1_200L - (now() - lastNowAnnounce)
+            if (wait <= 0L) {
+                nowJob?.cancel()
+                nowJob = null
+                lastNowAnnounce = now()
+                announce("here", null)
+            } else if (nowJob == null || nowJob?.isActive != true) {
+                nowJob = scope.launch {
+                    delay(wait)
+                    lastNowAnnounce = now()
+                    announce("here", null)
+                }
+            }
+        }
+    }
+
+    private fun parseNow(raw: Any?): Now? {
+        val o = raw as? JsonObject ?: return null
+        val title = o.str("title")?.trim()?.take(80)?.takeIf { it.isNotEmpty() } ?: return null
+        val artists = o.str("artists")?.trim()?.take(80).orEmpty()
+        val id = o.str("id")?.trim()?.take(11).orEmpty()
+        val playing = (o["playing"] as? JsonPrimitive)?.booleanOrNull == true
+        return Now(id = id, title = title, artists = artists, playing = playing)
+    }
+
     private fun announce(t: String, to: Pair<InetAddress, Int>?) {
         val sock = udp ?: return
         val key = disc ?: return
@@ -451,6 +504,19 @@ object DezzyConnect {
             put("name", deviceName())
             put("kind", "phone")
             put("port", tcpPort)
+            if (t == "here") {
+                localNow?.let { n ->
+                    put(
+                        "now",
+                        buildJsonObject {
+                            put("id", n.id)
+                            put("title", n.title)
+                            put("artists", n.artists)
+                            put("playing", n.playing)
+                        },
+                    )
+                }
+            }
         }.toString().toByteArray()
         val iv = ByteArray(12).also(random::nextBytes)
         val packet = MAGIC + iv + gcmEncrypt(key, iv, body)
@@ -484,9 +550,11 @@ object DezzyConnect {
         if (port !in 1..65535) return
         val kind = if (d.str("kind") == "phone") "phone" else "pc"
         val name = d.str("name")?.trim()?.take(60)?.ifBlank { null } ?: if (kind == "phone") "Móvil" else "Ordenador"
-        seen[id] = Seen(from, port, now())
+        val t = d.str("t")
+        val now = if (t == "here") parseNow(d["now"]) else seen[id]?.now
+        seen[id] = Seen(from, port, now(), now)
         remember(Known(id, name, kind, from.hostAddress))
-        if (d.str("t") == "look") announce("here", from to fromPort)
+        if (t == "look") announce("here", from to fromPort)
         emitDevices()
     }
 

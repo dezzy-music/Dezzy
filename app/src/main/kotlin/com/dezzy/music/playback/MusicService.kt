@@ -206,6 +206,10 @@ import com.dezzy.music.constants.ScrobbleDelayPercentKey
 import com.dezzy.music.constants.ScrobbleMinSongDurationKey
 import com.dezzy.music.constants.ScrobbleDelaySecondsKey
 import com.dezzy.music.constants.TogetherClientIdKey
+import com.dezzy.music.constants.AppInterfaceTheme
+import com.dezzy.music.constants.AppInterfaceThemeKey
+import com.dezzy.music.constants.BubbleIslandMode
+import com.dezzy.music.constants.BubbleIslandModeKey
 import com.dezzy.music.constants.EnableBubbleKey
 import coil3.imageLoader
 import coil3.request.allowHardware
@@ -278,6 +282,7 @@ class MusicService :
     private lateinit var audioManager: AudioManager
     private var audioFocusRequest: AudioFocusRequest? = null
     private var isBubbleEnabled = false
+    private var currentBubbleThemeName = AppInterfaceTheme.NORMAL.name
     private var lastAudioFocusState = AudioManager.AUDIOFOCUS_NONE
     private var wasPlayingBeforeAudioFocusLoss = false
     private var pendingTransientPauseJob: Job? = null
@@ -955,26 +960,30 @@ class MusicService :
     }
 
     /**
-     * Renderers del video con el mismo ecualizador paramétrico que la canción (sin el
-     * salto de silencios, que desincronizaría imagen y sonido).
+     * Renderers del video con el motor DSP C++20 completo (soporte Hi-Res float +
+     * EQ paramétrico + Bass/Virtualizer/Gain/Limiter), sin salto de silencios que
+     * desincronizaría imagen y sonido.
      */
-    private fun createVideoRenderersFactory(): DefaultRenderersFactory =
-        object : DefaultRenderersFactory(this) {
+    private fun createVideoRenderersFactory(): DefaultRenderersFactory {
+        val hiResEngine = dataStore.get(HighResEngineEnabledKey, false)
+        return object : DefaultRenderersFactory(this) {
             override fun buildAudioSink(
                 context: Context,
                 enableFloatOutput: Boolean,
                 enableAudioTrackPlaybackParams: Boolean,
             ) = DefaultAudioSink
                 .Builder(this@MusicService)
+                .setEnableFloatOutput(enableFloatOutput)
                 .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
                 .setAudioProcessorChain(
-                    DefaultAudioSink.DefaultAudioProcessorChain(
-                        arrayOf<androidx.media3.common.audio.AudioProcessor>(videoEqProcessor),
-                        SilenceSkippingAudioProcessor(),
-                        SonicAudioProcessor(),
-                    ),
+                    if (enableFloatOutput) {
+                        com.dezzy.music.audio.HiResAudioProcessorChain()
+                    } else {
+                        DefaultAudioSink.DefaultAudioProcessorChain(videoEqProcessor)
+                    },
                 ).build()
-        }.setEnableDecoderFallback(true)
+        }.setEnableAudioFloatOutput(hiResEngine).setEnableDecoderFallback(true)
+    }
 
     private fun isAppInForeground(): Boolean {
         val activityManager = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
@@ -1197,6 +1206,9 @@ class MusicService :
     private var bassBoost: BassBoost? = null
     private var virtualizer: Virtualizer? = null
     private var loudnessEnhancer: LoudnessEnhancer? = null
+
+    @Volatile
+    private var requestedAudioOffload: Boolean = false
 
     private var discordRpc: DiscordRPC? = null
     private var lastDiscordUpdateTime = 0L
@@ -2012,6 +2024,13 @@ class MusicService :
                 applyEqSettingsToEffects(settings)
             }
 
+        com.dezzy.music.audio.DezzyEqManager.vocalMix
+            .collectLatest(scope) {
+                if (requestedAudioOffload) {
+                    updateAudioOffload(true)
+                }
+            }
+
         // Ecualización automática por género: se recalcula en cada cambio de canción.
         currentMediaMetadata
             .distinctUntilChanged { old, new -> old?.id == new?.id }
@@ -2065,15 +2084,37 @@ class MusicService :
         }
 
         dataStore.data
-            .map { it[EnableBubbleKey] ?: false }
+            .map { prefs ->
+                val enabled = prefs[EnableBubbleKey] ?: false
+                val modeName = prefs[BubbleIslandModeKey] ?: BubbleIslandMode.AUTO.name
+                val mode = runCatching { BubbleIslandMode.valueOf(modeName) }
+                    .getOrDefault(BubbleIslandMode.AUTO)
+                val themeName = prefs[AppInterfaceThemeKey] ?: AppInterfaceTheme.NORMAL.name
+                Triple(enabled, mode, themeName)
+            }
             .distinctUntilChanged()
-            .collectLatest(scope) { enableBubble ->
-                isBubbleEnabled = enableBubble
-                if (enableBubble && android.provider.Settings.canDrawOverlays(this@MusicService)) {
-                    startService(Intent(this@MusicService, BubbleService::class.java))
+            .collectLatest(scope) { (enableBubble, islandMode, themeName) ->
+                currentBubbleThemeName = themeName
+                val canShowOverlay = enableBubble &&
+                    android.provider.Settings.canDrawOverlays(this@MusicService) &&
+                    SystemIslandDetector.shouldShowFloatingIsland(this@MusicService, islandMode)
+                isBubbleEnabled = canShowOverlay
+                if (canShowOverlay) {
+                    val startIntent = populateBubbleExtras(
+                        Intent(this@MusicService, BubbleService::class.java),
+                        player.isPlaying,
+                    )
+                    startService(startIntent)
                     sendBubbleUpdate(player.isPlaying)
                 } else {
                     stopService(Intent(this@MusicService, BubbleService::class.java))
+                }
+            }
+
+        currentMediaMetadata
+            .collectLatest(scope) {
+                if (isBubbleEnabled) {
+                    sendBubbleUpdate(player.isPlaying)
                 }
             }
 
@@ -5204,23 +5245,20 @@ class MusicService :
 
     private fun ensureAudioEffects(sessionId: Int) {
         if (sessionId <= 0) return
-        if (audioEffectsSessionId == sessionId && bassBoost != null) return
+        if (audioEffectsSessionId == sessionId && eqCapabilities.value != null) return
 
         releaseAudioEffects()
         audioEffectsSessionId = sessionId
 
-        bassBoost = runCatching { BassBoost(0, sessionId) }.getOrNull()
-        virtualizer = runCatching { Virtualizer(0, sessionId) }.getOrNull()
-        loudnessEnhancer = runCatching { LoudnessEnhancer(sessionId) }.getOrNull()
-
         val presets = GenreEqPresets.availableGenres()
-        
-        // Mock eqCapabilities to expose exactly 10 bands for the Biquad processor
+
+        // Expose 10 parametric bands backed natively by C++20 64-bit DSP
+        // (EQ, Sub-Bass shelf, Mid/Side Virtualizer, Preamp Gain & Limiter).
         eqCapabilities.value = EqCapabilities(
             bandCount = 10,
             minBandLevelMb = -1500,
             maxBandLevelMb = 1500,
-            centerFreqHz = listOf(31000, 62000, 125000, 250000, 500000, 1000000, 2000000, 4000000, 8000000, 16000000), // millihertz
+            centerFreqHz = listOf(31000, 62000, 125000, 250000, 500000, 1000000, 2000000, 4000000, 8000000, 16000000),
             systemPresets = presets
         )
 
@@ -5230,33 +5268,42 @@ class MusicService :
     private fun applyEqSettingsToEffects(settings: EqSettings) {
         val caps = eqCapabilities.value
         val bandCount = caps?.bandCount ?: 10
-        val minMb = caps?.minBandLevelMb ?: -1500
-        val maxMb = caps?.maxBandLevelMb ?: 1500
-
         val levels = resampleLevelsByIndex(settings.bandLevelsMb, bandCount)
 
-        // Set the Biquad EQ bands via DezzyEqManager
-        if (settings.parametricBands.isNotEmpty()) {
-            com.dezzy.music.audio.DezzyEqManager.updateFromParametric(settings.enabled, settings.parametricBands)
+        val defaultFrequencies = listOf(31f, 62f, 125f, 250f, 500f, 1000f, 2000f, 4000f, 8000f, 16000f)
+        val effectiveBands = if (settings.parametricBands.isNotEmpty()) {
+            settings.parametricBands
         } else {
-            com.dezzy.music.audio.DezzyEqManager.updateFromSystemSettings(settings.enabled, levels)
+            levels.mapIndexed { index, levelMb ->
+                com.dezzy.music.audio.models.EqBand(
+                    id = index,
+                    type = when (index) {
+                        0 -> com.dezzy.music.audio.models.FilterType.LOW_SHELF
+                        levels.lastIndex -> com.dezzy.music.audio.models.FilterType.HIGH_SHELF
+                        else -> com.dezzy.music.audio.models.FilterType.PEAKING
+                    },
+                    frequencyHz = defaultFrequencies.getOrElse(index) { 1000f },
+                    gainDb = (levelMb / 100f).coerceIn(-24f, 24f),
+                    qFactor = 0.707f,
+                )
+            }
         }
 
-        bassBoost?.let { bb ->
-            runCatching { bb.enabled = settings.bassBoostEnabled }
-            runCatching { bb.setStrength(settings.bassBoostStrength.toShort()) }
-        }
+        // Route EQ + Sub-Bass + Mid/Side Virtualizer + Output Preamp uniformly through
+        // Dezzy's native C++20 AudioProcessor chain so crossfade overlap, Bluetooth, USB DAC,
+        // video playback, and 32-bit Float Hi-Res stay consistent with zero OEM AudioFX distortion.
+        com.dezzy.music.audio.DezzyEqManager.updateEngineControls(
+            eqEnabled = settings.enabled,
+            newBands = effectiveBands,
+            bassBoostEnabled = settings.bassBoostEnabled,
+            bassBoostStrength = settings.bassBoostStrength,
+            virtualizerEnabled = settings.virtualizerEnabled,
+            virtualizerStrength = settings.virtualizerStrength,
+            outputGainEnabled = settings.outputGainEnabled,
+            outputGainMb = settings.outputGainMb,
+        )
 
-        virtualizer?.let { v ->
-            runCatching { v.enabled = settings.virtualizerEnabled }
-            runCatching { v.setStrength(settings.virtualizerStrength.toShort()) }
-        }
-
-        loudnessEnhancer?.let { le ->
-            val gainMb = if (settings.outputGainEnabled) settings.outputGainMb.coerceIn(-1500, 1500) else 0
-            runCatching { le.setTargetGain(gainMb) }
-            runCatching { le.enabled = settings.outputGainEnabled }
-        }
+        updateAudioOffload(requestedAudioOffload)
     }
 
     private fun openAudioEffectSession() {
@@ -6572,12 +6619,14 @@ class MusicService :
         )
 
     private fun updateAudioOffload(enabled: Boolean) {
+        requestedAudioOffload = enabled
+        val effectiveOffload = enabled && !com.dezzy.music.audio.DezzyEqManager.snapshot.hasActiveProcessing()
         runCatching {
             val builder = player.trackSelectionParameters.buildUpon()
             val audioOffloadPrefsClass = Class.forName("androidx.media3.common.AudioOffloadPreferences")
             val audioOffloadPrefsBuilderClass = Class.forName("androidx.media3.common.AudioOffloadPreferences\$Builder")
 
-            val modeFieldName = if (enabled) "AUDIO_OFFLOAD_MODE_ENABLED" else "AUDIO_OFFLOAD_MODE_DISABLED"
+            val modeFieldName = if (effectiveOffload) "AUDIO_OFFLOAD_MODE_ENABLED" else "AUDIO_OFFLOAD_MODE_DISABLED"
             val mode = audioOffloadPrefsClass.getField(modeFieldName).getInt(null)
 
             val prefsBuilder = audioOffloadPrefsBuilderClass.getDeclaredConstructor().newInstance()
@@ -6593,7 +6642,7 @@ class MusicService :
                 player.trackSelectionParameters = builder.build()
             }
         }
-        player.setOffloadEnabled(enabled)
+        player.setOffloadEnabled(effectiveOffload)
     }
 
     private fun updateWakeLock() {
@@ -7245,28 +7294,83 @@ class MusicService :
 
     private val bubbleCommandReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            when (intent?.getStringExtra("command")) {
-                // prepare() si quedó en IDLE: play() a secas no reanudaría (ver el fix
-                // del botón bloqueado tras una llamada).
-                "PLAY_PAUSE" -> if (player.isPlaying) player.pause() else resumeAfterFocusRegained()
-                "NEXT" -> skipToNextManual()
-                "PREVIOUS" -> skipToPreviousManual()
+            val command = intent?.getStringExtra("command").orEmpty()
+            val seekPos = intent?.getLongExtra(BubbleService.EXTRA_POSITION, -1L) ?: -1L
+            handleBubbleCommand(command, seekPos)
+        }
+    }
+
+    /**
+     * Executes transport / seek commands directly from [BubbleService] via [MusicBinder]
+     * (zero BroadcastQueue delay on Android 14+ when the user is inside other apps)
+     * or via broadcast fallback.
+     */
+    fun handleBubbleCommand(command: String, positionMs: Long = -1L) {
+        when (command) {
+            "PLAY_PAUSE" -> {
+                if (player.isPlaying || player.playWhenReady) {
+                    player.pause()
+                } else {
+                    requestAudioFocus()
+                    resumeAfterFocusRegained()
+                }
+                sendBubbleUpdate(player.playWhenReady)
             }
+            "NEXT" -> skipToNextManual()
+            "PREVIOUS" -> skipToPreviousManual()
+            "SEEK_TO" -> {
+                if (positionMs >= 0L) {
+                    player.seekTo(positionMs)
+                    sendBubbleUpdate(player.isPlaying || player.playWhenReady)
+                }
+            }
+            "SYNC" -> sendBubbleUpdate(player.isPlaying || player.playWhenReady)
+        }
+    }
+
+    var bubbleStateListener: ((title: String, artist: String, isPlaying: Boolean, artUrl: String, positionMs: Long, durationMs: Long, themeName: String) -> Unit)? = null
+
+    private fun populateBubbleExtras(intent: Intent, isPlaying: Boolean): Intent {
+        val song = player.currentMediaItem?.mediaMetadata
+        val songData = currentMediaMetadata.value
+        val artUrl = songData?.thumbnailUrl?.takeIf { it.isNotBlank() }
+            ?: song?.artworkUri?.toString()?.takeIf { it.isNotBlank() }
+            ?: ""
+        val resolvedDuration = if (player.duration > 0L) {
+            player.duration
+        } else {
+            ((songData?.duration ?: 0) * 1000L).coerceAtLeast(0L)
+        }
+        val title = songData?.title ?: song?.title?.toString() ?: ""
+        val artist = songData?.artists?.joinToString(", ") { it.name } ?: song?.artist?.toString() ?: ""
+        val pos = player.currentPosition.coerceAtLeast(0L)
+        return intent.apply {
+            putExtra(BubbleService.EXTRA_TITLE, title)
+            putExtra(BubbleService.EXTRA_ARTIST, artist)
+            putExtra(BubbleService.EXTRA_IS_PLAYING, isPlaying)
+            putExtra(BubbleService.EXTRA_ART_URL, artUrl)
+            putExtra(BubbleService.EXTRA_POSITION, pos)
+            putExtra(BubbleService.EXTRA_DURATION, resolvedDuration)
+            putExtra(BubbleService.EXTRA_THEME, currentBubbleThemeName)
+            setPackage(packageName)
         }
     }
 
     private fun sendBubbleUpdate(isPlaying: Boolean) {
         if (!isBubbleEnabled || !android.provider.Settings.canDrawOverlays(this)) return
-        val song = player.currentMediaItem?.mediaMetadata
-        val songData = currentMediaMetadata.value
-        val intent = Intent(BubbleService.ACTION_UPDATE).apply {
-            putExtra(BubbleService.EXTRA_TITLE, songData?.title ?: song?.title?.toString() ?: "")
-            putExtra(BubbleService.EXTRA_ARTIST, songData?.artists?.joinToString(", ") { it.name } ?: song?.artist?.toString() ?: "")
-            putExtra(BubbleService.EXTRA_IS_PLAYING, isPlaying)
-            putExtra(BubbleService.EXTRA_ART_URL, songData?.thumbnailUrl ?: song?.artworkUri?.toString() ?: "")
-            putExtra(BubbleService.EXTRA_POSITION, player.currentPosition)
-            putExtra(BubbleService.EXTRA_DURATION, player.duration)
-            setPackage(packageName)
+        val listener = bubbleStateListener
+        val intent = populateBubbleExtras(Intent(BubbleService.ACTION_UPDATE), isPlaying)
+        if (listener != null) {
+            listener(
+                intent.getStringExtra(BubbleService.EXTRA_TITLE) ?: "",
+                intent.getStringExtra(BubbleService.EXTRA_ARTIST) ?: "",
+                isPlaying,
+                intent.getStringExtra(BubbleService.EXTRA_ART_URL) ?: "",
+                intent.getLongExtra(BubbleService.EXTRA_POSITION, 0L),
+                intent.getLongExtra(BubbleService.EXTRA_DURATION, 0L),
+                currentBubbleThemeName,
+            )
+            return
         }
         sendBroadcast(intent)
     }
