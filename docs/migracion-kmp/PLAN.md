@@ -293,7 +293,7 @@ Cada fase termina con: compila en Android, se ha probado en marcha (emulador o d
 | 4 | Reproductor | `feature:player` con servicio, notificación y controles del sistema | 3 | hecha sin probar en el móvil (fase-4-reproductor, 2d10fca; faltan radio «a continuación», saltar silencios y ecualizador) |
 | 5 | UI base | Tema, navegación, inicio, buscar, biblioteca, reproductor (1 estilo) | 2, 4 | completada sin probar en el móvil (rama `fase-5-ui`): 5a armazón y 5b pantallas hechas sin probar en el móvil (19ca6a9); 5c 13 reproductores, selector y visualizadores hechos sin probar en el móvil; 5d modo vídeo, PiP y «sólo vídeos» hecho sin probar en el móvil (bb5fe5f); 5e Ajustes hecho sin probar en el móvil (ca29a80) |
 | 6 | Cuentas | Inicio de sesión con YouTube y Spotify, sesiones a prueba de fallos, importar Spotify | 5 | completada sin probar en el móvil (rama `fase-5-ui` de dezzy-app, e8719ea y 13a98c6, con la 6b: Last.fm, ListenBrainz, Discord y Spotify en Inicio/Búsqueda) |
-| 7 | Letras y vídeo | Letras sincronizadas, traducción, modo vídeo, canvas | 5 | pendiente |
+| 7 | Letras y vídeo | Letras sincronizadas, traducción, modo vídeo, canvas | 5 | completada sin probar en el móvil (rama `fase-5-ui` de dezzy-app, d2b82e2); quedan para 7b los comentarios de vídeo y la capa de IA del canvas IA |
 | 8 | Descargas | Cola de descargas, exportar, lossless | 4 | pendiente |
 | 9 | Conectado | Connect, Escuchar juntos (v3), Social P2P | 4, 5 | pendiente |
 | 10 | Lo de Dezzy | DJ, estadísticas, máquina del tiempo, mapa, mods, 4 estilos + visualizadores, icono, fondos | 5 | pendiente |
