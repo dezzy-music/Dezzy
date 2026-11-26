@@ -287,9 +287,9 @@ Cada fase termina con: compila en Android, se ha probado en marcha (emulador o d
 | # | Fase | Entregable | Depende de | Estado |
 |---|---|---|---|---|
 | 0 | Cimientos | Repo nuevo con licencia, plantilla KMP, CI, «hola» en Android | — | completada |
-| 1 | Núcleo | `core:model`, `core:net`, `core:database`, `core:prefs`, Koin | 0 | **a medias**: la BD es un mapa en memoria (no hay Room ni SQLDelight); se pierde todo al cerrar |
+| 1 | Núcleo | `core:model`, `core:net`, `core:database`, `core:prefs`, Koin | 0 | completada (1b, rama `fase-1b-3b-cimientos`): SQLDelight persistente compatible con Android 6, Keystore AES-GCM, Koin arrancado |
 | 2 | Catálogo | `source:youtube`: inicio, búsqueda, álbum, artista, playlist | 1 | completada |
-| 3 | Audio | `source:stream` + poToken + caché de URLs + prioridades | 1 | **a medias**: el poToken de Android es el token de arranque en frío (falso, ver §3.2), la caché es en memoria, un único `Mutex` serializa todas las resoluciones (no hay prioridades, deduplicación por vídeo ni presupuesto de ráfagas) y no se probó en el móvil |
+| 3 | Audio | `source:stream` + poToken + caché de URLs + prioridades | 1 | **hecha sin probar en el móvil** (3b): WebView con BotGuard real, resolvedor portado de Dezzy Desktop, caché persistente, deduplicación y plazas; falta probarla en un dispositivo |
 | 4 | Reproductor | `feature:player` con servicio, notificación y controles del sistema | 3 | pendiente |
 | 5 | UI base | Tema, navegación, inicio, buscar, biblioteca, reproductor (1 estilo) | 2, 4 | pendiente |
 | 6 | Cuentas | Inicio de sesión con YouTube y Spotify, sesiones a prueba de fallos, importar Spotify | 5 | pendiente |
