@@ -11,26 +11,26 @@ letras y traducciones con y sin conexión.
 - [x] Reproductor › **Saltar silencios**, **Pausar al silenciar**, **Reproducir al conectar Bluetooth** (`PlayerSettingsScreen.kt:123/150/152`)
 - [x] Privacidad › **Escuchas para estadísticas** (`PrivacySettingsScreen.kt:49`)
 - [x] Hoja del reproductor › **Ecualizador** sigue en `pending` aunque `EqualizerScreen` existe (`player/kit/KitWidgets.kt:606`)
-- [ ] Búsqueda › **Videos / Los más vistos** (`SearchScreen.kt:197`, fase 5d)
-- [ ] Modo vídeo › **Comentarios** (`VideoModePlayer.kt:637`, fase 7b)
-- [ ] Rutas del reproductor no mapeadas caen en `Screen.Pending(route, "posterior")` (`PlayerKit.kt:319`): listar cuáles llegan
-- [ ] **Actualizaciones / Buscar actualizaciones** (fase 11)
+- [x] Búsqueda › **Videos / Los más vistos** (hecho en `search/SearchVideos.kt`) (`SearchScreen.kt:197`, fase 5d)
+- [x] Modo vídeo › **Comentarios** (cdb9afe; también desde la cola), probado en el móvil
+- [x] Rutas del reproductor no mapeadas (todas las que usan los estilos están mapeadas) caen en `Screen.Pending(route, "posterior")` (`PlayerKit.kt:319`): listar cuáles llegan
+- [x] **Actualizaciones / Buscar actualizaciones** (Acerca de y Ajustes, 9edffe2)
 
 ## Interfaz sin equivalente o incompleta
 - [x] **Letras: fondo personalizado** propio (hoy usa el del reproductor: DEFAULT plano, el resto degradado de la carátula)
 - [x] **Estilos del mini reproductor**: 5 fondos (Default, Blur, Gradient, Glow Animated, Dezzy Style) + color dinámico (d5a07e9)
-- [ ] **Creador de temas / paletas**: sólo `AppInterfaceTheme { NORMAL, LIQUID_GLASS, NOTHING }`
-- [ ] Fondo **GLOW / CUSTOM**: sólo lo lee `DezzyPlayer` (y `LyricsScreen`); comprobar contra los estilos propios de OpenTune si otros también lo usaban
+- [x] **Creador de temas / paletas** (ColorPaletteScreen + ThemeCreatorScreen; tema aleatorio al inicio aplicado en cdb9afe): sólo `AppInterfaceTheme { NORMAL, LIQUID_GLASS, NOTHING }`
+- [x] Fondo **GLOW / CUSTOM** (los demás estilos tienen su fondo propio): sólo lo lee `DezzyPlayer` (y `LyricsScreen`); comprobar contra los estilos propios de OpenTune si otros también lo usaban
 - [x] **Fondo de la app** (`AppWallpaper`, fase 10D) sin colocar detrás del contenido en `AppShell`
 - [x] **Mods de canción** (fase 10D) sin aplicar en listas/reproductor (`Track.withMods`) ni entrada en el menú de la canción
 - [x] Menú **«⋮» común** de canción con «Descargar»
-- [ ] Mapa: «Tus canciones en los rankings» (RankingsSections) sin portar; teselas OSM: User-Agent propio en Coil hecho
+- [x] Mapa: «Tus canciones en los rankings» (portado en `musicmap/RankingsSections.kt`) (RankingsSections) sin portar; teselas OSM: User-Agent propio en Coil hecho
 - [x] Mapa: `P2PNowPlayingBridge` debe pasar `musicMapLocation.sharedLocation()` a `presence.onNowPlaying`
-- [ ] No encontrados por nombre (comprobar si están cubiertos dentro de otro archivo): `ExperiencesScreen`, `DezzyIAScreen`,
+- [x] No encontrados por nombre (Experiencias, Dezzy IA, menú común y añadir a lista ya portados) (comprobar si están cubiertos dentro de otro archivo): `ExperiencesScreen`, `DezzyIAScreen`,
       `WelcomeScreen`, `AddToPlaylistDialog`, `FloatingNavigationToolbar`, `PlayerMenu`, pantallas de playlist propias
 
 ## Fases
-- [ ] 7b: comentarios de vídeo y capa IA del canvas
+- [x] 7b: comentarios de vídeo (cdb9afe) y capa IA del canvas (002cd62)
 - [ ] 11: importador desde Dezzy 3.x (mismo applicationId y firma) y actualizador
 - [ ] Probar todo en el móvil
 
@@ -47,3 +47,6 @@ letras y traducciones con y sin conexión.
 - [x] Mini reproductor: 5 fondos, sin botones de más (d5a07e9), probado en el móvil
 - [x] Burbuja flotante (servicio con superposición, arrastrable, se pega al borde) (a8e6893); sin probar: requiere dar el permiso de superposición
 - [x] Biblioteca completa al iniciar sesión: YouTube (me gusta, listas, artistas, álbumes) y Spotify (todas las listas y «Me gusta») (1cd899c); sin probar el inicio de sesión
+- [x] Comentarios de vídeo (cdb9afe), capa IA del canvas (002cd62), «Actualizaciones» (9edffe2)
+- Repaso en el móvil 2026-11-27: Inicio, Biblioteca, Salas, Buscar y todas las páginas de Ajustes abren sin fallos
+- Sin probar: burbuja (permiso de superposición), sincronización al iniciar sesión, énfasis IA (clave del usuario)
