@@ -98,3 +98,15 @@ Ir a: Ver artista · Ver álbum
 Cabecera portada, título, artista, ♡ · fila: 🔒 bloquear · 💬 comentarios · ⋮ · «<n> canciones • <duración>» · segmentado: Aleatorio · Repetir · Infinito (autoplay) · «Continua reproduciendo / Reproducir automáticamente música similar» · lista (actual resaltada, ⋮ por fila)
 ## Letras (pantalla completa)
 ⌄ «Reproduciendo ahora / <título>» ✨(AI Canvas) ⋯ · letras sincronizadas palabra a palabra (resaltado) · aviso «La letra ya está en ese idioma» · barra ondulada con tiempos · 🔁 ⏮ ▶ ⏭ 🔀
+## Campana → «Nuevos lanzamientos»
+← «Nuevos lanzamientos» · tarjeta gris redondeada con 3 columnas separadas por líneas: icono en cuadrado claro (disco / nota / lista) + número grande + «Álbumes» · «Singles» · «EPs» · secciones: icono en círculo claro + título («Álbumes», «Singles», «EPs») + píldora con el recuento a la derecha · carrusel de portadas cuadradas redondeadas (título 2 líneas centrado, artista gris)
+## Página de álbum
+Fondo degradado del color de la portada · arriba ← y ⋮ · portada centrada ~200 dp redondeada con botón ⬇ circular oscuro en su esquina inferior derecha · título grande negrita · avatar mini + artista subrayado · «Álbum, 2026, 24 canciones, 2h 3m 17s» · fila: ♡ ⬇ compartir … 🔀 y ▶ grande en círculo blanco · pistas: número, título (negrita), «artista • 1:44» (E si explícito), ⋮
+⋮ del álbum (hoja): cabecera portada, título, «artista • n canciones…», ♡ · 3 losetas Reproducir / Aleatorio / Compartir · Reproducir siguiente · Añadir a la cola · Añadir a lista de reproducción · Descargar · Ver artista · Volver a buscar
+## Página de artista
+Imagen de cabecera a sangre con degradado a negro; arriba ← y a la derecha iconos enlace(copiar) y compartir; al desplazar, barra con «← Nombre». Nombre grande · «44,8 M usuarios mensuales, 9,47 M» · descripción 3 líneas + «Más» · fila: [+ Subscribir] (píldora con borde) · radio ((•)) · 🔀 · ▶ grande blanco
+Secciones (título negrita + → a la derecha): Canciones más escuchadas (lista portada, título, artista, ⋮) · Álbumes (portada cuadrada con ▶ en círculo abajo-dcha., título, «E 2022») · Singles y EPs (igual) · Vídeos (16:9 con ▶ centrado, título, artista) · Actuaciones en directo (16:9) · Destacado en (listas de YouTube Music) · Listas de reproducción de <artista> (collage, «126 M de visualizaciones») · Puede que también te guste (círculos con nombre)
+## Página de lista propia (desde Tu biblioteca)
+Fondo degradado del color de la portada · arriba ← y 🔍 · portada (collage o imagen) centrada ~200 dp redondeada · título centrado grande negrita · 2 chips grises: «♪ 1 canción» · «⏱ 3:18» · fila de botones: 🗑 (círculo gris, icono rosado) · ▶ (píldora blanca estrecha vertical) · 🔀 (píldora blanca estrecha) · ⬇ (círculo gris) · 文A traducir (círculo gris) · ✏ editar (círculo gris) · debajo 2 botones anchos: [+ Añadir] (gris claro) y [〰 ] (blanco, icono de onda = radio/mezcla)
+«Orden personalizado» (pequeño, negrita) + 🔒 a la derecha · filas de canciones (portada, título, «artista • 3:18», ⋮)
+«Tal vez te guste» + «1 / 13» · filas con portada, título, «artista • 2:58» y botón ≡+ (añadir a la lista) a la derecha
