@@ -36,6 +36,6 @@ letras y traducciones con y sin conexión.
 
 ## Notas tras 2190cf1
 - «Fuente Redondeada» quedó como «Manuscrita» (Compose común no trae redondeada; haría falta expect/actual).
-- Menú «⋮» con Descargar/Personalizar sólo en filas sin `onMore`: falta en álbum, lista y biblioteca.
+- Menú «⋮» común ya también en álbum, lista y biblioteca (1b1c30c).
 - Con fondo de la app activo, Scaffold y superficies internas pueden taparlo: revisar en el móvil.
-- Ninguna pantalla «Experiencias» ni «Dezzy IA» en dezzy-app: hay que escribirlas de nuevo (boceto fase6 B).
+- «Experiencias» y «Dezzy IA» portadas (1b1c30c), entrada en «Más de Dezzy». Dezzy IA sin dictado ni voz (clave del dueño / no propio).
