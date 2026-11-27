@@ -18,7 +18,7 @@ letras y traducciones con y sin conexión.
 
 ## Interfaz sin equivalente o incompleta
 - [x] **Letras: fondo personalizado** propio (hoy usa el del reproductor: DEFAULT plano, el resto degradado de la carátula)
-- [ ] **Estilos del mini reproductor**: sólo hay uno (píldora, `ui/player/MiniPlayer.kt`)
+- [x] **Estilos del mini reproductor**: 5 fondos (Default, Blur, Gradient, Glow Animated, Dezzy Style) + color dinámico (d5a07e9)
 - [ ] **Creador de temas / paletas**: sólo `AppInterfaceTheme { NORMAL, LIQUID_GLASS, NOTHING }`
 - [ ] Fondo **GLOW / CUSTOM**: sólo lo lee `DezzyPlayer` (y `LyricsScreen`); comprobar contra los estilos propios de OpenTune si otros también lo usaban
 - [x] **Fondo de la app** (`AppWallpaper`, fase 10D) sin colocar detrás del contenido en `AppShell`
@@ -39,3 +39,11 @@ letras y traducciones con y sin conexión.
 - Menú «⋮» común ya también en álbum, lista y biblioteca (1b1c30c).
 - Con fondo de la app activo, Scaffold y superficies internas pueden taparlo: revisar en el móvil.
 - «Experiencias» y «Dezzy IA» portadas (1b1c30c), entrada en «Más de Dezzy». Dezzy IA sin dictado ni voz (clave del dueño / no propio).
+
+## Tanda 8 (2026-11-27, en dezzy-app)
+- [x] 26 fuentes con vista previa en el selector (c5de685)
+- [x] 12 estilos de barra de reproducción en rejilla 3×4 (52984ca), probado en el móvil
+- [x] Selector de estilo de barra de navegación: Completa / Delgada / Flotante
+- [x] Mini reproductor: 5 fondos, sin botones de más (d5a07e9), probado en el móvil
+- [x] Burbuja flotante (servicio con superposición, arrastrable, se pega al borde) (a8e6893); sin probar: requiere dar el permiso de superposición
+- [x] Biblioteca completa al iniciar sesión: YouTube (me gusta, listas, artistas, álbumes) y Spotify (todas las listas y «Me gusta») (1cd899c); sin probar el inicio de sesión
