@@ -295,7 +295,7 @@ Cada fase termina con: compila en Android, se ha probado en marcha (emulador o d
 | 6 | Cuentas | Inicio de sesión con YouTube y Spotify, sesiones a prueba de fallos, importar Spotify | 5 | completada sin probar en el móvil (rama `fase-5-ui` de dezzy-app, e8719ea y 13a98c6, con la 6b: Last.fm, ListenBrainz, Discord y Spotify en Inicio/Búsqueda) |
 | 7 | Letras y vídeo | Letras sincronizadas, traducción, modo vídeo, canvas | 5 | completada sin probar en el móvil (rama `fase-5-ui` de dezzy-app, d2b82e2); quedan para 7b los comentarios de vídeo y la capa de IA del canvas IA |
 | 8 | Descargas | Cola de descargas, exportar, lossless | 4 | completada sin probar en el móvil (rama `fase-5-ui` de dezzy-app, 46ffa1d); 8b motor dezzy_dsp (C++20) + ecualizador hecha (ac5fbfa) sin probar en el móvil |
-| 9 | Conectado | Connect, Escuchar juntos (v3), Social P2P | 4, 5 | 9a Social P2P + vincular escritorio + Connect hecha en dezzy-app (2d22c9c) sin probar en el móvil; 9b Escuchar juntos (protocolo v3 y servidor propios) pendiente |
+| 9 | Conectado | Connect, Escuchar juntos, Social P2P | 4, 5 | 9a Social P2P + vincular escritorio + Connect hecha en dezzy-app (2d22c9c) sin probar en el móvil; 9b Escuchar juntos (servidor Rust propio de Dezzy en HF; cliente portado de dezzy-desktop together.ts) hecha en dezzy-app (c20cd19) sin probar en el móvil |
 | 10 | Lo de Dezzy | DJ, estadísticas, máquina del tiempo, mapa, mods, 4 estilos + visualizadores, icono, fondos | 5 | pendiente |
 | 11 | Migración | Importador desde Dezzy 3.x, mismo `applicationId` y misma firma | todo | pendiente |
 | 12 | Más allá | Tele web, Android TV, Roku, Alexa, iOS | 9 | pendiente |
