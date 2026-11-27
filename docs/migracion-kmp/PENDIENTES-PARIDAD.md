@@ -32,7 +32,8 @@ letras y traducciones con y sin conexión.
 ## Fases
 - [x] 7b: comentarios de vídeo (cdb9afe) y capa IA del canvas (002cd62)
 - [ ] 11: importador desde Dezzy 3.x (mismo applicationId y firma) y actualizador
-- [ ] Probar todo en el móvil
+- [x] Probar en el móvil (2026-11-27): pestañas, Ajustes, búsqueda con sus 6 filtros, artista, álbum, lista en línea y propia, biblioteca sincronizada, comentarios de vídeo.
+      Queda lo que necesita algo del usuario: burbuja (permiso de superposición), Spotify (sesión), énfasis IA (clave de Gemini)
 
 ## Notas tras 2190cf1
 - «Fuente Redondeada» quedó como «Manuscrita» (Compose común no trae redondeada; haría falta expect/actual).
