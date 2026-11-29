@@ -98,8 +98,8 @@ android {
         applicationId = "com.dezzy.music"
         minSdk = 26
         targetSdk = 36
-        versionCode = 140
-        versionName = "3.0.9"
+        versionCode = 141
+        versionName = "3.0.10"
 //        versionName = "3.0.2-$gitCommit"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

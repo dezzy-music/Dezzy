@@ -490,7 +490,7 @@ Special thanks to the following contributors and supporters:
 
 ## License
 
-**Copyright © the OpenTune and Dezzy authors** (see the git history)
+**Copyright © the Dezzy authors** (see the git history)
 
 This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
 
