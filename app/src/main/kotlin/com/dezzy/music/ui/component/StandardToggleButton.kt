@@ -6,20 +6,29 @@
 
 package com.dezzy.music.ui.component
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.dezzy.music.ui.theme.dezzyStyledSurface
+import com.dezzy.music.ui.theme.isCustomStyledTheme
+import com.dezzy.music.ui.theme.liquidGlassPressScale
 
 /** Colores de [StandardToggleButton]; los no indicados usan los de Material 3. */
 data class ToggleColors(
@@ -47,6 +56,41 @@ fun StandardToggleButton(
     else colors.containerColor.takeOrElse { scheme.surfaceContainer }
     val contentColor = if (checked) colors.checkedContentColor.takeOrElse { scheme.onPrimary }
     else colors.contentColor.takeOrElse { scheme.onSurfaceVariant }
+
+    val isStyled = isCustomStyledTheme()
+    if (isStyled) {
+        val interactionSource = remember { MutableInteractionSource() }
+        val tint = if (checked) colors.checkedContainerColor.takeOrElse { scheme.primary } else Color.Unspecified
+        val glassContentColor = if (checked) {
+            colors.checkedContentColor.takeOrElse { scheme.onPrimary }
+        } else {
+            colors.contentColor.takeOrElse { scheme.onSurface }
+        }
+        Row(
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = modifier
+                .liquidGlassPressScale(interactionSource)
+                .dezzyStyledSurface(
+                    shape = shape,
+                    prominent = checked,
+                    tintColor = tint,
+                    enableShadow = checked,
+                )
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = androidx.compose.foundation.LocalIndication.current,
+                    role = Role.Switch,
+                    onClick = { onCheckedChange(!checked) },
+                )
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+        ) {
+            CompositionLocalProvider(LocalContentColor provides glassContentColor) {
+                content()
+            }
+        }
+        return
+    }
 
     Surface(
         checked = checked,

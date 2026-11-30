@@ -47,17 +47,15 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
+import com.dezzy.music.ui.component.glass.DezzyFilledTonalButton as FilledTonalButton
+import com.dezzy.music.ui.component.glass.DezzyFilledTonalIconButton as FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import com.dezzy.music.ui.component.glass.DezzySingleChoiceSegmentedRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -549,26 +547,17 @@ private fun LogViewerPanel() {
                 }
             }
 
-            SingleChoiceSegmentedButtonRow(
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                SegmentedButton(
-                    selected = filterMode == 0,
-                    onClick = { filterMode = 0 },
-                    shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                    icon = { }
-                ) {
-                    Text(stringResource(R.string.filter_discord_only))
-                }
-                SegmentedButton(
-                    selected = filterMode == 1,
-                    onClick = { filterMode = 1 },
-                    shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                    icon = { }
-                ) {
-                    Text(stringResource(R.string.filter_all_logs))
-                }
-            }
+            val filterLabels = listOf(
+                stringResource(R.string.filter_discord_only),
+                stringResource(R.string.filter_all_logs),
+            )
+            DezzySingleChoiceSegmentedRow(
+                items = listOf(0, 1),
+                selected = filterMode,
+                onSelect = { filterMode = it },
+                label = { filterLabels[it] },
+                modifier = Modifier.fillMaxWidth(),
+            )
 
             Surface(
                 shape = RoundedCornerShape(16.dp),

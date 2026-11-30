@@ -40,7 +40,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.dezzy.music.ui.component.glass.DezzyTextButton as TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
@@ -76,7 +76,10 @@ import com.dezzy.music.constants.LyricsScrollKey
 import com.dezzy.music.constants.LyricsTextPositionKey
 import com.dezzy.music.constants.PlayerDesignStyle
 import com.dezzy.music.constants.PlayerDesignStyleKey
+import com.dezzy.music.constants.MiniPlayerStyle
+import com.dezzy.music.constants.MiniPlayerStyleKey
 import com.dezzy.music.constants.UseNewMiniPlayerDesignKey
+import com.dezzy.music.constants.UseUnifiedDockKey
 import com.dezzy.music.constants.DynamicMiniPlayerColorKey
 import com.dezzy.music.constants.PlayerBackgroundStyle
 import com.dezzy.music.constants.PlayerBackgroundStyleKey
@@ -106,13 +109,20 @@ import com.dezzy.music.constants.CanvasModeKey
 import com.dezzy.music.constants.CanvasMode
 import com.dezzy.music.constants.ThumbnailCornerRadiusKey
 import com.dezzy.music.constants.CropThumbnailToSquareKey
+import com.dezzy.music.constants.AppInterfaceTheme
+import com.dezzy.music.constants.AppInterfaceThemeKey
+import com.dezzy.music.constants.BubbleIslandMode
+import com.dezzy.music.constants.BubbleIslandModeKey
 import com.dezzy.music.constants.DisableBlurKey
-import com.dezzy.music.constants.LiquidGlassNavBarKey
+import com.dezzy.music.constants.LiquidGlassIntensity
+import com.dezzy.music.constants.LiquidGlassIntensityKey
 import com.dezzy.music.constants.UseLyricsV2Key
 import com.dezzy.music.constants.LyricsV2Style
 import com.dezzy.music.constants.LyricsV2StyleKey
 import com.dezzy.music.constants.FontFamilyKey
 import com.dezzy.music.constants.EnableBubbleKey
+import com.dezzy.music.constants.EnableRecognitionBubbleKey
+import com.dezzy.music.recognition.RecognitionBubbleService
 import com.dezzy.music.constants.ShowCodecOnPlayerKey
 import com.dezzy.music.constants.ShowCommentButtonKey
 import com.dezzy.music.constants.HideStatusBarOnFullscreenKey
@@ -276,6 +286,10 @@ fun AppearanceSettings(
         UseNewMiniPlayerDesignKey,
         defaultValue = true
     )
+    val (miniPlayerStyle, onMiniPlayerStyleChange) = rememberEnumPreference(
+        MiniPlayerStyleKey,
+        defaultValue = MiniPlayerStyle.CARD
+    )
     val (dynamicMiniPlayerColor, onDynamicMiniPlayerColorChange) = rememberPreference(
         DynamicMiniPlayerColorKey,
         defaultValue = true
@@ -319,7 +333,12 @@ fun AppearanceSettings(
     val (disableBlur, onDisableBlurChange) = rememberPreference(DisableBlurKey, defaultValue = false)
     val (useSystemFont, onUseSystemFontChange) = rememberPreference(UseSystemFontKey, defaultValue = false)
     val (fontFamily, onFontFamilyChange) = rememberPreference(FontFamilyKey, defaultValue = "MATERIAL3")
+    val (useUnifiedDock, onUseUnifiedDockChange) = rememberPreference(UseUnifiedDockKey, defaultValue = false)
     val (enableBubble, onEnableBubbleChange) = rememberPreference(EnableBubbleKey, defaultValue = false)
+    val (enableRecognitionBubble, onEnableRecognitionBubbleChange) = rememberPreference(
+        EnableRecognitionBubbleKey,
+        defaultValue = false,
+    )
     val (defaultOpenTab, onDefaultOpenTabChange) = rememberEnumPreference(
         DefaultOpenTabKey,
         defaultValue = NavigationTab.HOME
@@ -456,9 +475,17 @@ fun AppearanceSettings(
         defaultValue = "auto"
     )
 
-    val (liquidGlassNavBar, onLiquidGlassNavBarChange) = rememberPreference(
-        LiquidGlassNavBarKey,
-        defaultValue = false
+    val (appInterfaceTheme, onAppInterfaceThemeChange) = rememberEnumPreference(
+        AppInterfaceThemeKey,
+        defaultValue = AppInterfaceTheme.NORMAL,
+    )
+    val (liquidGlassIntensity, onLiquidGlassIntensityChange) = rememberEnumPreference(
+        LiquidGlassIntensityKey,
+        defaultValue = LiquidGlassIntensity.PURE,
+    )
+    val (bubbleIslandMode, onBubbleIslandModeChange) = rememberEnumPreference(
+        BubbleIslandModeKey,
+        defaultValue = BubbleIslandMode.AUTO,
     )
 
     val isSystemInDarkTheme = isSystemInDarkTheme()
@@ -541,6 +568,14 @@ fun AppearanceSettings(
     ) {
         PreferenceGroupTitle(
             title = stringResource(R.string.theme),
+        )
+
+        AppThemeSelectorCard(
+            selectedTheme = appInterfaceTheme,
+            onSelectTheme = onAppInterfaceThemeChange,
+            intensity = liquidGlassIntensity,
+            onSelectIntensity = onLiquidGlassIntensityChange,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
         )
 
         SwitchPreference(
@@ -779,46 +814,44 @@ fun AppearanceSettings(
         )
 
         SwitchPreference(
-            title = { Text(stringResource(R.string.new_mini_player_design)) },
+            title = { Text("Dock inteligente") },
+            description = "Integra el mini reproductor en la barra de navegación y se contrae al deslizar",
             icon = { Icon(painterResource(R.drawable.nav_bar), null) },
-            checked = useNewMiniPlayerDesign,
-            onCheckedChange = onUseNewMiniPlayerDesignChange,
+            checked = useUnifiedDock,
+            onCheckedChange = onUseUnifiedDockChange,
         )
 
-        AnimatedVisibility(visible = useNewMiniPlayerDesign) {
-            SwitchPreference(
-                title = { Text(stringResource(R.string.dynamic_color_mini_player)) },
-                description = stringResource(R.string.dynamic_color_mini_player_desc),
-                icon = { Icon(painterResource(R.drawable.palette), null) },
-                checked = dynamicMiniPlayerColor,
-                onCheckedChange = onDynamicMiniPlayerColorChange,
-            )
+        AnimatedVisibility(visible = !useUnifiedDock) {
+            Column {
+                MiniPlayerStylePreviewSelector(
+                    useNewDesign = useNewMiniPlayerDesign,
+                    miniPlayerStyle = miniPlayerStyle,
+                    bgStyle = miniPlayerBackgroundStyle,
+                    dynamicColor = dynamicMiniPlayerColor,
+                    onApplyPreset = { useNew, style, bg ->
+                        onUseNewMiniPlayerDesignChange(useNew)
+                        onMiniPlayerStyleChange(style)
+                        onMiniPlayerBackgroundStyleChange(bg)
+                    },
+                )
+
+                AnimatedVisibility(visible = useNewMiniPlayerDesign) {
+                    SwitchPreference(
+                        title = { Text(stringResource(R.string.dynamic_color_mini_player)) },
+                        description = stringResource(R.string.dynamic_color_mini_player_desc),
+                        icon = { Icon(painterResource(R.drawable.palette), null) },
+                        checked = dynamicMiniPlayerColor,
+                        onCheckedChange = onDynamicMiniPlayerColorChange,
+                    )
+                }
+            }
         }
 
 
 
-        EnumListPreference(
-            title = { Text(stringResource(R.string.player_design_style)) },
-            icon = { Icon(painterResource(R.drawable.play), null) },
-            selectedValue = playerDesignStyle,
-            onValueSelected = onPlayerDesignStyleChange,
-            valueText = {
-                when (it) {
-                    PlayerDesignStyle.V1 -> stringResource(R.string.player_design_v1)
-                    PlayerDesignStyle.V2 -> stringResource(R.string.player_design_v2)
-                    PlayerDesignStyle.V3 -> stringResource(R.string.player_design_v3)
-                    PlayerDesignStyle.V4 -> stringResource(R.string.player_design_v4)
-                    PlayerDesignStyle.V5 -> stringResource(R.string.player_design_v5)
-                    PlayerDesignStyle.V6 -> stringResource(R.string.player_design_v6)
-                    PlayerDesignStyle.V7 -> "Deezer"
-                    PlayerDesignStyle.IPOD -> "iPod"
-                    PlayerDesignStyle.SPOTIFY -> "Spotify"
-                    PlayerDesignStyle.CAR -> "Car Mode"
-                    PlayerDesignStyle.APPLE_MUSIC -> stringResource(R.string.player_background_apple_music)
-                    PlayerDesignStyle.LIVE_MESH -> "Dezzy Style"
-                    PlayerDesignStyle.AURORA -> "Aurora"
-                }
-            },
+        PlayerStyleCoverflowSelector(
+            selectedStyle = playerDesignStyle,
+            onApplyStyle = onPlayerDesignStyleChange,
         )
 
         // Standalone player styles (Deezer, iPod, Spotify, Car Mode, Apple Music, Live Mesh)
@@ -867,23 +900,25 @@ fun AppearanceSettings(
             }
         }
 
-        ListPreference(
-            title = { Text(stringResource(R.string.miniplayer_background_style)) },
-            icon = { Icon(painterResource(R.drawable.gradient), null) },
-            selectedValue = miniPlayerBackgroundStyle,
-            values = listOf("DEFAULT", "BLUR", "GRADIENT", "GLOW_ANIMATED", "LIVE_MESH"),
-            valueText = {
-                when (it) {
-                    "DEFAULT" -> "Default"
-                    "BLUR" -> "Blur"
-                    "GRADIENT" -> "Gradient"
-                    "GLOW_ANIMATED" -> "Glow Animated"
-                    "LIVE_MESH" -> "Dezzy Style"
-                    else -> it
-                }
-            },
-            onValueSelected = onMiniPlayerBackgroundStyleChange,
-        )
+        AnimatedVisibility(visible = !useUnifiedDock) {
+            ListPreference(
+                title = { Text(stringResource(R.string.miniplayer_background_style)) },
+                icon = { Icon(painterResource(R.drawable.gradient), null) },
+                selectedValue = miniPlayerBackgroundStyle,
+                values = listOf("DEFAULT", "BLUR", "GRADIENT", "GLOW_ANIMATED", "LIVE_MESH"),
+                valueText = {
+                    when (it) {
+                        "DEFAULT" -> "Default"
+                        "BLUR" -> "Blur"
+                        "GRADIENT" -> "Gradient"
+                        "GLOW_ANIMATED" -> "Glow Animated"
+                        "LIVE_MESH" -> "Dezzy Style"
+                        else -> it
+                    }
+                },
+                onValueSelected = onMiniPlayerBackgroundStyleChange,
+            )
+        }
 
         SwitchPreference(
             title = { Text(stringResource(R.string.hide_player_thumbnail)) },
@@ -1423,6 +1458,46 @@ fun AppearanceSettings(
             },
         )
 
+        AnimatedVisibility(visible = enableBubble) {
+            EnumListPreference(
+                title = { Text(stringResource(R.string.bubble_island_mode)) },
+                icon = { Icon(painterResource(R.drawable.blur_on), null) },
+                selectedValue = bubbleIslandMode,
+                onValueSelected = onBubbleIslandModeChange,
+                valueText = {
+                    when (it) {
+                        BubbleIslandMode.AUTO -> stringResource(R.string.bubble_island_mode_auto)
+                        BubbleIslandMode.ALWAYS_ISLAND -> stringResource(R.string.bubble_island_mode_always)
+                        BubbleIslandMode.SYSTEM_ONLY -> stringResource(R.string.bubble_island_mode_system)
+                    }
+                },
+            )
+        }
+
+        SwitchPreference(
+            title = { Text(stringResource(R.string.music_recognition_bubble)) },
+            description = stringResource(R.string.music_recognition_bubble_desc),
+            icon = { Icon(painterResource(R.drawable.mic), null) },
+            checked = enableRecognitionBubble,
+            onCheckedChange = { isChecked ->
+                if (isChecked && !android.provider.Settings.canDrawOverlays(context)) {
+                    val intent = android.content.Intent(
+                        android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        android.net.Uri.parse("package:${context.packageName}"),
+                    )
+                    context.startActivity(intent)
+                    onEnableRecognitionBubbleChange(false)
+                } else {
+                    onEnableRecognitionBubbleChange(isChecked)
+                    if (isChecked) {
+                        RecognitionBubbleService.startOverlay(context)
+                    } else {
+                        RecognitionBubbleService.stop(context)
+                    }
+                }
+            },
+        )
+
         SwitchPreference(
             title = { Text(stringResource(R.string.show_home_category_chips)) },
             description = stringResource(R.string.show_home_category_chips_desc),
@@ -1446,19 +1521,12 @@ fun AppearanceSettings(
             onCheckedChange = onSwipeToSongChange
         )
 
-        SwitchPreference(
-            title = { Text(stringResource(R.string.slim_navbar)) },
-            icon = { Icon(painterResource(R.drawable.nav_bar), null) },
-            checked = slimNav,
-            onCheckedChange = onSlimNavChange
-        )
-
-        SwitchPreference(
-            title = { Text(stringResource(R.string.liquid_glass_navbar)) },
-            icon = { Icon(painterResource(R.drawable.blur_on), null) },
-            checked = liquidGlassNavBar,
-            onCheckedChange = onLiquidGlassNavBarChange,
-        )
+        AnimatedVisibility(visible = !useUnifiedDock) {
+            NavBarStylePreviewSelector(
+                slimNav = slimNav,
+                onSlimNavChange = onSlimNavChange,
+            )
+        }
 
 
         EnumListPreference(

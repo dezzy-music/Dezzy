@@ -42,6 +42,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dezzy.music.LocalPlayerConnection
 import com.dezzy.music.R
+import com.dezzy.music.ui.theme.dezzyStyledSurface
+import com.dezzy.music.ui.theme.isCustomStyledTheme
 
 /** Asa de cierre arriba del reproductor Apple Music: tocarla pliega el reproductor. */
 @Composable
@@ -66,27 +68,43 @@ internal fun AppleGrabHandle(onClick: () -> Unit) {
 /** Chip de calidad («Lossless», «AAC 256»…) entre los tiempos. */
 @Composable
 internal fun AppleQualityChip(label: String) {
-    Row(
-        modifier = Modifier
-            .clip(RoundedCornerShape(11.dp))
-            .background(Color.White.copy(alpha = 0.14f))
-            .padding(horizontal = 8.dp, vertical = 3.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    val isStyled = isCustomStyledTheme()
+    CodecMatrixTrigger(
+        modifier = Modifier.clip(RoundedCornerShape(11.dp)),
     ) {
-        Icon(
-            painter = painterResource(R.drawable.graphic_eq),
-            contentDescription = null,
-            tint = Color.White,
-            modifier = Modifier.size(12.dp),
-        )
-        Text(
-            text = label,
-            color = Color.White,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Medium,
-            fontFamily = MaterialTheme.typography.bodyLarge.fontFamily,
-        )
+        Row(
+            modifier = Modifier
+                .then(
+                    if (isStyled) {
+                        Modifier.dezzyStyledSurface(
+                            shape = RoundedCornerShape(11.dp),
+                            prominent = false,
+                            enableShadow = false,
+                        )
+                    } else {
+                        Modifier
+                            .clip(RoundedCornerShape(11.dp))
+                            .background(Color.White.copy(alpha = 0.14f))
+                    }
+                )
+                .padding(horizontal = 8.dp, vertical = 3.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.graphic_eq),
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(12.dp),
+            )
+            Text(
+                text = label,
+                color = Color.White,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium,
+                fontFamily = MaterialTheme.typography.bodyLarge.fontFamily,
+            )
+        }
     }
 }
 

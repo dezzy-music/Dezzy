@@ -20,8 +20,8 @@
     "hash": "bd87a1b70c0d0a8c245d72d99051bede"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\build.gradle.kts": {
-    "mtime": 1795207337.9805698,
-    "hash": "879a0aa3ae89dc08ae9411719316472d"
+    "mtime": 1795275248.1711342,
+    "hash": "7acde273ade91c6eabcd12c58f2098dd"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\cpp\\dezzy_dsp.cpp": {
     "mtime": 1792282561.8866804,
@@ -36,20 +36,20 @@
     "hash": "d9584e786e586e880ffcc7293894a3f8"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\DebugActivity.kt": {
-    "mtime": 1786382858.7728071,
-    "hash": "259cbf283419c3e7916932db4fdb0ac8"
+    "mtime": 1795567536.3724613,
+    "hash": "d68d2555eee0ae22be06e49e72209126"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\MainActivity.kt": {
-    "mtime": 1795194814.6223779,
-    "hash": "b038fb75ddf7cd1b611425009a55633d"
+    "mtime": 1795621588.865413,
+    "hash": "327ccb99822c72b5c61e7b0102e26d15"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ai\\DjDezzyClient.kt": {
     "mtime": 1787802553.1137292,
     "hash": "933ba1c0616dd40c66f209670156d52e"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ai\\DjSetBuilder.kt": {
-    "mtime": 1795214485.6703846,
-    "hash": "f74baa1a24d39bb5f03f7c891b9359ac"
+    "mtime": 1795540244.7174518,
+    "hash": "502eeede8b82e0130a6a972c0449863d"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ai\\DjTaste.kt": {
     "mtime": 1795194814.6258898,
@@ -64,8 +64,8 @@
     "hash": "01a96ff4002eec9651ae9f3ce48c9319"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ai\\GeminiDjClient.kt": {
-    "mtime": 1795214498.62704,
-    "hash": "25f9dd0809abaa8f016683a149e46202"
+    "mtime": 1795540312.8832035,
+    "hash": "41328a6ff08bcca9e75c852ac1f12321"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ai\\OmniVoiceTtsClient.kt": {
     "mtime": 1788621911.0222447,
@@ -92,8 +92,8 @@
     "hash": "7181fb62643deeb3813077bcba5416f8"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\appicon\\AppIcon.kt": {
-    "mtime": 1795194814.6309128,
-    "hash": "78bbb59bb4fe998bcc28def669364957"
+    "mtime": 1795622656.444356,
+    "hash": "558c0a84c899869fbc811da641a4b1b1"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\appicon\\AppIconViews.kt": {
     "mtime": 1795194814.6319008,
@@ -144,8 +144,8 @@
     "hash": "a48bd9f94eb15af2d26a894a9bc73148"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\constants\\PreferenceKeys.kt": {
-    "mtime": 1795212098.2999508,
-    "hash": "a673d800394eaf2d7898f25815b545fd"
+    "mtime": 1795620692.632913,
+    "hash": "a4b09b2667a3232a3bb14612695e5ed5"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\constants\\SocialFeatures.kt": {
     "mtime": 1795194814.642421,
@@ -600,8 +600,8 @@
     "hash": "f8c4e4deeaebc3cf1ab85585557385ef"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\playback\\BubbleService.kt": {
-    "mtime": 1787531909.6346352,
-    "hash": "e9c7c6c3d0a2f9940c0a11e1936c5db8"
+    "mtime": 1795624343.4535747,
+    "hash": "0588219ff1cb4e8873b573d78b8cb570"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\playback\\CrossfadeAudio.kt": {
     "mtime": 1794611891.16677,
@@ -636,8 +636,8 @@
     "hash": "5ecd6a2d6bef53ff46bd1693ea5e1789"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\playback\\MusicService.kt": {
-    "mtime": 1795209440.219311,
-    "hash": "25e80a20bcf670d195d21f52ba88ee05"
+    "mtime": 1795586566.7884364,
+    "hash": "e42174f3b736847f8394fa9d74ef70dd"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\playback\\OmegaMathIntegration.kt": {
     "mtime": 1786380148.7124875,
@@ -658,6 +658,10 @@
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\playback\\SleepTimer.kt": {
     "mtime": 1786382861.9528766,
     "hash": "e4ec85636c9572c060e492d541e33989"
+  },
+  "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\playback\\SystemIslandDetector.kt": {
+    "mtime": 1795572851.6838772,
+    "hash": "b2922acf96452590f2f434bed58e0507"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\playback\\cast\\CastOptionsProvider.kt": {
     "mtime": 1786382861.9997427,
@@ -710,6 +714,22 @@
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\playback\\queues\\YouTubeQueue.kt": {
     "mtime": 1786382862.3271732,
     "hash": "9a935abe3c345fa5d46b4cbeffb92543"
+  },
+  "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\recognition\\MusicRecognitionEngine.kt": {
+    "mtime": 1795620710.844399,
+    "hash": "6d41013a939d57b4ff80cae7b7cf3aa4"
+  },
+  "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\recognition\\RecognitionBubbleService.kt": {
+    "mtime": 1795621667.5809853,
+    "hash": "0c10b62fe23e7aa1b549058ca78b2abf"
+  },
+  "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\recognition\\RecognitionCapturePermissionActivity.kt": {
+    "mtime": 1795620790.0673618,
+    "hash": "5bcb0079b0b8a3e787005dff3112ee25"
+  },
+  "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\recognition\\RecognitionTileService.kt": {
+    "mtime": 1795620828.3304315,
+    "hash": "c1879ad2b2bc737242178c985472b598"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\security\\SessionBackup.kt": {
     "mtime": 1795194814.7027879,
@@ -840,12 +860,12 @@
     "hash": "444723ecc89158497e576a90ef1746b4"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\component\\ArtistSeparatorsDialog.kt": {
-    "mtime": 1786382863.6589005,
-    "hash": "52cefc5c7e16f6f37ded222753f4cc52"
+    "mtime": 1795567537.021006,
+    "hash": "7d6f63d1e5af48e18b0dab569a5e70a6"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\component\\AssignTagsDialog.kt": {
-    "mtime": 1786382863.7111971,
-    "hash": "14aac4b69bfece835681c6a5b2801e7a"
+    "mtime": 1795567537.0327525,
+    "hash": "ae77da6b4a73ab4501ffd67de8a3339f"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\component\\AutoResizeText.kt": {
     "mtime": 1786382863.7613432,
@@ -860,44 +880,44 @@
     "hash": "1eb6ddec68619b1a263076ad8936a4db"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\component\\BottomSheetMenu.kt": {
-    "mtime": 1786382863.831245,
-    "hash": "f83619d41b199b6391c12996111cd76b"
+    "mtime": 1795586287.1907065,
+    "hash": "b2c1a1bff11319ac98b8de2499053bd6"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\component\\BottomSheetPage.kt": {
-    "mtime": 1786382863.8373406,
-    "hash": "2c16774b52abadbae5a7052ebb249135"
+    "mtime": 1795586291.8845232,
+    "hash": "295234b577e66400078c4c24a4e2d369"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\component\\ChipsRow.kt": {
-    "mtime": 1793330002.5904264,
-    "hash": "14783ac6d0d63f6a47c9357e6cbce6ea"
+    "mtime": 1795567537.0535254,
+    "hash": "059f3b936a740d79ba43481d223c54f5"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\component\\ConnectDeviceBottomSheet.kt": {
-    "mtime": 1795194814.725177,
-    "hash": "624dc24a59f0654c801da42965ba2fd3"
+    "mtime": 1795567537.127946,
+    "hash": "32549943806d0de0c9423949387be95b"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\component\\CountryFlag.kt": {
     "mtime": 1795194814.7263868,
     "hash": "d4b7d8e8aa422fe086086ac78762bf74"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\component\\CreatePlaylistDialog.kt": {
-    "mtime": 1794608791.1773162,
-    "hash": "14846477cc70e959295cdc843c4c9744"
+    "mtime": 1795584244.7169998,
+    "hash": "a13e352e585cc3411f5f20a439fe9729"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\component\\DebugPanel.kt": {
     "mtime": 1786382863.9469893,
     "hash": "cc94d65f43d5facf5de24c7f940c642b"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\component\\DevicesButton.kt": {
-    "mtime": 1795194814.7291653,
-    "hash": "da7ba881bbe1931b7dfb37685308d7c5"
+    "mtime": 1795567537.1452885,
+    "hash": "e8c3ad463ed0825b7d6288026eb536c3"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\component\\DezzyNavigationBar.kt": {
     "mtime": 1794684907.4720519,
     "hash": "19beb46086645fc6c9501a3e75fff121"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\component\\Dialog.kt": {
-    "mtime": 1786382863.9918523,
-    "hash": "b28171b598b6bfb747522f52cafe3419"
+    "mtime": 1795586301.098387,
+    "hash": "0db222fc62932639e3db82bde5fa4b40"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\component\\DraggableScrollBarOverlay.kt": {
     "mtime": 1786382864.0515993,
@@ -916,24 +936,24 @@
     "hash": "e14e29fc469652aab6ec6c90b73f7b4c"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\component\\FloatingNavigationToolbar.kt": {
-    "mtime": 1794680728.7843733,
-    "hash": "922c1b7ef2c40e92a86b5edab5a3ebb7"
+    "mtime": 1795585839.545714,
+    "hash": "05f3fae873b44b841a5ea3124157c663"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\component\\GridMenu.kt": {
     "mtime": 1786382864.1498797,
     "hash": "45b531a0b534d35eb1eb686ef46aacc1"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\component\\HideOnScrollFAB.kt": {
-    "mtime": 1786382864.1554036,
-    "hash": "c991568ce8bf591f15cb267a8ff3499e"
+    "mtime": 1795567537.1726174,
+    "hash": "7fb814b6666fb03b4c05bd3549057940"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\component\\IconButton.kt": {
-    "mtime": 1786382864.1594214,
-    "hash": "d803e2e8b411e70ff0a9422331e81f6b"
+    "mtime": 1795586317.7077653,
+    "hash": "1ac726393ff3c65cb235e19567039ce7"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\component\\Items.kt": {
-    "mtime": 1794688697.541039,
-    "hash": "4394e7fb445b55ef5c18f7e3ec171e44"
+    "mtime": 1795567537.1922503,
+    "hash": "5fb35c67104a3808bfc9a364f92299fc"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\component\\LaTeXRenderer.kt": {
     "mtime": 1786382864.2483115,
@@ -944,12 +964,12 @@
     "hash": "08ff2132993c0eaae20d75d90c7b796d"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\component\\LibraryDezzyComponents.kt": {
-    "mtime": 1794688697.5330217,
-    "hash": "03d823535d4c5db44cd4209a1ea2eec5"
+    "mtime": 1795567537.2099245,
+    "hash": "ad921e833e535d777ea76bd823807c97"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\component\\Lyrics.kt": {
-    "mtime": 1795194814.7329786,
-    "hash": "d9046cd7b85912d428196a50b8077e82"
+    "mtime": 1795567537.2262423,
+    "hash": "d8317ea8cd0b9a9a953bfe7aa8b0ca06"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\component\\LyricsCardConfig.kt": {
     "mtime": 1786382864.392776,
@@ -968,20 +988,20 @@
     "hash": "6096bea09c0a374de3d2fe6a674b071f"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\component\\LyricsShareCarouselSheet.kt": {
-    "mtime": 1795194814.7397544,
-    "hash": "71739abc4112e1763e157586df12ec2c"
+    "mtime": 1795567537.2791512,
+    "hash": "90514d1e2e639bcc10c65cd8c402fd13"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\component\\LyricsV2.kt": {
-    "mtime": 1795194814.7439418,
-    "hash": "bb48ff3b4e6f54e1dc03a1ee9bc39802"
+    "mtime": 1795567537.2942326,
+    "hash": "dc1b247b6e0045c424672f3c456806bb"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\component\\MarkdownText.kt": {
     "mtime": 1786382864.5939727,
     "hash": "5f83620b58fd23799d9d722da85ec5e5"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\component\\Material3SettingsGroup.kt": {
-    "mtime": 1794693604.119944,
-    "hash": "e5f7ef4f63436cd0f57f5144fd9d553e"
+    "mtime": 1795586055.737435,
+    "hash": "a78fc3eacd7d9510592e1015a8814cef"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\component\\NavigationTile.kt": {
     "mtime": 1786382864.6034386,
@@ -1004,8 +1024,8 @@
     "hash": "2f681ef81b57917e4dc36df411db892b"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\component\\Preference.kt": {
-    "mtime": 1794693604.119944,
-    "hash": "cef19948a35bab6e017dbe102f60eac5"
+    "mtime": 1795586049.0409713,
+    "hash": "15213d64a3490c01c62fa1c838b4e873"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\component\\ReleaseNotesCard.kt": {
     "mtime": 1786382864.7787268,
@@ -1016,8 +1036,8 @@
     "hash": "c592c6fb5b29f25fd510fa0533268509"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\component\\ShareBottomSheet.kt": {
-    "mtime": 1795194814.751492,
-    "hash": "ae12c1b9f06edbc27b19c7dab849425f"
+    "mtime": 1795567537.4070237,
+    "hash": "065d646b4f511689bad9457367427aab"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\component\\SortHeader.kt": {
     "mtime": 1786382864.9206629,
@@ -1032,8 +1052,8 @@
     "hash": "2a810f890e51be534c04418dd9341774"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\component\\StandardToggleButton.kt": {
-    "mtime": 1794680590.6007526,
-    "hash": "96f0ce332591637d55a207003072ca45"
+    "mtime": 1795586327.5428548,
+    "hash": "69cecabe1f67e56a1b466264b7ce9525"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\component\\SystemBarScrims.kt": {
     "mtime": 1794683860.370933,
@@ -1044,20 +1064,24 @@
     "hash": "5c15c7000a4d72d2fc22558bed9069ee"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\component\\TagsManagementDialog.kt": {
-    "mtime": 1786382865.0212078,
-    "hash": "b473c4fe10c7623e0ab41b39b4a63003"
+    "mtime": 1795567537.4365396,
+    "hash": "1093255b8bf34dd9d2fba9df777645be"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\component\\ThumbnailCornerRadiusSelector.kt": {
-    "mtime": 1786382865.087958,
-    "hash": "3af46de1953991031405d71743b5b457"
+    "mtime": 1795567537.4593792,
+    "hash": "a6dfafb41fa77337d714b6ffb2ffc869"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\component\\VideoWallpaperPlayer.kt": {
     "mtime": 1786380152.1315413,
     "hash": "c8f99e24067711e297a69ea966482382"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\component\\WelcomeGuideCard.kt": {
-    "mtime": 1795194814.7560868,
-    "hash": "2fb48727b57cbb62e3b23eedd92d7192"
+    "mtime": 1795567537.4731088,
+    "hash": "50aed93f6808c977aa61dd863ffeae00"
+  },
+  "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\component\\glass\\LiquidGlassComponents.kt": {
+    "mtime": 1795586021.2332797,
+    "hash": "db81b3c149a970e907993d1b2b2db5d7"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\component\\shimmer\\ButtonPlaceholder.kt": {
     "mtime": 1786382865.139463,
@@ -1080,84 +1104,84 @@
     "hash": "2cefbee9e2bd91910c97897aa853c249"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\menu\\AddToPlaylistDialog.kt": {
-    "mtime": 1794713747.8178854,
-    "hash": "72fa1d86342702632b6f4a2ea2e7c236"
+    "mtime": 1795567537.5057898,
+    "hash": "8c7f7224e064968270a907716319dbaf"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\menu\\AddToPlaylistDialogOnline.kt": {
-    "mtime": 1786382865.2698402,
-    "hash": "347f3a5f63b359cef3cc5eb884a8e9b3"
+    "mtime": 1795567537.5160768,
+    "hash": "7680dac25da691458e6b26bb825f68c4"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\menu\\AlbumMenu.kt": {
-    "mtime": 1794709133.5879116,
-    "hash": "2b32d3028bc54a1c76a14d418a61387c"
+    "mtime": 1795567537.526714,
+    "hash": "95baaba4c5c3ec0da3a9bcd6a74004f1"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\menu\\ArtistMenu.kt": {
     "mtime": 1786382865.3808453,
     "hash": "2b81f8952199bb4ae03f0d3f766eb077"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\menu\\ImportPlaylistDialog.kt": {
-    "mtime": 1786382865.43535,
-    "hash": "6fb0c726bd529547c6a1dc48c0407f39"
+    "mtime": 1795567537.5407577,
+    "hash": "32e0c07234545cba977c9817958105bf"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\menu\\LoadingScreen.kt": {
     "mtime": 1786382865.4379592,
     "hash": "02b012f1b5be946d58204c1967fb703c"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\menu\\LyricsMenu.kt": {
-    "mtime": 1786382865.5006337,
-    "hash": "a7fac48e1c628d7fd81c21d0ff3d403f"
+    "mtime": 1795567537.5751426,
+    "hash": "852a716ed82d26ebcd88eb7e2bb9d266"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\menu\\PinnedPlaylistDialog.kt": {
     "mtime": 1787328442.4040706,
     "hash": "339fb1a47b98ed6aa0be2cd0b8aa83b5"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\menu\\PlayerMenu.kt": {
-    "mtime": 1795194814.7608545,
-    "hash": "ee098252fa3de4250fa2cf8d57c03fe9"
+    "mtime": 1795584209.6626549,
+    "hash": "e2089ea4b5d8d96230bcecc704bdd885"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\menu\\PlaylistMenu.kt": {
-    "mtime": 1786382865.5917447,
-    "hash": "d169c521a87373f87f6a39c376afc422"
+    "mtime": 1795567537.599741,
+    "hash": "8988e3f8f6e92514bf577a2106dbfecb"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\menu\\SelectionSongsMenu.kt": {
-    "mtime": 1786382865.6600146,
-    "hash": "09e5ba191e5d0b0c2d9ab61dacfc6d66"
+    "mtime": 1795567537.6108053,
+    "hash": "f68d6ade923bfb8916b98ae67fb8621c"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\menu\\SongMenu.kt": {
-    "mtime": 1795194814.7643206,
-    "hash": "792c4661ac080b0bd4413b60a093106f"
+    "mtime": 1795567537.6198194,
+    "hash": "ca4d1c4568fa9b24f2c87b8697c90448"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\menu\\SongModDialog.kt": {
-    "mtime": 1786380152.947674,
-    "hash": "018fc8a5f804d360b56ebce43598d466"
+    "mtime": 1795567537.6284616,
+    "hash": "813f8a1bc6f933fc43b2e5f8f9a3c52d"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\menu\\YouTubeAlbumMenu.kt": {
-    "mtime": 1794709133.5919123,
-    "hash": "6ad394a5ee247710c8dac944f0849e6a"
+    "mtime": 1795567537.642613,
+    "hash": "f1bc045ec3d62ca5ab11795cd56dd732"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\menu\\YouTubeArtistMenu.kt": {
     "mtime": 1786382865.860222,
     "hash": "2858ef606a96e5429d20bc7cafdedf71"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\menu\\YouTubePlaylistMenu.kt": {
-    "mtime": 1786382865.9281676,
-    "hash": "f608af0e9e6869ffc49c31fcd4886474"
+    "mtime": 1795584212.4092484,
+    "hash": "5135660e457292ee85399a24225aa4ac"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\menu\\YouTubeSongMenu.kt": {
-    "mtime": 1794709150.0588737,
-    "hash": "51372523fbbaa6665e822b837a6a47c2"
+    "mtime": 1795567537.6618357,
+    "hash": "d774c72b64bb4a1a1737f06133720dff"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\player\\AiCanvasScreen.kt": {
     "mtime": 1786384786.6148498,
     "hash": "e5adfcd214e6884f8458e3cf81a1dfa4"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\player\\AppleMusicParts.kt": {
-    "mtime": 1795194814.7678757,
-    "hash": "e7a0c0c54282d60cab1c7e921a9580a1"
+    "mtime": 1795586337.6376176,
+    "hash": "cd6cfdaa5b0c5b246f7ccd4cfb9d3b85"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\player\\AuroraPlayer.kt": {
-    "mtime": 1795194814.7732742,
-    "hash": "a7f784994e71ae8e54589a4cd33d7b07"
+    "mtime": 1795567537.6828368,
+    "hash": "987caf2a8f6f7bb4ff7ff1b31bf866de"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\player\\CanvasArtworkPlayer.kt": {
     "mtime": 1786380153.2729325,
@@ -1168,96 +1192,96 @@
     "hash": "1b571e4b8bea628f260ceb68adfca404"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\player\\CarModePlayer.kt": {
-    "mtime": 1795194814.7773447,
-    "hash": "16dec37338b6ef5c7b84080eae02f1bf"
+    "mtime": 1795567537.7093363,
+    "hash": "0ea66b84312c45e09975c277c9bf232e"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\player\\ClassicPlayer.kt": {
-    "mtime": 1795194814.7804065,
-    "hash": "c082835cac0eccb166f7af1b222aa2b2"
+    "mtime": 1795567537.7169113,
+    "hash": "6f8d4dae24269e743215d7d0aa9c8fc3"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\player\\DeezerPlayer.kt": {
-    "mtime": 1795194814.7844055,
-    "hash": "e5d522293aedd434eea4bb2664a01a66"
+    "mtime": 1795567537.7647693,
+    "hash": "c4aa573d9d00a987e2f0191eca989417"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\player\\DezzyPlayer.kt": {
-    "mtime": 1795194814.7874968,
-    "hash": "88a7207f2fc60748cd783a2d5510606d"
+    "mtime": 1795567537.8515248,
+    "hash": "29ecfd08dd6c7d5c2014cbc68386debd"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\player\\DJDezzyPlayerSheet.kt": {
-    "mtime": 1794692626.6760683,
-    "hash": "d33f4fcd277c8482bafac9022ce3e3ac"
+    "mtime": 1795571185.6417794,
+    "hash": "4a00bde4e69fb47107a66129dade2858"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\player\\IpodParts.kt": {
     "mtime": 1795194814.7895122,
     "hash": "2ce7bfa3055a2488543474761f1d7206"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\player\\IpodPlayer.kt": {
-    "mtime": 1795194814.7935126,
-    "hash": "48c22e01f7b66277af1769ab7e82f66a"
+    "mtime": 1795567537.915964,
+    "hash": "9c9a4e7e9ac8377cef08ee2d702deaa7"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\player\\LyricsScreen.kt": {
-    "mtime": 1795194814.80056,
-    "hash": "6c6a2c29378609227dc91123e1456aea"
+    "mtime": 1795567537.9314296,
+    "hash": "b907481522202d1654a0d190e5c0803f"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\player\\MiniPlayer.kt": {
-    "mtime": 1794684907.4911919,
-    "hash": "4360aea470a610eafad9dd1db612bec8"
+    "mtime": 1795586352.3674424,
+    "hash": "c18362d7cee90a0383909611c238cbb3"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\player\\MiniPlayerComponents.kt": {
-    "mtime": 1795194814.8035798,
-    "hash": "89b19de74920ba6b1d0946478830cac0"
+    "mtime": 1795586751.5782528,
+    "hash": "8a48602ed7ce8fa81459c678a2d9321e"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\player\\NcsVisualizerScreen.kt": {
-    "mtime": 1795194814.8071978,
-    "hash": "4afd4020d46072d6c685172e6624e677"
+    "mtime": 1795567537.9573908,
+    "hash": "92e142f0d0cf0152b029e96aa4bf7ed4"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\player\\PlaybackCanvasState.kt": {
     "mtime": 1786382866.7159648,
     "hash": "25eb38756f2b680ecebfc45e4f9913bd"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\player\\PlaybackError.kt": {
-    "mtime": 1794680590.7085495,
-    "hash": "d1c65e6e19cdc39f88a9f59c07d334d1"
+    "mtime": 1795567537.9699507,
+    "hash": "9c93d5bf90936391017ec0a41cf31fb2"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\player\\PlaybackErrorInfo.kt": {
     "mtime": 1786380153.9916239,
     "hash": "3b34c813c50234dc2f062344a2fe2fe1"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\player\\Player.kt": {
-    "mtime": 1795194814.8113985,
-    "hash": "9b1382111d19ef94d16e65a6ca8f4839"
+    "mtime": 1795567537.9917738,
+    "hash": "cf39350f76f0e7fd0c344c0eb1861e2d"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\player\\PlayerComponents.kt": {
-    "mtime": 1795194814.8156986,
-    "hash": "7ea2d8e7f329aaa1f1f47e9e75c96806"
+    "mtime": 1795586364.1953828,
+    "hash": "0c661da3464683ac77ab359cfa9fea34"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\player\\Queue.kt": {
-    "mtime": 1795194814.8191957,
-    "hash": "89c1d9e845a7a790be166646e667500c"
+    "mtime": 1795567538.0210185,
+    "hash": "41fb57341d1be139d75c9cdfafdc5b1d"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\player\\QueueComponents.kt": {
-    "mtime": 1794680590.8619277,
-    "hash": "ce7e433340fe47b6596f35eef91eb604"
+    "mtime": 1795567538.0359113,
+    "hash": "c8790244bd33f47318459261bcd5209f"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\player\\RedesignedPlayers.kt": {
-    "mtime": 1795194814.8215322,
-    "hash": "443ea9c51975513921cbcf2754d308b4"
+    "mtime": 1795567538.0529459,
+    "hash": "2b41debc868e90187d2f335e8fc83cfa"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\player\\SpotifyPlayer.kt": {
-    "mtime": 1795194814.8260682,
-    "hash": "efdc3661b027f6da9ed8c3042db6f658"
+    "mtime": 1795567538.1278863,
+    "hash": "4212c9350ef73fc5456ba22caa51a2c7"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\player\\Thumbnail.kt": {
     "mtime": 1795194814.8296194,
     "hash": "6139f74778f1579b668e40e673acd0da"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\player\\VideoFeedScreen.kt": {
-    "mtime": 1795194814.8336165,
-    "hash": "cc1bb1389bc2f4aa87759215df38ef9b"
+    "mtime": 1795567538.142033,
+    "hash": "7c763b7bb1655382757ac90abe3b3bc9"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\player\\VideoModePlayer.kt": {
-    "mtime": 1795194814.8391714,
-    "hash": "369aabea4b29c09d924accd8e5faccec"
+    "mtime": 1795567538.1575227,
+    "hash": "41c4194d6c44473a04a37fe53c010fdf"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\player\\VideoPip.kt": {
     "mtime": 1795194814.841167,
@@ -1272,8 +1296,8 @@
     "hash": "acb9793e7f3c1ae232f8762d23ba0203"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\player\\VinylPlayer.kt": {
-    "mtime": 1795194814.8477082,
-    "hash": "1c14344b15e15430f10e601f227f3b97"
+    "mtime": 1795586368.4920208,
+    "hash": "97ff86a6e370ee95cb7f6f48b588ae36"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\player\\VisualizerPreview.kt": {
     "mtime": 1795194814.8497293,
@@ -1288,8 +1312,8 @@
     "hash": "34d0eb15274d98937a31603024cc6d74"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\AlbumScreen.kt": {
-    "mtime": 1794688697.5722384,
-    "hash": "c3c899db280087d93a8728c4041a7945"
+    "mtime": 1795567538.2022152,
+    "hash": "efe561761d760c030c2092948fbb3dfc"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\AlwaysOnDisplayScreen.kt": {
     "mtime": 1794683860.4024541,
@@ -1304,12 +1328,12 @@
     "hash": "4daebd98884da071abb1ab0416ad3cb5"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\ChartsScreen.kt": {
-    "mtime": 1795194814.8557558,
-    "hash": "374987d34c2a44c43ac02d3136c370af"
+    "mtime": 1795567736.2652526,
+    "hash": "2401a4ddd773fd64dc81fc7c78eb9606"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\CommentSheet.kt": {
-    "mtime": 1795194814.858801,
-    "hash": "d41f9db1d533c03de18aa8c231ca2bb6"
+    "mtime": 1795567538.284457,
+    "hash": "72cdf276abaa87f2f9d766b7b0dafe06"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\CommentTogether.kt": {
     "mtime": 1786382867.6209042,
@@ -1320,64 +1344,64 @@
     "hash": "0cfd8db39b993bff7d6628f94517156c"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\DezzyHomeHero.kt": {
-    "mtime": 1794684907.4730542,
-    "hash": "e7dd4b78c7d9c9077b959e90a0884bf1"
+    "mtime": 1795567538.2977734,
+    "hash": "c99ed45aee0e8d8aeed537701b2eb54d"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\DezzyIAScreen.kt": {
-    "mtime": 1795194814.874856,
-    "hash": "4b4aa2a33e254f7e19896f66aaa0b73e"
+    "mtime": 1795567538.3186004,
+    "hash": "235be12b606fbdc571f8e7f883c20a89"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\DJDezzyScreen.kt": {
-    "mtime": 1795212185.1400652,
-    "hash": "caaa40a05836e2619f98c916f5412b8a"
+    "mtime": 1795571312.0741162,
+    "hash": "b2e55cf527cd67b811b8f664972c7605"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\DJDezzyViewModel.kt": {
-    "mtime": 1795214485.6723943,
-    "hash": "caafbc14920d18e9b34324a1552092e3"
+    "mtime": 1795540312.803543,
+    "hash": "39db92e92e8273d1e3cb5a1b1e49e1ec"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\DJInteractionBottomSheet.kt": {
-    "mtime": 1795194814.8693256,
-    "hash": "3efb34df93cf3bf8271935e3592dac57"
+    "mtime": 1795567538.339547,
+    "hash": "26db33c119348d9d318eaa52c25408ec"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\DJVisualizerBox.kt": {
     "mtime": 1793336342.5284421,
     "hash": "8622b4f2366bac5af117bffce057ced9"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\DownloadQueueScreen.kt": {
-    "mtime": 1786382867.7695425,
-    "hash": "f6e7b058517f5fed2452bcaa66925611"
+    "mtime": 1795567538.3664007,
+    "hash": "3f80e1a8219af50f46cc5886905f2cf8"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\ExperiencesScreen.kt": {
-    "mtime": 1795194814.8772943,
-    "hash": "8408df4fdb0ed8ffd70fc6d0ed23be85"
+    "mtime": 1795567538.3740184,
+    "hash": "023fe74361084688a6cf6f0c595a0b68"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\ExploreScreen.kt": {
-    "mtime": 1795194814.87931,
-    "hash": "bbbd576a88c29b77be08481ee01232f8"
+    "mtime": 1795567538.3998604,
+    "hash": "0df58855a502fc51239c4ce6b1a11025"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\HistoryScreen.kt": {
-    "mtime": 1794608687.0838113,
-    "hash": "78d5034a33129badc98dea64500e7509"
+    "mtime": 1795567736.2854486,
+    "hash": "ee3651b5f764cb1d6758fd683606567a"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\HomeDezzyComponents.kt": {
-    "mtime": 1794684907.4720519,
-    "hash": "2d299947168b2eec62f086da92cd73b3"
+    "mtime": 1795567538.41595,
+    "hash": "c42dae3f11e180d8524ea3a0dc50b151"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\HomeScreen.kt": {
     "mtime": 1795194814.8813074,
     "hash": "9ed921d88d3103e7858e79f9af005410"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\HomeScreenComponents.kt": {
-    "mtime": 1795194814.8858268,
-    "hash": "f7cdaa187bf91841e946c139376e83bd"
+    "mtime": 1795567538.4338417,
+    "hash": "abfc13659ff04950c32769f0a8fb15f4"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\ListenTogetherChatScreen.kt": {
-    "mtime": 1795194814.8888671,
-    "hash": "2a6ba7a7e847b3e3a14e674afba5cb04"
+    "mtime": 1795567736.305343,
+    "hash": "9fc7e5239259e311f5f000abbb28ff0b"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\ListenTogetherDashboardScreen.kt": {
-    "mtime": 1795194814.8908668,
-    "hash": "089cde2d49cef05a1abf8d32e9166beb"
+    "mtime": 1795567538.483055,
+    "hash": "a5075367f4342d6f2abdef89c4524a52"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\LoginScreen.kt": {
     "mtime": 1794608161.2309327,
@@ -1388,312 +1412,316 @@
     "hash": "69aad07b04e31ae4c3312e5659f3c77c"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\LosslessScreen.kt": {
-    "mtime": 1794709133.306978,
-    "hash": "314fa892bf43efd43eec553c14e9496d"
+    "mtime": 1795567538.5111043,
+    "hash": "6323530e9422ba11deede0c098bd0f2e"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\MoodAndGenresScreen.kt": {
     "mtime": 1786382868.2412283,
     "hash": "e1522878c7d95ca228b501504a026b84"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\NavigationBuilder.kt": {
-    "mtime": 1795207188.729679,
-    "hash": "90023862dd0843cf9237e0cd457be18f"
+    "mtime": 1795567538.5243146,
+    "hash": "cde13b209da65bf52c5c33c124bd939a"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\NewReleaseScreen.kt": {
-    "mtime": 1794680590.9343603,
-    "hash": "7e75560aea611ecefc7b27f2842b86c6"
+    "mtime": 1795567538.5353885,
+    "hash": "fc7519029f911304e4961ba680ec399d"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\Screens.kt": {
     "mtime": 1795194814.8948667,
     "hash": "8ccd33e6b26ef529dc512ea8ab930b18"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\SearchHomeScreen.kt": {
-    "mtime": 1794687650.5720215,
-    "hash": "1614f2c692fb32a89a6850ed9bd285e9"
+    "mtime": 1795567538.543414,
+    "hash": "a7c7257415d919b30e3cfa734b0722b9"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\SongDnaScreen.kt": {
-    "mtime": 1795194814.8973966,
-    "hash": "dd324297173941f0df9eee9a14626e2f"
+    "mtime": 1795567538.5539868,
+    "hash": "0198f11b528823bd08834994ad0785a0"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\SpotifyLoginScreen.kt": {
-    "mtime": 1794697985.4321177,
-    "hash": "ca94fe33d29624d18de40cc641d8b62f"
+    "mtime": 1795567538.5615318,
+    "hash": "af4f1dd32fd84a492817fb8163de1801"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\StatsDezzyComponents.kt": {
     "mtime": 1794692626.6760683,
     "hash": "453c55e9bf893aa0cb57cada58618547"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\StatsScreen.kt": {
-    "mtime": 1794692626.6859298,
-    "hash": "aed7110f8fc1caebf6fae540f51a3d38"
+    "mtime": 1795567538.5747383,
+    "hash": "875d588a9f9419d5415daed0b9748dff"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\TimeMachineScreen.kt": {
-    "mtime": 1795194814.8993964,
-    "hash": "140fce842462a0ab9093acdde6565ea7"
+    "mtime": 1795571315.7131326,
+    "hash": "ebf0000852121f409a3089566e8fd550"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\WelcomeLoginDialog.kt": {
-    "mtime": 1795194814.9019294,
-    "hash": "93e8aead2f638f72940c63251477a118"
+    "mtime": 1795567538.5897584,
+    "hash": "9539bef94814788c63ca7bd0f982865d"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\WelcomeScreen.kt": {
-    "mtime": 1795194814.9064417,
-    "hash": "c3e618221ff250cb5b0a4f670983259f"
+    "mtime": 1795567538.59741,
+    "hash": "015eaebb392eca21b226930c5b58ed5d"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\WorldMapData.kt": {
     "mtime": 1786382868.714279,
     "hash": "ff64579a3cc2b428403be08dae9b52c0"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\YearInMusicScreen.kt": {
-    "mtime": 1795194814.909474,
-    "hash": "173d417a5adb0128a74cd1a0aac437cc"
+    "mtime": 1795567538.6165414,
+    "hash": "f49d63f1a785cd7ec8a44a7539d97f99"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\YouTubeBrowseScreen.kt": {
-    "mtime": 1786382868.8223195,
-    "hash": "d4f25ba0ee81a3b6673365d3b92e7f3d"
+    "mtime": 1795567736.3348522,
+    "hash": "897e61393d6580a5092d5b91aff4601b"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\artist\\ArtistAlbumsScreen.kt": {
     "mtime": 1786382868.8289428,
     "hash": "43e725636b695d9d4a330d6102c4417c"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\artist\\ArtistItemsScreen.kt": {
-    "mtime": 1786382868.8762386,
-    "hash": "59eec69188dcb4c1a1280873a99ef73f"
+    "mtime": 1795567736.3425708,
+    "hash": "557e22f33b346ef8f8e0436f1bcf8e0e"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\artist\\ArtistScreen.kt": {
-    "mtime": 1794688697.5761957,
-    "hash": "e4a61e687264bed8e90446fa58b1d73d"
+    "mtime": 1795567538.6456308,
+    "hash": "8913baf4966aeb0adb0ebb961289bb67"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\artist\\ArtistSongsScreen.kt": {
-    "mtime": 1786382868.9862714,
-    "hash": "ef0270c211fe81916efd41fce96868e6"
+    "mtime": 1795567736.3509283,
+    "hash": "b078247981067ae86a8244eec3ec79d2"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\eq\\GraphicEqFader.kt": {
     "mtime": 1787516564.2344875,
     "hash": "bd24c0623241940fecb1e4feceea0abe"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\library\\LibraryAlbumsScreen.kt": {
-    "mtime": 1794688697.5430381,
-    "hash": "bbeb2f4172e0787edb0395ff2ac10422"
+    "mtime": 1795567538.6671312,
+    "hash": "b553a811fb36f9d6edd43ee1c9bc4c25"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\library\\LibraryArtistsScreen.kt": {
-    "mtime": 1794688697.5508697,
-    "hash": "86feb1c2563b8e41d015788f52649086"
+    "mtime": 1795567538.6712282,
+    "hash": "e8dba8a350ae0a81410d01083f78cac7"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\library\\LibraryDezzyHeader.kt": {
     "mtime": 1794688697.5320373,
     "hash": "5bb15eb2934b5ac67e3a6b245d5b6ac1"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\library\\LibraryGenresScreen.kt": {
-    "mtime": 1786380156.2892752,
-    "hash": "55585d546816b394cab022ed99d3fbcc"
+    "mtime": 1795567538.6823344,
+    "hash": "4704f61cb98d6ed3d0bb59198474b1b9"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\library\\LibraryMixScreen.kt": {
-    "mtime": 1786382869.1860833,
-    "hash": "13ca119cf77bde3c1cf84116ee18d10c"
+    "mtime": 1795567538.6898775,
+    "hash": "2203999ab6aebd3b58595de9458e442e"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\library\\LibraryPlaylistsScreen.kt": {
-    "mtime": 1794688697.563848,
-    "hash": "949edea116b69118a31775de6e1130c1"
+    "mtime": 1795567538.6965873,
+    "hash": "7d9767d15a0bf23de34ed5f81d660813"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\library\\LibraryScreen.kt": {
     "mtime": 1794688697.5349984,
     "hash": "08a52a86287c6a9dc2f60e6fe74136a6"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\library\\LibrarySongsScreen.kt": {
-    "mtime": 1794710033.5016873,
-    "hash": "e9ba4c011a24220d62db7045fc3ed5b4"
+    "mtime": 1795567538.7090056,
+    "hash": "a03337d6126697c27166db031f2b991f"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\musicmap\\MusicMapScreen.kt": {
-    "mtime": 1795194814.9144807,
-    "hash": "cd1049480d00cf34efafc36782d18d89"
+    "mtime": 1795584246.6887014,
+    "hash": "284acc3cbbbd3c22e00a7358da869165"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\musicmap\\MusicMapSections.kt": {
-    "mtime": 1795194814.9159956,
-    "hash": "f9164581746eb770b08b8fe9ef30e43c"
+    "mtime": 1795567538.7335222,
+    "hash": "7db2340e32f8304aa477e65d59dd7e5e"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\musicmap\\RankingsSections.kt": {
-    "mtime": 1795194814.9180143,
-    "hash": "aea51f78908381e85e8ddb8e7537c870"
+    "mtime": 1795567538.7420037,
+    "hash": "857faab6220b9fe37c884f8b2b3708b6"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\musicmap\\SongStatsScreen.kt": {
-    "mtime": 1795194814.9195287,
-    "hash": "a27f6f1072fcf2ae8cafc139bab1be46"
+    "mtime": 1795567538.747191,
+    "hash": "d78a48d8567fc3713f71fb38658a9eaf"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\musicrecognition\\MusicRecognitionScreen.kt": {
-    "mtime": 1794680590.9220865,
-    "hash": "c57a5290dbc38232c7a5642873fb3524"
+    "mtime": 1795621591.462728,
+    "hash": "0e14af1796edfe04191229603b259a70"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\musicrecognition\\RecognitionHistory.kt": {
     "mtime": 1786380156.6277301,
     "hash": "b0491600b9225ee408325a1f61971090"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\p2p\\P2PAddFriendSheet.kt": {
-    "mtime": 1795194814.9225445,
-    "hash": "51e955c9db8e4139e86656e5e3c259c6"
+    "mtime": 1795567538.7709723,
+    "hash": "3371c061e90a57a707e6f935d0eb1bae"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\p2p\\P2PChatScreen.kt": {
-    "mtime": 1795194814.9250753,
-    "hash": "cc146ef572ee8f6c1cd93e06d3f7b556"
+    "mtime": 1795571319.4433825,
+    "hash": "ea6dec0a9feb5580ea0eb61aa0515603"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\p2p\\P2PComponents.kt": {
-    "mtime": 1795194814.9275978,
-    "hash": "c753a6a9240c54a9efc3c140d193499c"
+    "mtime": 1795567538.783666,
+    "hash": "839d88f8161e3b455792090aa5ddcf09"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\p2p\\P2PNearbyTab.kt": {
-    "mtime": 1795194814.9296086,
-    "hash": "f25cc90e8821954aa3910230a03db8a4"
+    "mtime": 1795584214.186826,
+    "hash": "6b9bdf4ef0c5abf61553f709e63f6229"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\p2p\\P2PPhotoViewer.kt": {
-    "mtime": 1795194814.9316115,
-    "hash": "04012e73b7eab9125faf308b15adc9d8"
+    "mtime": 1795567538.798384,
+    "hash": "96ecc61aeab2fcfdd0e09bd1dbfff49f"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\p2p\\P2PPostComponents.kt": {
-    "mtime": 1795194814.9336078,
-    "hash": "1d97cfa2568326ea305779cc27dc883c"
+    "mtime": 1795571196.2184033,
+    "hash": "03fc038a1eda96c330a9917f566ef470"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\p2p\\P2PProfileScreen.kt": {
-    "mtime": 1795194814.937129,
-    "hash": "3c4bd6b33d110d949586b4293e228749"
+    "mtime": 1795584216.2785292,
+    "hash": "e28c8224101064c34582f081ea7a992b"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\p2p\\P2PShareSongSheet.kt": {
-    "mtime": 1795194814.9391437,
-    "hash": "91269d39ae21112a5c74b08a73673df0"
+    "mtime": 1795567538.8224974,
+    "hash": "fae9de0ecbf281c32535f285fd5d53d3"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\p2p\\P2PWelcomeScreen.kt": {
-    "mtime": 1794712717.052745,
-    "hash": "c66acc37164da8ef52a9c64384d870fe"
+    "mtime": 1795567538.829103,
+    "hash": "fc122d93ac2ffb3ce968ff835e85ea05"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\p2p\\SocialHubScreen.kt": {
-    "mtime": 1795194814.9421456,
-    "hash": "bc66730ccfa675822267ca2834a14e02"
+    "mtime": 1795571248.1256082,
+    "hash": "e0006db517c6935b1f083ec3c7a8a525"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\playlist\\AddSongsToLikedScreen.kt": {
-    "mtime": 1794710086.5411623,
-    "hash": "c3cb063b1e852572e5f6d8f0e2d4f790"
+    "mtime": 1795567538.8474908,
+    "hash": "c93da11579ac2ec1ef5fcaa8585521e8"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\playlist\\AutoPlaylistScreen.kt": {
-    "mtime": 1794710033.4997902,
-    "hash": "93785f0e94bdd9d5d94feb70965d7c5b"
+    "mtime": 1795567538.8588243,
+    "hash": "2a51d7879d96ef6be1ad8026086377b1"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\playlist\\CachePlaylistScreen.kt": {
-    "mtime": 1787084496.237375,
-    "hash": "606d7bf9c2b277dbac904ee2f4706fad"
+    "mtime": 1795567538.8699412,
+    "hash": "e4342ffb8ba83927e9b800b4f6d3db6f"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\playlist\\LocalPlaylistScreen.kt": {
-    "mtime": 1794710033.4941719,
-    "hash": "b30777ec0b682d1d93071ec201e8834c"
+    "mtime": 1795567538.8848677,
+    "hash": "b9f4b13c9b3dd19f1f20d4f503cff8ea"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\playlist\\OnlinePlaylistScreen.kt": {
-    "mtime": 1787084799.8156087,
-    "hash": "ea3e3e63e3c45cff6110dd1ee1225d44"
+    "mtime": 1795567538.9009233,
+    "hash": "52b8dcfdad85baf3df69f76de0469c84"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\playlist\\PlaylistSuggestionSection.kt": {
-    "mtime": 1786382869.781577,
-    "hash": "80cb39bf21e0e6af2541b3d7eae60a58"
+    "mtime": 1795567538.9099202,
+    "hash": "44209e83b9f26023ee09e92e72de4a06"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\playlist\\TopPlaylistScreen.kt": {
-    "mtime": 1787084471.152916,
-    "hash": "4c2665b30c5fe5744315a0e66fa6bf19"
+    "mtime": 1795567538.920398,
+    "hash": "ce111b24a1363de8ede0d27982cbd4ce"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\search\\LocalSearchScreen.kt": {
-    "mtime": 1786382869.8880103,
-    "hash": "91e94b74e96fb26b83ebf6bcfa906551"
+    "mtime": 1795567538.9497755,
+    "hash": "6b68e690fb7bdef92c97abd3023f34b4"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\search\\OnlineSearchResult.kt": {
-    "mtime": 1794687650.598666,
-    "hash": "b0328080e0fa35e07f65f292add6ace7"
+    "mtime": 1795567538.9608984,
+    "hash": "ddde6e2699b6323eb026f97d91a28a9a"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\search\\OnlineSearchScreen.kt": {
-    "mtime": 1786382869.9709132,
-    "hash": "2f59d48303d893e6213c5cc74ff2d5f3"
+    "mtime": 1795567538.9834175,
+    "hash": "3a4976875b0808168e1efaffae208b2d"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\search\\SearchDezzyComponents.kt": {
-    "mtime": 1794687650.57402,
-    "hash": "58256fc299a1e668ff8f590bc891bdf6"
+    "mtime": 1795567538.993492,
+    "hash": "30adcbb5d0e641405ee12da1b5fdbd7c"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\settings\\AboutScreen.kt": {
     "mtime": 1795194814.9466512,
     "hash": "69f61aa3aee733014c406ce1e242cab5"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\settings\\AccountSettings.kt": {
-    "mtime": 1795194814.9496782,
-    "hash": "e4c71a91070742b61a4c5b30706ae7e9"
+    "mtime": 1795586164.4348059,
+    "hash": "1ec66a2d94d435693d600975cf68eb1e"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\settings\\AiSettings.kt": {
-    "mtime": 1795207188.7276673,
-    "hash": "f777a0100f2eef8314e145b2c922b982"
+    "mtime": 1795584220.8858159,
+    "hash": "2b2557b9ff4c06ffd4450458c5419d4a"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\settings\\AlwaysOnDisplaySettings.kt": {
-    "mtime": 1794680591.2009294,
-    "hash": "b4b5561a2ea2e16e8dd90ed5288793a3"
+    "mtime": 1795584223.21307,
+    "hash": "594a98ec0811e45a5828596dc6fddf4c"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\settings\\AppearanceSettings.kt": {
-    "mtime": 1795194814.9587429,
-    "hash": "5b40f8fbdf00fabd6d7d9fb8a83de29f"
+    "mtime": 1795623198.011615,
+    "hash": "bb64e6dccb561feaa31a4f8f3fd63963"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\settings\\AppIconScreen.kt": {
-    "mtime": 1795194814.955192,
-    "hash": "b9e63c00b57cf878dcdadd0111531856"
+    "mtime": 1795621610.427588,
+    "hash": "1d58bfc3dca7a81670e8e0711bb645dc"
+  },
+  "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\settings\\AppThemeSelectorCard.kt": {
+    "mtime": 1795586472.996193,
+    "hash": "44e875225423b58b04fe2e458aa1928f"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\settings\\BackupAndRestore.kt": {
-    "mtime": 1786382870.4978306,
-    "hash": "192d53bbb6a1eed72fb23d1dfc20c9e3"
+    "mtime": 1795584226.4320095,
+    "hash": "41e3c16efac5e547185c64c57ae4a3ac"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\settings\\ChangelogScreen.kt": {
-    "mtime": 1786382870.5492396,
-    "hash": "210b53b9cb679fa2b3fa3fa001d6cc07"
+    "mtime": 1795567736.447302,
+    "hash": "fb30b00dc79e21faa34ecb533f495870"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\settings\\ContentSettings.kt": {
     "mtime": 1786382870.6016002,
     "hash": "48d5e1bdca31fa7de9f2b5acc5793041"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\settings\\CustomizeBackground.kt": {
-    "mtime": 1786382870.6445315,
-    "hash": "936d601f528f0ff352d6911332d5df19"
+    "mtime": 1795567539.109701,
+    "hash": "4a3d68756550e8f91a5ff2b79cda2ee8"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\settings\\DebugSettings.kt": {
-    "mtime": 1786382870.6902468,
-    "hash": "dd4fec40c5e51770d29612141fc6a5f9"
+    "mtime": 1795571251.5604782,
+    "hash": "e26e373984c4e812b582aaa023a874a6"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\settings\\DesktopLinkScreen.kt": {
-    "mtime": 1795194814.9627433,
-    "hash": "4709a476d594cec40c6c33391dfb5363"
+    "mtime": 1795567539.1315532,
+    "hash": "454b6d13e899236822c38304e78b48d9"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\settings\\DiscordExperimental.kt": {
-    "mtime": 1786382870.7414186,
-    "hash": "495ab38bee610657d345faa3cda8d09f"
+    "mtime": 1795567539.1549704,
+    "hash": "67214e0d503b4e90aba8c098d48cbccb"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\settings\\DiscordLoginScreen.kt": {
-    "mtime": 1786382870.8042054,
-    "hash": "0446be50b8bf38135fd4b68bb41a5d6d"
+    "mtime": 1795567736.4594953,
+    "hash": "059ccbaac64076a36d28e5d094708813"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\settings\\DiscordPresenceManager.kt": {
     "mtime": 1786382870.855699,
     "hash": "c1cd57c3b4e7bc25d14178fd29846e46"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\settings\\DiscordSettings.kt": {
-    "mtime": 1786382870.9208107,
-    "hash": "bf507f0b4c10558529ca5510bd10c5bb"
+    "mtime": 1795586753.4773822,
+    "hash": "54a3274c751336223d83c21a58287601"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\settings\\DjSettings.kt": {
-    "mtime": 1795207629.658549,
-    "hash": "ed7920efbef04128325c4c6d92d2616a"
+    "mtime": 1795567539.2130523,
+    "hash": "52aeca84fbc1bed524520665937fdcc8"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\settings\\DjVoiceSetup.kt": {
-    "mtime": 1795207550.2951822,
-    "hash": "74aeba297e9675f664a81fa77c535bc1"
+    "mtime": 1795567539.2221215,
+    "hash": "b049a362e2e10b1998f9dc8763101508"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\settings\\DJVoteSheet.kt": {
-    "mtime": 1795194814.9607437,
-    "hash": "c215e005cb3761c7c791d8214780acb8"
+    "mtime": 1795567539.2275715,
+    "hash": "e4024972ed1e01af83d9e85e7fdab2ed"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\settings\\IntegrationScreen.kt": {
-    "mtime": 1786382871.0455296,
-    "hash": "fd20b95c60c2d41027161b8b82810521"
+    "mtime": 1795586059.7341285,
+    "hash": "19db5b99ed6254d01d0f5e09c578ef98"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\settings\\LastFMSettings.kt": {
-    "mtime": 1786382871.1008792,
-    "hash": "57940d0fbb11228de241fe869e874419"
+    "mtime": 1795586063.861662,
+    "hash": "abac20a48255a49ff8ca38d00ea137dd"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\settings\\ListenBrainzManager.kt": {
     "mtime": 1786382871.162855,
@@ -1704,52 +1732,60 @@
     "hash": "c3161a23aa03ec2815d0192746f91414"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\settings\\MusicTogetherScreen.kt": {
-    "mtime": 1795194814.9662569,
-    "hash": "aa3d186bf01415459767542f925329f9"
+    "mtime": 1795584230.8487053,
+    "hash": "ffa42454106092ecb3003ffbca992d34"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\settings\\PalettePickerScreen.kt": {
-    "mtime": 1786382871.3403516,
-    "hash": "9d541cadee6f9fd217e179b2b51fb055"
+    "mtime": 1795567539.2786586,
+    "hash": "f20ef1ae2de0d65ba421e91022536d90"
+  },
+  "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\settings\\PinterestWallpaperField.kt": {
+    "mtime": 1795567539.2880824,
+    "hash": "3a3aafe51fcb2698e044eac56256ce96"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\settings\\PlayerSettings.kt": {
     "mtime": 1795194814.9692965,
     "hash": "15e3a1782bb5768faf4081487b385b02"
   },
+  "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\settings\\PlayerStyleCoverflowSelector.kt": {
+    "mtime": 1795623176.4467947,
+    "hash": "cc08f0ef316588052c32ac405e32febe"
+  },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\settings\\PoTokenExtractionActivity.kt": {
-    "mtime": 1786380158.3654165,
-    "hash": "2664816196889f91486d18b369583fb9"
+    "mtime": 1795567539.2993395,
+    "hash": "a30f7e182e5722fe96e8a8634dfbc41c"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\settings\\PoTokenScreen.kt": {
-    "mtime": 1794678167.9481444,
-    "hash": "2d88f6415fb2e4e6b71af4c94cbb29be"
+    "mtime": 1795567539.3059473,
+    "hash": "ef60dbd2ca9c204430a687a7cf862723"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\settings\\PrivacySettings.kt": {
-    "mtime": 1786382871.5288303,
-    "hash": "8301cc78c14877a5fd842a4436935c47"
+    "mtime": 1795567539.3164594,
+    "hash": "85462471d5d5e556fab666eb708bf094"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\settings\\PublicRoomsScreen.kt": {
-    "mtime": 1795194814.9722943,
-    "hash": "ff0520a68b5107a7cb9b779a2bfe8d50"
+    "mtime": 1795584252.9955823,
+    "hash": "0aade3171c6a8816359797b4455c5564"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\settings\\SettingsComponents.kt": {
-    "mtime": 1795194814.9742928,
-    "hash": "4765c2d6f55276fd9e75fee31d61b2e7"
+    "mtime": 1795586191.4416463,
+    "hash": "23bee650bb7a8c9c28270145e4dc6a89"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\settings\\SettingsDataBuilders.kt": {
     "mtime": 1795207575.6391387,
     "hash": "10799995f106249574884a53419998ec"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\settings\\SettingsDezzyComponents.kt": {
-    "mtime": 1795207588.7494125,
-    "hash": "3157ba722e412427762865c834bc8070"
+    "mtime": 1795586150.047817,
+    "hash": "1d2654a9e21cb7197350904961c20f89"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\settings\\SettingsDimensions.kt": {
     "mtime": 1786382871.6870618,
     "hash": "65528cfb87db3c99c7cfca8d11b902cf"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\settings\\SettingsIntegrations.kt": {
-    "mtime": 1786382871.6928334,
-    "hash": "cbb03cdecb3a869483c0a7d3a8b73774"
+    "mtime": 1795586195.8004043,
+    "hash": "b9c5ee38c659fb30af6a4b8451391a9a"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\settings\\SettingsLayout.kt": {
     "mtime": 1786380158.6390605,
@@ -1760,92 +1796,100 @@
     "hash": "448edfb2bc73d75f1203323ea7821ca5"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\settings\\SettingsQuickActions.kt": {
-    "mtime": 1786382871.7547388,
-    "hash": "8e2c7f55baa2ef31584214ea86e43038"
+    "mtime": 1795586201.737699,
+    "hash": "610bce6efd3e80a2ffdc56948d82134a"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\settings\\SettingsScreen.kt": {
-    "mtime": 1794693604.1105444,
-    "hash": "6e5eb41e448926001d86c4f114d6aded"
+    "mtime": 1795586221.964198,
+    "hash": "50a5ba350aa1ee7935a6e9a712817607"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\settings\\SettingsSearch.kt": {
     "mtime": 1786382871.815967,
     "hash": "6369594472cf25abc7771585fa09f2b5"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\settings\\SpotifyPreloadScreen.kt": {
-    "mtime": 1786382871.8662174,
-    "hash": "27edda0b11f5ec6647f7eaf2fb8308b6"
+    "mtime": 1795584233.241528,
+    "hash": "f9dd5d917e7a3823cccdee06edc8d8aa"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\settings\\SpotifySettings.kt": {
-    "mtime": 1794608853.0229528,
-    "hash": "973281e9978ec18b061a3dc0ad213c26"
+    "mtime": 1795586069.071278,
+    "hash": "548bdcf478a5c67e0abcb5f6add561e1"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\settings\\StorageSettings.kt": {
     "mtime": 1786382871.979908,
     "hash": "98842886e03996963690e15b2c7cecf4"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\settings\\ThemeCreatorScreen.kt": {
-    "mtime": 1786382872.0563827,
-    "hash": "e08088332e845b3d2bdb099c07eeb64b"
+    "mtime": 1795571207.591773,
+    "hash": "9001460686e36cae37bbbc01e7b51b0e"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\settings\\TogetherDezzyComponents.kt": {
-    "mtime": 1795194814.9788256,
-    "hash": "013f291e3d20037dca35ec9863defe9b"
+    "mtime": 1795567539.4203858,
+    "hash": "3b83675f9b2ff15658e0c65a9fa0acfd"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\settings\\UpdateScreen.kt": {
-    "mtime": 1786396006.0807333,
-    "hash": "41306e959be55ccba91aa920c3f7aad0"
+    "mtime": 1795567539.4360735,
+    "hash": "40c37873467848fc602cb63567c35b18"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\social\\ChatScreen.kt": {
-    "mtime": 1786382872.184131,
-    "hash": "507c60c9d8c5c8f3c77309c745a35345"
+    "mtime": 1795567539.4527836,
+    "hash": "fef943b3900d5f3a3e0cccde9252235b"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\social\\DezzyAuthScreen.kt": {
-    "mtime": 1795194814.9813473,
-    "hash": "1f50094569878fd6739743e5b330a582"
+    "mtime": 1795567539.4719362,
+    "hash": "c50a9049d7b36d193084aac464d65bf8"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\social\\FeedScreen.kt": {
-    "mtime": 1786380159.1572998,
-    "hash": "3272a808cb236a534e43a0062653b264"
+    "mtime": 1795567539.4843767,
+    "hash": "6f2dfb5d2eebbe70a67e65b0366fb781"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\social\\MessagesInboxScreen.kt": {
-    "mtime": 1786380159.2059977,
-    "hash": "85526c543e7d99d0567d5a87d3c28432"
+    "mtime": 1795567539.4981668,
+    "hash": "ecb72d5981fb33d8bb255759190c0167"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\social\\MusicFeedScreen.kt": {
-    "mtime": 1794689579.370983,
-    "hash": "e024bbd75bf8cb56c59e7b663d83931d"
+    "mtime": 1795567539.5273845,
+    "hash": "cf42aa4c6b2f402091768d7e48f911bd"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\social\\MusicProfileScreen.kt": {
-    "mtime": 1786380159.3136313,
-    "hash": "b21cbc70b261e822b29c29f2d1ecb7d0"
+    "mtime": 1795567539.5459676,
+    "hash": "514e6bd56a3c5905c531948b1dce6fc9"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\social\\MusicSocialComponents.kt": {
     "mtime": 1786380159.363551,
     "hash": "4c73d779995029c762a83d987cd0a8dc"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\social\\MyProfileScreen.kt": {
-    "mtime": 1786380159.4187534,
-    "hash": "38f3f3bc848762df9b7b6f3fcc9d515e"
+    "mtime": 1795567539.5548298,
+    "hash": "42410d6b81fb976d9542d86f7bf4356f"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\social\\ProfileScreen.kt": {
-    "mtime": 1786382872.6118531,
-    "hash": "851e5777d6b6be8899401c976687346c"
+    "mtime": 1795567539.562327,
+    "hash": "914c3c60035ab342b9c836239b1b4383"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\social\\ShareSongSheet.kt": {
     "mtime": 1786380159.5207999,
     "hash": "0b46d73fa0ba568f4179c3ea380c5d04"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\social\\SocialScreen.kt": {
-    "mtime": 1786382872.7184086,
-    "hash": "6f7e2a04d0a894aa77de2477eb8946f9"
+    "mtime": 1795567539.5792716,
+    "hash": "1354d7360dea33a8822869218bcca0f1"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\social\\SocialTextFields.kt": {
-    "mtime": 1786380159.622748,
-    "hash": "053116b7c509a7da6b4f5d96f3830a88"
+    "mtime": 1795567539.5860658,
+    "hash": "fb0736e6c7fd7bceb9e7a9cd0bc9ed83"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\screens\\social\\TopCommentedSection.kt": {
     "mtime": 1794613044.5412495,
     "hash": "ab8007d9e5a62ae1c1f1086c2a997c50"
+  },
+  "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\theme\\LiquidGlass.kt": {
+    "mtime": 1795583881.5139072,
+    "hash": "de8aeae9e056e5f3af52688b1e385700"
+  },
+  "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\theme\\NothingTheme.kt": {
+    "mtime": 1795586743.1693506,
+    "hash": "fb3e903c12abdc31f8d30563528cf501"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\theme\\PlayerBackgroundColorUtils.kt": {
     "mtime": 1786382872.82103,
@@ -1860,8 +1904,8 @@
     "hash": "68152bb167ecbc35aff0823c8a9f58de"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\theme\\Theme.kt": {
-    "mtime": 1795194814.9833686,
-    "hash": "2c069b39d96624dbb437b5654a91b89e"
+    "mtime": 1795585795.1274693,
+    "hash": "b9144e3865b824bb0ef332618b897f4f"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\ui\\theme\\Type.kt": {
     "mtime": 1794697942.7580361,
@@ -2014,6 +2058,10 @@
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\utils\\OfflineArtworkInterceptor.kt": {
     "mtime": 1795194814.9919257,
     "hash": "b228ec545ced9ccf6a97606d39562af9"
+  },
+  "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\utils\\PinterestWallpaper.kt": {
+    "mtime": 1795273232.4487174,
+    "hash": "6ebdf8ffefdf1b74ad810539af68339f"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\kotlin\\com\\dezzy\\music\\utils\\PlaylistSuggestionQueryBuilder.kt": {
     "mtime": 1786382873.9561617,
@@ -2258,6 +2306,14 @@
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\test\\kotlin\\com\\dezzy\\music\\playback\\StopMusicOnTaskClearTest.kt": {
     "mtime": 1786380166.9735117,
     "hash": "1d588787a9a32040c6940b8a5f1f75ba"
+  },
+  "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\test\\kotlin\\com\\dezzy\\music\\playback\\SystemIslandDetectorTest.kt": {
+    "mtime": 1795624320.1073956,
+    "hash": "1dd772f00155cb87f4567e36ab7351e3"
+  },
+  "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\test\\kotlin\\com\\dezzy\\music\\recognition\\MusicRecognitionEngineTest.kt": {
+    "mtime": 1795622493.2530346,
+    "hash": "19244dbbcce950a5dca255552bc4b638"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\test\\kotlin\\com\\dezzy\\music\\security\\SessionCryptoTest.kt": {
     "mtime": 1794608909.456288,
@@ -3072,16 +3128,20 @@
     "hash": "0470f78fe43125be375f65e90e0491f4"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\README.en.md": {
-    "mtime": 1793252662.3573358,
-    "hash": "798584569c42c62fef9cc0e55bc254d3"
+    "mtime": 1795279038.6818962,
+    "hash": "3912a1404e01da9a61da5c3c20aef913"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\README.md": {
-    "mtime": 1793252624.3175123,
-    "hash": "dbab97e0c94ae70621f0af23162ccfbd"
+    "mtime": 1795279038.6769192,
+    "hash": "eadf946bd1f049174e5bfceb3283b50d"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\temp_home_diff.txt": {
     "mtime": 1787117120.4388316,
     "hash": "12402765c7f32a5da5e996e959088340"
+  },
+  "C:\\Users\\dezzy\\antigravity\\OpenTune\\TRADEMARKS.md": {
+    "mtime": 1795279037.978424,
+    "hash": "4700671b3e51e3b03d78d79e5c3be1a5"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\app\\src\\main\\assets\\bip39_english.txt": {
     "mtime": 1794711154.7496655,
@@ -3094,6 +3154,18 @@
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\chromecast_dashboard\\README.md": {
     "mtime": 1788803648.4068134,
     "hash": "205524e26f218dd175b120a9183d11e2"
+  },
+  "C:\\Users\\dezzy\\antigravity\\OpenTune\\docs\\migracion-kmp\\archivos-propios.txt": {
+    "mtime": 1795296198.2436478,
+    "hash": "f36ede06c98117c2f4cf4318c403d4cb"
+  },
+  "C:\\Users\\dezzy\\antigravity\\OpenTune\\docs\\migracion-kmp\\INSTRUCCIONES-AGENTE.md": {
+    "mtime": 1795279511.506298,
+    "hash": "9454250bedf6675e4979dedc34960027"
+  },
+  "C:\\Users\\dezzy\\antigravity\\OpenTune\\docs\\migracion-kmp\\PLAN.md": {
+    "mtime": 1795297613.0335932,
+    "hash": "d5a257bc8d49658b0d3aa7c778b09c96"
   },
   "C:\\Users\\dezzy\\antigravity\\OpenTune\\fastlane\\metadata\\android\\en-US\\full_description.txt": {
     "mtime": 1780357085.7812574,

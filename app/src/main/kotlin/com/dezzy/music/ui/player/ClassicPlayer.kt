@@ -54,12 +54,12 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AssistChip
+import com.dezzy.music.ui.component.glass.DezzyAssistChip as AssistChip
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.dezzy.music.ui.component.glass.DezzyIconButton as IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -118,6 +118,7 @@ import com.dezzy.music.LocalPlayerConnection
 import com.dezzy.music.R
 import com.dezzy.music.connect.ConnectState
 import com.dezzy.music.connect.LinerConnectManager
+import com.dezzy.music.ui.component.glass.DezzyGlassSurfaceButton
 import com.dezzy.music.extensions.togglePlayPause
 import com.dezzy.music.extensions.toggleRepeatMode
 import com.dezzy.music.innertube.YouTube
@@ -524,20 +525,19 @@ fun ClassicPlayer(
                 targetValue = if (isPlaying) 28.dp else 40.dp,
                 label = "classicPlayCorner",
             )
-            Surface(
+            DezzyGlassSurfaceButton(
                 onClick = { playerConnection.player.togglePlayPause() },
                 shape = RoundedCornerShape(playCorner),
-                color = colorScheme.primary,
-                contentColor = colorScheme.onPrimary,
+                normalContainerColor = colorScheme.primary,
+                normalContentColor = colorScheme.onPrimary,
+                prominent = true,
                 modifier = Modifier.size(80.dp),
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        painter = painterResource(if (isPlaying) R.drawable.pause else R.drawable.play),
-                        contentDescription = if (isPlaying) "Pausar" else "Reproducir",
-                        modifier = Modifier.size(40.dp),
-                    )
-                }
+                Icon(
+                    painter = painterResource(if (isPlaying) R.drawable.pause else R.drawable.play),
+                    contentDescription = if (isPlaying) "Pausar" else "Reproducir",
+                    modifier = Modifier.size(40.dp),
+                )
             }
             IconButton(
                 onClick = { playerConnection.seekToNext() },

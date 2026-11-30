@@ -582,6 +582,15 @@ object YTPlayerUtils {
         avoidCodecs: Set<String>,
         isCancelled: (() -> Boolean)?,
     ): PlaybackData {
+        // Fast song-only path (BitChord-style InnerTubeX + 1 MiB auth probe); videos stay on videoPlaybackDataForPlayback.
+        com.dezzy.music.playback.InnerTubeXSongResolver.resolveSongPlayback(
+            videoId = videoId,
+            audioQuality = audioQuality,
+            isMetered = networkMetered,
+            avoidCodecs = avoidCodecs,
+            isCancelled = isCancelled,
+        )?.let { return it }
+
         val attempts =
             when (audioQuality) {
                 AudioQuality.HIGHEST -> listOf(AudioQuality.HIGHEST, AudioQuality.HIGH)

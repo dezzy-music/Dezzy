@@ -6,9 +6,12 @@
 
 package com.dezzy.music.ui.component
 
+import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColor
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.animateDpAsState
@@ -23,8 +26,38 @@ import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import com.dezzy.music.ui.component.glass.DezzyFloatingActionButton
+import com.dezzy.music.ui.theme.LocalDisableBlur
+import com.dezzy.music.ui.theme.LocalLiquidGlassIntensity
+import com.dezzy.music.ui.theme.LocalLiquidGlassVsyncClock
+import androidx.compose.ui.graphics.CompositingStrategy
+import kotlin.math.sin
+import com.dezzy.music.ui.theme.NothingBoneWhite
+import com.dezzy.music.ui.theme.NothingDotFontFamily
+import com.dezzy.music.ui.theme.NothingOledBlack
+import com.dezzy.music.ui.theme.NothingVermilion
+import com.dezzy.music.ui.theme.isLiquidGlassTheme
+import com.dezzy.music.ui.theme.isNothingTheme
+import com.dezzy.music.ui.theme.liquidGlassSurface
+import com.dezzy.music.ui.theme.nothingSurface
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.lens
+import com.kyant.backdrop.effects.vibrancy
+import com.kyant.backdrop.highlight.Highlight
+import com.kyant.backdrop.shadow.Shadow
+import kotlinx.coroutines.launch
+import kotlin.math.abs
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -43,7 +76,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FloatingActionButton
+import com.dezzy.music.ui.component.glass.DezzyFloatingActionButton as FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -51,12 +84,16 @@ import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.Density
+import kotlinx.coroutines.CoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.border
@@ -159,6 +196,14 @@ fun FloatingNavigationToolbar(
                 trailing = trailing,
                 content = toolbarItems,
             )
+        } else if (isNothingTheme()) {
+            LiquidGlassToolbar(
+                hazeState = null,
+                pureBlack = true,
+                maxWidth = toolbarMaxWidth,
+                trailing = trailing,
+                content = toolbarItems,
+            )
         } else {
             StandardFloatingToolbar(
                 containerColor = toolbarContainerColor,
@@ -203,6 +248,174 @@ private fun StandardFloatingToolbar(
     }
 }
 
+@Stable
+internal class NavBubbleDragController(
+    val density: Density,
+    val scope: CoroutineScope,
+    private val itemPositions: Map<Screens, Dp>,
+    private val itemWidths: Map<Screens, Dp>,
+    private val tabsState: State<List<Screens>>,
+    private val activeScreenState: State<Screens?>,
+    private val targetPosPxState: State<Float>,
+    private val targetWidthPxState: State<Float>,
+    private val onItemClickState: State<(Screens, Boolean) -> Unit>,
+) {
+    var isDragging by mutableStateOf(false)
+    var hoveredScreen by mutableStateOf<Screens?>(null)
+    val dragOffsetPx: Animatable<Float, AnimationVector1D> = Animatable(0f)
+    var latestDragPx: Float = 0f
+    var velocityStretch by mutableFloatStateOf(0f)
+    var rowWidthPx by mutableFloatStateOf(0f)
+
+    val currentTabs: List<Screens> get() = tabsState.value
+    val currentActiveScreen: Screens? get() = activeScreenState.value
+    val currentTargetPosPx: Float get() = targetPosPxState.value
+    val currentTargetWidthPx: Float get() = targetWidthPxState.value
+
+    fun tabPosPxOrDefault(screen: Screens?, fallback: Float): Float {
+        if (screen == null) return fallback
+        val dp = itemPositions[screen] ?: return fallback
+        return with(density) { dp.toPx() }
+    }
+
+    fun tabWidthPxOrDefault(screen: Screens?, fallback: Float): Float {
+        if (screen == null) return fallback
+        val dp = itemWidths[screen] ?: return fallback
+        return with(density) { dp.toPx() }
+    }
+
+    fun resolveTabAtDrag(dragLeftPx: Float): Screens? {
+        val tabs = currentTabs
+        if (tabs.isEmpty()) return null
+        val pillW = currentTargetWidthPx.coerceAtLeast(1f)
+        val centerPx = dragLeftPx + pillW / 2f
+        val inside = tabs.firstOrNull { screen ->
+            val pos = tabPosPxOrDefault(screen, Float.NaN)
+            val width = tabWidthPxOrDefault(screen, Float.NaN)
+            !pos.isNaN() && !width.isNaN() && centerPx in pos..(pos + width)
+        }
+        if (inside != null) return inside
+        return tabs.minByOrNull { screen ->
+            val pos = tabPosPxOrDefault(screen, 0f)
+            val width = tabWidthPxOrDefault(screen, 0f)
+            abs(centerPx - (pos + width / 2f))
+        }
+    }
+
+    fun dispatchTargetClick(target: Screens?) {
+        if (target != null && target != currentActiveScreen) {
+            onItemClickState.value(target, false)
+        }
+    }
+}
+
+@Composable
+internal fun rememberNavBubbleDragController(
+    tabs: List<Screens>,
+    activeScreen: Screens?,
+    targetPosPx: Float,
+    targetWidthPx: Float,
+    itemPositions: Map<Screens, Dp>,
+    itemWidths: Map<Screens, Dp>,
+    onItemClick: (Screens, Boolean) -> Unit,
+): NavBubbleDragController {
+    val density = LocalDensity.current
+    val scope = rememberCoroutineScope()
+    val tabsState = rememberUpdatedState(tabs)
+    val activeScreenState = rememberUpdatedState(activeScreen)
+    val targetPosPxState = rememberUpdatedState(targetPosPx)
+    val targetWidthPxState = rememberUpdatedState(targetWidthPx)
+    val onItemClickState = rememberUpdatedState(onItemClick)
+    return remember(density, scope, itemPositions, itemWidths) {
+        NavBubbleDragController(
+            density = density,
+            scope = scope,
+            itemPositions = itemPositions,
+            itemWidths = itemWidths,
+            tabsState = tabsState,
+            activeScreenState = activeScreenState,
+            targetPosPxState = targetPosPxState,
+            targetWidthPxState = targetWidthPxState,
+            onItemClickState = onItemClickState,
+        )
+    }
+}
+
+internal fun Modifier.navBubbleHorizontalDrag(
+    tabs: List<Screens>,
+    controller: NavBubbleDragController,
+): Modifier = pointerInput(tabs, controller) {
+    detectHorizontalDragGestures(
+        onDragStart = { startOffset ->
+            val pillW = controller.currentTargetWidthPx.coerceAtLeast(1f)
+            val curPos = controller.currentTargetPosPx
+            val maxOffset = (controller.rowWidthPx - pillW).coerceAtLeast(0f)
+            val startPx = if (startOffset.x in curPos..(curPos + pillW)) {
+                curPos
+            } else {
+                (startOffset.x - pillW / 2f).coerceIn(0f, maxOffset)
+            }
+            controller.latestDragPx = startPx
+            controller.isDragging = true
+            controller.velocityStretch = 0.04f
+            controller.hoveredScreen = controller.resolveTabAtDrag(startPx)
+            controller.scope.launch {
+                controller.dragOffsetPx.snapTo(startPx)
+            }
+        },
+        onHorizontalDrag = { change, dragAmount ->
+            change.consume()
+            val pillW = controller.currentTargetWidthPx.coerceAtLeast(1f)
+            val maxOffset = (controller.rowWidthPx - pillW).coerceAtLeast(0f)
+            val next = (controller.latestDragPx + dragAmount).coerceIn(0f, maxOffset)
+            controller.latestDragPx = next
+            controller.velocityStretch = (abs(dragAmount) / 60f).coerceIn(0f, 0.12f)
+            controller.hoveredScreen = controller.resolveTabAtDrag(next)
+            controller.scope.launch {
+                controller.dragOffsetPx.snapTo(next)
+            }
+        },
+        onDragEnd = {
+            val target = controller.resolveTabAtDrag(controller.latestDragPx)
+            val snappedPx = controller.tabPosPxOrDefault(target, controller.currentTargetPosPx)
+            controller.dispatchTargetClick(target)
+            controller.scope.launch {
+                try {
+                    controller.dragOffsetPx.animateTo(
+                        targetValue = snappedPx,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioLowBouncy,
+                            stiffness = Spring.StiffnessMediumLow,
+                        ),
+                    )
+                } finally {
+                    controller.isDragging = false
+                    controller.velocityStretch = 0f
+                    controller.hoveredScreen = null
+                }
+            }
+        },
+        onDragCancel = {
+            val resetPx = controller.currentTargetPosPx
+            controller.scope.launch {
+                try {
+                    controller.dragOffsetPx.animateTo(
+                        targetValue = resetPx,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioLowBouncy,
+                            stiffness = Spring.StiffnessMediumLow,
+                        ),
+                    )
+                } finally {
+                    controller.isDragging = false
+                    controller.velocityStretch = 0f
+                    controller.hoveredScreen = null
+                }
+            }
+        },
+    )
+}
+
 @Composable
 private fun ToolbarItemsContainer(
     items: List<Screens>,
@@ -212,6 +425,8 @@ private fun ToolbarItemsContainer(
     onItemClick: (Screens, Boolean) -> Unit
 ) {
     val density = LocalDensity.current
+    val isGlass = isLiquidGlassTheme()
+    val isNothing = isNothingTheme()
     val itemWidths = remember { mutableStateMapOf<Screens, Dp>() }
     val itemPositions = remember { mutableStateMapOf<Screens, Dp>() }
 
@@ -219,10 +434,29 @@ private fun ToolbarItemsContainer(
     val targetWidth = itemWidths[activeScreen] ?: 0.dp
     val targetPosition = itemPositions[activeScreen] ?: 0.dp
 
+    val targetPosPx = with(density) { targetPosition.toPx() }
+    val targetWidthPx = with(density) { targetWidth.toPx() }
+
+    val dragController = rememberNavBubbleDragController(
+        tabs = items,
+        activeScreen = activeScreen,
+        targetPosPx = targetPosPx,
+        targetWidthPx = targetWidthPx,
+        itemPositions = itemPositions,
+        itemWidths = itemWidths,
+        onItemClick = onItemClick,
+    )
+    val isDraggingLens = dragController.isDragging
+    val dragOffsetPx = dragController.dragOffsetPx
+    val dragVelocityStretch = dragController.velocityStretch
+    val hoveredDragScreen = dragController.hoveredScreen
+
+    val visualTargetWidth = (hoveredDragScreen?.let { itemWidths[it] } ?: targetWidth)
+
     val slidingPillWidth by animateDpAsState(
-        targetValue = targetWidth,
+        targetValue = visualTargetWidth,
         animationSpec = spring(
-            dampingRatio = Spring.DampingRatioNoBouncy,
+            dampingRatio = if (isGlass) Spring.DampingRatioLowBouncy else Spring.DampingRatioNoBouncy,
             stiffness = Spring.StiffnessMediumLow
         ),
         label = "pillWidth"
@@ -231,42 +465,148 @@ private fun ToolbarItemsContainer(
     val slidingPillOffset by animateDpAsState(
         targetValue = targetPosition,
         animationSpec = spring(
-            dampingRatio = Spring.DampingRatioNoBouncy,
+            dampingRatio = if (isGlass) Spring.DampingRatioLowBouncy else Spring.DampingRatioNoBouncy,
             stiffness = Spring.StiffnessMediumLow
         ),
         label = "pillOffset"
     )
 
-    Box(modifier = Modifier.height(IntrinsicSize.Min)) {
-        if (targetWidth > 0.dp) {
+    val isAnimatingLens = isGlass && (isDraggingLens || abs(slidingPillOffset.value - targetPosition.value) > 2f)
+
+    val lensScaleX by animateFloatAsState(
+        targetValue = if (isAnimatingLens) (1.16f + dragVelocityStretch).coerceAtMost(1.26f) else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        label = "lensStretchX",
+    )
+    val lensScaleY by animateFloatAsState(
+        targetValue = if (isAnimatingLens) 0.90f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        label = "lensStretchY",
+    )
+
+    val barBackdrop = rememberLayerBackdrop()
+    val disableBlur = LocalDisableBlur.current
+    val intensity = LocalLiquidGlassIntensity.current
+    val vsyncClock = LocalLiquidGlassVsyncClock.current
+
+    val activePillOffsetDp = if (isDraggingLens) {
+        with(density) { dragOffsetPx.value.toDp() }
+    } else {
+        slidingPillOffset
+    }
+
+    Box(
+        modifier = Modifier
+            .height(IntrinsicSize.Min)
+            .onGloballyPositioned { coords ->
+                dragController.rowWidthPx = coords.size.width.toFloat()
+            }
+            .navBubbleHorizontalDrag(items, dragController)
+    ) {
+        if (!isGlass && targetWidth > 0.dp) {
             Box(
                 modifier = Modifier
-                    .offset(x = slidingPillOffset)
+                    .offset(x = activePillOffsetDp)
                     .width(slidingPillWidth)
                     .fillMaxHeight()
                     .background(
-                        color = floatingToolbarSelectedItemContainerColor(pureBlack),
-                        shape = RoundedCornerShape(24.dp)
-                    )
+                        color = if (isNothing) NothingBoneWhite else floatingToolbarSelectedItemContainerColor(pureBlack),
+                        shape = RoundedCornerShape(24.dp),
+                    ),
             )
         }
 
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            items.forEach { screen ->
-                val selected = isSelected(screen)
-                FloatingNavigationToolbarItem(
-                    screen = screen,
-                    selected = selected,
-                    showSelectedLabel = showSelectedLabels,
-                    pureBlack = pureBlack,
-                    onClick = { onItemClick(screen, selected) },
-                    modifier = Modifier.onGloballyPositioned { coordinates ->
-                        itemWidths[screen] = with(density) { coordinates.size.width.toDp() }
-                        itemPositions[screen] =
-                            with(density) { coordinates.positionInParent().x.toDp() }
-                    }
-                )
+        // Capture tabs into barBackdrop so the clear droplet ON TOP refracts and magnifies
+        // the icon/label underneath with chromatic fringes (Pin 2 iOS 26 behavior).
+        Box(
+            modifier = if (isGlass && !disableBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                Modifier.layerBackdrop(barBackdrop)
+            } else {
+                Modifier
+            },
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                items.forEach { screen ->
+                    val selected = isSelected(screen)
+                    val visuallyHighlighted = if (isDraggingLens) hoveredDragScreen == screen else selected
+                    FloatingNavigationToolbarItem(
+                        screen = screen,
+                        selected = visuallyHighlighted,
+                        showSelectedLabel = showSelectedLabels,
+                        pureBlack = pureBlack,
+                        onClick = { onItemClick(screen, selected) },
+                        modifier = Modifier.onGloballyPositioned { coordinates ->
+                            itemWidths[screen] = with(density) { coordinates.size.width.toDp() }
+                            itemPositions[screen] =
+                                with(density) { coordinates.positionInParent().x.toDp() }
+                        },
+                    )
+                }
             }
+        }
+
+        if (isGlass && targetWidth > 0.dp) {
+            val dropletShape = CircleShape
+            val lensScaleBoost = if (isDraggingLens) 1.04f else 1f
+            val dropletModifier = if (!disableBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                Modifier
+                    .offset(x = activePillOffsetDp)
+                    .width(slidingPillWidth)
+                    .fillMaxHeight()
+                    .graphicsLayer {
+                        scaleX = lensScaleX * lensScaleBoost
+                        scaleY = lensScaleY * lensScaleBoost
+                    }
+                    .drawBackdrop(
+                        backdrop = barBackdrop,
+                        shape = { dropletShape },
+                        effects = {
+                            vibrancy()
+                            lens(
+                                refractionHeight = (12f * (intensity.refractionDp / 14f)).dp.toPx(),
+                                refractionAmount = (22f * (intensity.refractionDp / 14f)).dp.toPx(),
+                                depthEffect = true,
+                                chromaticAberration = true,
+                            )
+                        },
+                        highlight = { Highlight.Default.copy(alpha = 0.92f) },
+                        shadow = { Shadow.Default.copy(alpha = 0.24f) },
+                        onDrawSurface = {
+                            val phase = vsyncClock?.phaseRadians ?: 0f
+                            val tintAlpha = if (vsyncClock != null) 0.035f + 0.02f * sin(phase) else 0.04f
+                            drawRect(Color.White.copy(alpha = tintAlpha))
+                        },
+                    )
+                    .border(
+                        width = 1.15.dp,
+                        brush = Brush.linearGradient(
+                            colors = listOf(
+                                Color.White.copy(alpha = 0.88f),
+                                Color(0xFF62DEFF).copy(alpha = 0.72f),
+                                Color.White.copy(alpha = 0.12f),
+                                Color(0xFFFFC872).copy(alpha = 0.48f),
+                                Color(0xFF7BE4FF).copy(alpha = 0.62f),
+                            ),
+                        ),
+                        shape = dropletShape,
+                    )
+            } else {
+                Modifier
+                    .offset(x = activePillOffsetDp)
+                    .width(slidingPillWidth)
+                    .fillMaxHeight()
+                    .graphicsLayer {
+                        scaleX = lensScaleX
+                        scaleY = lensScaleY
+                    }
+                    .liquidGlassSurface(
+                        shape = dropletShape,
+                        prominent = false,
+                        useBackdrop = false,
+                        enableShadow = false,
+                    )
+            }
+            Box(modifier = dropletModifier)
         }
     }
 }
@@ -283,7 +623,7 @@ private fun FloatingToolbarOverflowAction(
     var fabMenuExpanded by rememberSaveable { mutableStateOf(false) }
 
     Box {
-        FloatingActionButton(
+        DezzyFloatingActionButton(
             onClick = { fabMenuExpanded = !fabMenuExpanded },
             shape = CircleShape,
             containerColor = Color.Black,
@@ -385,7 +725,7 @@ private fun FloatingToolbarFabAction(
 ) {
     if (onClick == null || iconRes == null) return
 
-    FloatingActionButton(
+    DezzyFloatingActionButton(
         onClick = onClick,
         shape = CircleShape,
         containerColor = floatingToolbarFabContainerColor(pureBlack = pureBlack),
@@ -415,12 +755,20 @@ private fun FloatingNavigationToolbarItem(
     val showLabel = selected && showSelectedLabel && screen.route != Screens.Search.route
     val transition = updateTransition(targetState = selected, label = "navItem_${screen.route}")
 
+    val isGlass = isLiquidGlassTheme()
+    val isNothing = isNothingTheme()
     val contentColor by transition.animateColor(
         transitionSpec = { spring(stiffness = Spring.StiffnessMedium) },
         label = "contentColor",
     ) { isSelected ->
-        if (isSelected) floatingToolbarSelectedItemContentColor(pureBlack)
-        else floatingToolbarItemContentColor(pureBlack)
+        when {
+            isNothing && isSelected -> NothingOledBlack
+            isNothing -> Color(0xFFEAEAE4).copy(alpha = 0.65f)
+            isGlass && isSelected -> MaterialTheme.colorScheme.primary
+            isGlass -> Color(0xFFE0E8F8).copy(alpha = 0.72f)
+            isSelected -> floatingToolbarSelectedItemContentColor(pureBlack)
+            else -> floatingToolbarItemContentColor(pureBlack)
+        }
     }
 
     val iconScale by transition.animateFloat(
@@ -431,7 +779,13 @@ private fun FloatingNavigationToolbarItem(
             )
         },
         label = "iconScale",
-    ) { isSelected -> if (isSelected) 1.12f else 1.0f }
+    ) { isSelected ->
+        when {
+            isGlass && isSelected -> 1.20f
+            isSelected -> 1.12f
+            else -> 1.0f
+        }
+    }
 
     val horizontalPadding by transition.animateDp(
         transitionSpec = {
@@ -533,8 +887,6 @@ private fun LiquidGlassToolbar(
     trailing: (@Composable () -> Unit)?,
     content: @Composable () -> Unit,
 ) {
-    val baseColor = floatingToolbarContainerColor(pureBlack = pureBlack)
-    val isDark = pureBlack || MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val shape = CircleShape
 
     Row(
@@ -546,67 +898,24 @@ private fun LiquidGlassToolbar(
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .weight(1f, fill = false)
-                .liquidGlassSurface(hazeState, baseColor, isDark, shape)
+                .then(
+                    if (isNothingTheme()) {
+                        Modifier.nothingSurface(shape = shape, prominent = false, tintColor = Color(0xFF0D0E11))
+                    } else {
+                        Modifier.liquidGlassSurface(
+                            shape = shape,
+                            prominent = false,
+                            useBackdrop = true,
+                            enableShadow = true,
+                        )
+                    },
+                )
                 .padding(horizontal = 8.dp, vertical = 8.dp),
         ) {
             content()
         }
         trailing?.invoke()
     }
-}
-
-/**
- * Superficie de cristal: desenfoque del fondo (Haze, API 31+; en versiones
- * anteriores Haze cae a un tinte translúcido), un tinte suave del tema, un
- * brillo superior y un borde con reflejo de luz.
- */
-private fun Modifier.liquidGlassSurface(
-    hazeState: HazeState?,
-    baseColor: Color,
-    isDark: Boolean,
-    shape: Shape,
-): Modifier {
-    val tintAlpha = if (isDark) 0.38f else 0.48f
-    val glass = if (hazeState != null) {
-        Modifier.hazeEffect(
-            state = hazeState,
-            style = HazeStyle(
-                backgroundColor = baseColor,
-                tint = HazeTint(baseColor.copy(alpha = tintAlpha)),
-                blurRadius = 24.dp,
-                noiseFactor = 0.06f,
-                fallbackTint = HazeTint(baseColor.copy(alpha = 0.9f)),
-            ),
-        )
-    } else {
-        Modifier.background(baseColor.copy(alpha = 0.85f))
-    }
-    val rim = Brush.verticalGradient(
-        listOf(
-            Color.White.copy(alpha = if (isDark) 0.32f else 0.75f),
-            Color.White.copy(alpha = if (isDark) 0.06f else 0.2f),
-            Color.White.copy(alpha = if (isDark) 0.14f else 0.4f),
-        )
-    )
-    return this
-        .clip(shape)
-        .then(glass)
-        .drawBehind {
-            // Brillo especular en la mitad superior del cristal.
-            drawRect(
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Color.White.copy(alpha = if (isDark) 0.10f else 0.22f),
-                        Color.Transparent,
-                    ),
-                    startY = 0f,
-                    endY = size.height * 0.55f,
-                ),
-                topLeft = Offset.Zero,
-                size = size,
-            )
-        }
-        .border(width = 1.dp, brush = rim, shape = shape)
 }
 
 @Composable

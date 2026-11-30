@@ -64,6 +64,7 @@ class HomeViewModel @Inject constructor(
     val syncUtils: SyncUtils,
     val downloadUtil: DownloadUtil,
     private val spotifyLibrarySync: com.dezzy.music.spotify.SpotifyLibrarySync,
+    private val externalLibrarySync: com.dezzy.music.platforms.ExternalLibrarySync,
 ) : ViewModel() {
     val isRefreshing = MutableStateFlow(false)
     val isLoading = MutableStateFlow(false)
@@ -538,8 +539,9 @@ class HomeViewModel @Inject constructor(
     }
 
     init {
-        // La biblioteca sigue a la cuenta de Spotify conectada (YouTube Music lo hace SyncUtils).
+        // La biblioteca sigue a las cuentas conectadas (Spotify y plataformas externas; YouTube Music lo hace SyncUtils).
         spotifyLibrarySync.start()
+        externalLibrarySync.start()
     }
 
     init {

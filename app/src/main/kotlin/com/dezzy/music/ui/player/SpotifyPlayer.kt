@@ -33,6 +33,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import com.dezzy.music.ui.component.glass.DezzyOutlinedButton as OutlinedButton
+import com.dezzy.music.ui.component.glass.DezzyIconButton as IconButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -78,6 +80,7 @@ import com.dezzy.music.models.toMediaMetadata
 import com.dezzy.music.playback.queues.YouTubeQueue
 import com.dezzy.music.ui.component.BottomSheetState
 import com.dezzy.music.ui.component.Lyrics
+import com.dezzy.music.ui.component.glass.DezzyGlassSurfaceButton
 import com.dezzy.music.ui.menu.AddToPlaylistDialog
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
@@ -1355,18 +1358,18 @@ private fun SpotifyControls(
                 modifier = Modifier.size(36.dp)
             )
         }
-        Box(
-            modifier = Modifier
-                .size(64.dp)
-                .clip(CircleShape)
-                .background(Color.White)
-                .clickable(onClick = onTogglePlay),
-            contentAlignment = Alignment.Center
+        DezzyGlassSurfaceButton(
+            onClick = onTogglePlay,
+            shape = CircleShape,
+            normalContainerColor = Color.White,
+            normalContentColor = Color.Black,
+            prominent = true,
+            glassTintColor = SpotifyGreen,
+            modifier = Modifier.size(64.dp),
         ) {
             Icon(
                 painter = painterResource(if (isPlaying) R.drawable.pause else R.drawable.play),
                 contentDescription = "Reproducir/Pausar",
-                tint = Color.Black,
                 modifier = Modifier.size(32.dp)
             )
         }

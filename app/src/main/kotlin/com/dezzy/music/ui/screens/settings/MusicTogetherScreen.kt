@@ -8,7 +8,7 @@ package com.dezzy.music.ui.screens.settings
 
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
-import androidx.compose.material3.OutlinedButton
+import com.dezzy.music.ui.component.glass.DezzyOutlinedButton as OutlinedButton
 import androidx.compose.foundation.BorderStroke
 import android.annotation.SuppressLint
 import android.content.Intent
@@ -47,24 +47,24 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import com.dezzy.music.ui.component.glass.DezzyButton as Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
+import com.dezzy.music.ui.component.glass.DezzyFilterChip as FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import com.dezzy.music.together.TogetherRoomTheme
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
+import com.dezzy.music.ui.component.glass.DezzyFilledTonalButton as FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
+import com.dezzy.music.ui.component.glass.DezzySwitch as Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.dezzy.music.ui.component.glass.DezzyTextButton as TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
@@ -686,7 +686,7 @@ private fun HostSectionCard(
                         ),
                         trailingIcon = {
                             if (customTheme.isNotBlank()) {
-                                androidx.compose.material3.IconButton(onClick = { onCustomThemeChange("") }) {
+                                com.dezzy.music.ui.component.glass.DezzyIconButton(onClick = { onCustomThemeChange("") }) {
                                     Icon(painterResource(R.drawable.close), contentDescription = null, modifier = Modifier.size(16.dp))
                                 }
                             }

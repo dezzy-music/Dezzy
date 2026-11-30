@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Dezzy · bocetos de paridad</title>
+<style>
+:root{--bg:#0e0e12;--card:#17171d;--ink:#f2f2f5;--mut:#9a9aa6;--acc:#b7a4ff;--acc2:#ff7ab6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,Segoe UI,Roboto,sans-serif;padding:32px}
+h1{font-size:26px;margin:0 0 4px}h2{font-size:20px;margin:48px 0 6px}p.lead{color:var(--mut);margin:0 0 18px;max-width:760px}
+.row{display:flex;gap:28px;flex-wrap:wrap}
+.opt{width:260px}.opt h3{margin:10px 0 2px;font-size:16px}.opt p{margin:0;color:var(--mut);font-size:13px}
+.phone{width:260px;height:520px;border-radius:34px;background:#1d1b26;position:relative;overflow:hidden;border:6px solid #2a2833}
+.content{position:absolute;inset:0;padding:22px 16px}
+.line{height:12px;border-radius:6px;background:#2c2a37;margin:10px 0}.line.s{width:60%}
+.tile{height:84px;border-radius:16px;background:linear-gradient(135deg,#3a2f63,#5b2a4d);margin:12px 0}
+.ico{width:22px;height:22px;border-radius:7px;background:#3a3846;display:inline-block}
+.ico.on{background:var(--acc)}
+/* barras */
+.navfull{position:absolute;left:0;right:0;bottom:0;height:70px;background:#24222e;display:flex;justify-content:space-around;align-items:center}
+.navfull .it{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;color:var(--mut)}
+.navfull .ind{width:52px;height:28px;border-radius:14px;background:#3d3560;display:flex;align-items:center;justify-content:center}
+.pill{position:absolute;left:12px;right:12px;bottom:14px;height:62px;border-radius:31px;background:#2a2836;box-shadow:0 8px 24px #0008;display:flex;justify-content:space-around;align-items:center}
+.pill .ind{width:48px;height:30px;border-radius:15px;background:#3d3560;display:flex;align-items:center;justify-content:center}
+.glass{background:rgba(255,255,255,.08);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.14)}
+.dock{position:absolute;left:50%;transform:translateX(-50%);bottom:14px;height:56px;padding:0 10px;border-radius:28px;display:flex;gap:14px;align-items:center}
+.dock .fab{width:44px;height:44px;border-radius:22px;background:var(--acc);margin-left:4px}
+/* mini */
+.mini{position:absolute;left:12px;right:12px;bottom:90px;height:58px;border-radius:29px;background:#2e2b3b;display:flex;align-items:center;gap:10px;padding:0 10px}
+.cover{width:40px;height:40px;border-radius:20px;background:linear-gradient(135deg,#ff9a5a,#c2367a)}
+.mt{flex:1}.mt .line{margin:5px 0;height:9px}
+.play{width:34px;height:34px;border-radius:17px;background:var(--ink)}
+.miniB{position:absolute;left:0;right:0;bottom:70px;height:64px;background:#26232f;display:flex;align-items:center;gap:10px;padding:0 14px;border-top:3px solid transparent;border-image:linear-gradient(90deg,var(--acc) 40%,#3a3846 40%) 1}
+.miniB .cover{border-radius:8px}
+.miniC{position:absolute;right:16px;bottom:96px;width:76px;height:76px;border-radius:38px;background:linear-gradient(135deg,#ff9a5a,#c2367a);box-shadow:0 0 0 4px #1d1b26,0 0 0 7px var(--acc)}
+.miniC:after{content:"";position:absolute;inset:26px;border-radius:12px;background:#fff8}
+/* temas */
+.sw{display:flex;gap:8px;margin:10px 0}.sw i{width:34px;height:34px;border-radius:17px;display:block}
+.chip{display:inline-block;padding:6px 12px;border-radius:14px;background:#2c2a37;font-size:12px;margin:3px}
+.chip.on{background:var(--acc);color:#111}
+.slider{height:6px;border-radius:3px;background:linear-gradient(90deg,#ff5a5a,#ffd25a,#5aff8a,#5ad2ff,#a45aff,#ff5ad2);margin:16px 0 4px}
+.prev{border-radius:18px;padding:12px;margin-top:12px}
+.lbl{font-size:12px;color:var(--mut);margin-top:14px}
+.tag{font-size:11px;background:#2c2a37;border-radius:8px;padding:2px 8px;color:var(--acc);margin-left:6px}
+</style></head><body>
+<h1>Bocetos pendientes de tu elección</h1>
+<p class="lead">Tres cosas de la migración que necesitan tu decisión. Dime una letra por bloque (p. ej. «barra B, mini A, temas C») o mezclas.</p>
+
+<h2>1 · Barra de navegación</h2>
+<p class="lead">El boceto de la fase 1 (A) era una barra de ancho completo. Ahora en Dezzy KMP la he puesto flotante (B), como la de OpenTune hoy.</p>
+<div class="row">
+ <div class="opt"><div class="phone"><div class="content"><div class="line s"></div><div class="tile"></div><div class="line"></div><div class="line s"></div><div class="tile"></div></div>
+  <div class="mini"><div class="cover"></div><div class="mt"><div class="line"></div><div class="line s"></div></div><div class="play"></div></div>
+  <div class="navfull"><div class="it"><div class="ind"><span class="ico on"></span></div>Inicio</div><div class="it"><span class="ico"></span>Buscar</div><div class="it"><span class="ico"></span>Biblioteca</div><div class="it"><span class="ico"></span>Juntos</div></div></div>
+  <h3>A · Ancho completo</h3><p>La del boceto de la fase 1. Barra M3 pegada abajo, indicador en píldora.</p></div>
+ <div class="opt"><div class="phone"><div class="content"><div class="line s"></div><div class="tile"></div><div class="line"></div><div class="line s"></div><div class="tile"></div></div>
+  <div class="mini"><div class="cover"></div><div class="mt"><div class="line"></div><div class="line s"></div></div><div class="play"></div></div>
+  <div class="pill"><div class="ind"><span class="ico on"></span></div><span class="ico"></span><span class="ico"></span><span class="ico"></span></div></div>
+  <h3>B · Píldora flotante <span class="tag">ya hecha</span></h3><p>Separada de los bordes, con sombra; en Liquid Glass pasa a cristal.</p></div>
+ <div class="opt"><div class="phone"><div class="content"><div class="line s"></div><div class="tile"></div><div class="line"></div><div class="line s"></div><div class="tile"></div></div>
+  <div class="mini" style="bottom:84px"><div class="cover"></div><div class="mt"><div class="line"></div><div class="line s"></div></div><div class="play"></div></div>
+  <div class="dock glass"><span class="ico on"></span><span class="ico"></span><span class="ico"></span><span class="ico"></span><div class="fab"></div></div></div>
+  <h3>C · Dock compacto</h3><p>Sólo iconos, centrado, con botón de búsqueda destacado a la derecha.</p></div>
+</div>
+
+<h2>2 · Estilos del minirreproductor</h2>
+<p class="lead">Hoy sólo existe la píldora (A). Se elegiría en Apariencia › Minirreproductor, junto al fondo que ya hice.</p>
+<div class="row">
+ <div class="opt"><div class="phone"><div class="content"><div class="line s"></div><div class="tile"></div><div class="line"></div></div>
+  <div class="mini"><div class="cover"></div><div class="mt"><div class="line"></div><div class="line s"></div></div><div class="play"></div></div>
+  <div class="pill"><div class="ind"><span class="ico on"></span></div><span class="ico"></span><span class="ico"></span><span class="ico"></span></div></div>
+  <h3>A · Píldora <span class="tag">la actual</span></h3><p>Carátula redonda, título y play. Desliza para cambiar de canción.</p></div>
+ <div class="opt"><div class="phone"><div class="content"><div class="line s"></div><div class="tile"></div><div class="line"></div></div>
+  <div class="miniB"><div class="cover"></div><div class="mt"><div class="line"></div><div class="line s"></div></div><span class="ico"></span><div class="play"></div><span class="ico"></span></div>
+  <div class="navfull"><div class="it"><div class="ind"><span class="ico on"></span></div>Inicio</div><div class="it"><span class="ico"></span>Buscar</div><div class="it"><span class="ico"></span>Biblioteca</div><div class="it"><span class="ico"></span>Juntos</div></div></div>
+  <h3>B · Barra clásica</h3><p>Ancho completo, carátula cuadrada, anterior/play/siguiente y progreso en el borde superior.</p></div>
+ <div class="opt"><div class="phone"><div class="content"><div class="line s"></div><div class="tile"></div><div class="line"></div><div class="line s"></div></div>
+  <div class="miniC"></div>
+  <div class="pill"><div class="ind"><span class="ico on"></span></div><span class="ico"></span><span class="ico"></span><span class="ico"></span></div></div>
+  <h3>C · Burbuja</h3><p>Sólo la carátula girando con anillo de progreso; toca para abrir, mantén para pausar. Se puede arrastrar.</p></div>
+</div>
+
+<h2>3 · Creador de temas</h2>
+<p class="lead">Hoy hay tres temas fijos (Normal, Liquid Glass, Nothing). Esto añade temas propios guardables.</p>
+<div class="row">
+ <div class="opt"><div class="phone"><div class="content"><b>Tema</b>
+  <div class="lbl">Paletas</div>
+  <div class="sw"><i style="background:#b7a4ff"></i><i style="background:#ff7ab6"></i><i style="background:#5ad2ff"></i><i style="background:#7dffa8"></i><i style="background:#ffc75a"></i></div>
+  <div class="sw"><i style="background:#ff5a5a"></i><i style="background:#ffffff"></i><i style="background:#8a8a99"></i><i style="background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red)"></i></div>
+  <div class="lbl">Modo</div><span class="chip on">Oscuro</span><span class="chip">Claro</span><span class="chip">AMOLED</span>
+  <div class="prev" style="background:#2a2440"><div class="line s" style="background:#b7a4ff"></div><div class="line"></div></div></div></div>
+  <h3>A · Paletas rápidas</h3><p>Eliges un color de acento (o «de la carátula») y el modo. Sencillo, una pantalla.</p></div>
+ <div class="opt"><div class="phone"><div class="content"><b>Nuevo tema</b>
+  <div class="lbl">Acento</div><div class="slider"></div>
+  <div class="lbl">Fondo</div><div class="slider" style="background:linear-gradient(90deg,#000,#1d1b26,#3a3050)"></div>
+  <div class="lbl">Superficies · Texto · Esquinas</div><div class="slider" style="background:#3a3846"></div><div class="slider" style="background:#3a3846"></div>
+  <div class="lbl">Estilo base</div><span class="chip on">Normal</span><span class="chip">Glass</span><span class="chip">Nothing</span>
+  <div class="prev" style="background:#1d1b26;border:1px solid #3a3846"><div class="cover" style="display:inline-block"></div><div class="line s"></div></div></div></div>
+  <h3>B · Editor completo</h3><p>Controles para acento, fondo, superficies, texto y radio de esquinas sobre uno de los 3 estilos; vista previa en vivo, guardar con nombre.</p></div>
+ <div class="opt"><div class="phone"><div class="content"><b>Temas</b>
+  <div class="prev" style="background:linear-gradient(135deg,#3a2f63,#5b2a4d)">Atardecer <span class="tag">tuyo</span></div>
+  <div class="prev" style="background:linear-gradient(135deg,#0f3b46,#123a2a)">Bosque</div>
+  <div class="prev" style="background:#000;border:1px solid #333">Nothing</div>
+  <div class="prev glass">Liquid Glass</div>
+  <div class="prev" style="background:#2c2a37;text-align:center">＋ Crear desde una foto</div></div></div>
+  <h3>C · Galería + desde foto</h3><p>Tarjetas de temas (fijos y tuyos); «Crear desde una foto» saca la paleta de una imagen y luego la ajustas.</p></div>
+</div>
+</body></html>

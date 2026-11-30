@@ -48,13 +48,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import com.dezzy.music.ui.component.glass.DezzyFilterChip as FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.dezzy.music.ui.component.glass.DezzyTextButton as TextButton
+import com.dezzy.music.ui.component.glass.DezzyGlassSurfaceButton
+import com.dezzy.music.ui.theme.isCustomStyledTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -1426,14 +1428,26 @@ private fun PillButton(
     label: @Composable () -> Unit,
 ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        PhysicalEdge(edge = fill, shape = RoundedCornerShape(50), width = width, height = 44.dp) {
-            Surface(
+        if (isCustomStyledTheme()) {
+            DezzyGlassSurfaceButton(
                 onClick = onClick,
                 shape = RoundedCornerShape(50),
-                color = fill,
-                shadowElevation = 8.dp,
+                normalContainerColor = fill,
+                normalContentColor = Color.White,
+                prominent = true,
+                glassTintColor = fill,
                 modifier = Modifier.size(width, 44.dp),
             ) {}
+        } else {
+            PhysicalEdge(edge = fill, shape = RoundedCornerShape(50), width = width, height = 44.dp) {
+                Surface(
+                    onClick = onClick,
+                    shape = RoundedCornerShape(50),
+                    color = fill,
+                    shadowElevation = 8.dp,
+                    modifier = Modifier.size(width, 44.dp),
+                ) {}
+            }
         }
         Spacer(modifier = Modifier.height(8.dp))
         label()
@@ -1447,21 +1461,39 @@ private fun RoundIconButton(
     onClick: () -> Unit,
     tint: Color? = null,
 ) {
-    PhysicalEdge(theme = theme, shape = CircleShape, width = 46.dp, height = 46.dp) {
-        Surface(
+    if (isCustomStyledTheme()) {
+        DezzyGlassSurfaceButton(
             onClick = onClick,
             shape = CircleShape,
-            color = theme.button,
-            shadowElevation = 6.dp,
+            normalContainerColor = theme.button,
+            normalContentColor = tint ?: theme.content,
+            prominent = false,
             modifier = Modifier.size(46.dp),
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    painter = painterResource(iconRes),
-                    contentDescription = null,
-                    tint = tint ?: theme.content,
-                    modifier = Modifier.size(22.dp),
-                )
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = null,
+                tint = tint ?: theme.content,
+                modifier = Modifier.size(22.dp),
+            )
+        }
+    } else {
+        PhysicalEdge(theme = theme, shape = CircleShape, width = 46.dp, height = 46.dp) {
+            Surface(
+                onClick = onClick,
+                shape = CircleShape,
+                color = theme.button,
+                shadowElevation = 6.dp,
+                modifier = Modifier.size(46.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(iconRes),
+                        contentDescription = null,
+                        tint = tint ?: theme.content,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
             }
         }
     }

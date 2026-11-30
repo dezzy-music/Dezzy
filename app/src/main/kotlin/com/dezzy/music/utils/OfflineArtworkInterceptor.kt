@@ -70,7 +70,13 @@ class OfflineArtworkInterceptor(private val context: Context) : Interceptor {
         if (urlString != null && urlString.startsWith("http")) {
             val cachedFile = File(artworkDir, "${urlString.toArtworkHash()}.jpg")
             if (cachedFile.exists() && cachedFile.length() > 0) {
-                if (savedSize(cachedFile) >= minOf(wantedPx, GOOD_ENOUGH_PX)) {
+                val diskPx = savedSize(cachedFile)
+                if (diskPx >= minOf(wantedPx, GOOD_ENOUGH_PX)) {
+                    GlobalLog.artwork(
+                        GlobalLog.LEVEL_DEBUG,
+                        "ArtworkLoader",
+                        "Disk cache hit (${diskPx}px) -> ${GlobalLog.summarizeUrl(urlString)}",
+                    )
                     val localRequest = chain.request.newBuilder()
                         .data(cachedFile)
                         .build()
@@ -82,8 +88,20 @@ class OfflineArtworkInterceptor(private val context: Context) : Interceptor {
 
         // 2. Proceed with normal pipeline (memory cache, disk cache, network)
         val result = chain.withRequest(upgradedRequest).proceed()
-        if (result is coil3.request.ErrorResult && smallLocal != null) {
-            return chain.withRequest(chain.request.newBuilder().data(smallLocal).build()).proceed()
+        if (result is coil3.request.ErrorResult) {
+            GlobalLog.artwork(
+                GlobalLog.LEVEL_WARN,
+                "ArtworkLoader",
+                "Network/decode error for ${GlobalLog.summarizeUrl(urlString)}: ${result.throwable::class.java.simpleName}: ${result.throwable.message}",
+            )
+            if (smallLocal != null) {
+                GlobalLog.artwork(
+                    GlobalLog.LEVEL_INFO,
+                    "ArtworkLoader",
+                    "Using cached small fallback for ${GlobalLog.summarizeUrl(urlString)}",
+                )
+                return chain.withRequest(chain.request.newBuilder().data(smallLocal).build()).proceed()
+            }
         }
 
         // 3. YouTube gray-placeholder / missing-thumbnail fallback chain.
@@ -98,6 +116,14 @@ class OfflineArtworkInterceptor(private val context: Context) : Interceptor {
                 return r.image.width <= 121 || r.image.height <= 91
             }
             return false
+        }
+
+        if (result is coil3.request.SuccessResult && (result.image.width <= 121 || result.image.height <= 91)) {
+            GlobalLog.artwork(
+                GlobalLog.LEVEL_WARN,
+                "ArtworkLoader",
+                "Gray placeholder detected (${result.image.width}x${result.image.height}) for ${GlobalLog.summarizeUrl(urlString)}",
+            )
         }
 
         val isYtimgThumb = urlString != null && urlString.contains("i.ytimg.com") &&
@@ -120,12 +146,22 @@ class OfflineArtworkInterceptor(private val context: Context) : Interceptor {
                     .build()
                 val fallbackResult = chain.withRequest(fallbackRequest).proceed()
                 if (!isGrayOrError(fallbackResult)) {
+                    GlobalLog.artwork(
+                        GlobalLog.LEVEL_INFO,
+                        "ArtworkLoader",
+                        "Fallback $token succeeded for ${GlobalLog.summarizeUrl(urlString)}",
+                    )
                     if (fallbackResult is coil3.request.SuccessResult) {
                         persistBitmapAsync(fallbackResult.image.toBitmap(), urlString)
                     }
                     return fallbackResult
                 }
             }
+            GlobalLog.artwork(
+                GlobalLog.LEVEL_ERROR,
+                "ArtworkLoader",
+                "All YouTube fallbacks failed/gray for ${GlobalLog.summarizeUrl(urlString)}",
+            )
         }
 
         // 4. If network failed (offline) and no direct hash file was found:
@@ -136,6 +172,11 @@ class OfflineArtworkInterceptor(private val context: Context) : Interceptor {
                 // Check if we have an artwork saved with video ID or base hash
                 val fallbackFile = findLocalArtworkForVideoId(videoId)
                 if (fallbackFile != null && fallbackFile.exists() && fallbackFile.length() > 0) {
+                    GlobalLog.artwork(
+                        GlobalLog.LEVEL_INFO,
+                        "ArtworkLoader",
+                        "Offline videoId=$videoId artwork recovery hit",
+                    )
                     val localRequest = chain.request.newBuilder()
                         .data(fallbackFile)
                         .build()

@@ -426,6 +426,247 @@ footer small { color: var(--color-night-muted); font-size: var(--text-sm); }
 .dj .fine { margin-top: var(--space-xl); font-size: var(--text-sm); color: var(--color-muted); max-width: 52ch; }
 @media (max-width: 60rem) { .dj .top, .dj-result { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 40rem) { .dj-station { grid-template-columns: minmax(0, 1fr); padding: var(--space-lg); } .dj-cover { max-width: 160px; } }
+
+/* dsp: C++20 native audio engine & vocal separator */
+.dsp { padding-block: var(--section-gap-s); border-top: 2px solid var(--color-rule); }
+.dsp .cols { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-2xl); align-items: center; }
+.dsp h2 { font-size: clamp(3rem, 6.5vw, 6.5rem); line-height: 0.94; max-width: 9ch; }
+.dsp .lead { margin-block: var(--space-lg) var(--space-xl); color: var(--color-ink-2); max-width: 34ch; }
+.dsp-range-wrap { margin-bottom: var(--space-md); }
+.dsp-range-lbl { display: flex; justify-content: space-between; font-size: var(--text-xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: var(--space-xs); }
+.dsp-range-lbl .cur { text-decoration: underline; }
+.dsp-range { width: 100%; accent-color: var(--color-ink); cursor: pointer; height: 24px; }
+.dsp-panel { padding: var(--space-xl); display: grid; gap: var(--space-lg); min-height: 360px; }
+.dsp-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm); font-size: var(--text-xs); color: var(--color-night-muted); text-transform: uppercase; letter-spacing: 0.08em; }
+.dsp-head b { color: var(--color-night-ink); }
+.dsp-bars { display: flex; align-items: flex-end; gap: 4px; height: 120px; }
+.dsp-bars i { flex: 1; background: var(--color-night-ink); transition: height var(--dur-short) var(--ease-out), opacity var(--dur-short) var(--ease-out); }
+.dsp-specs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-md); border-top: 1px solid var(--color-night-rule); padding-top: var(--space-md); }
+.dsp-specs b { display: block; font-family: var(--font-display); font-stretch: 62%; font-weight: 800; font-size: var(--text-xl); line-height: 1; }
+.dsp-specs span { font-size: var(--text-sm); color: var(--color-night-muted); }
+@media (max-width: 60rem) { .dsp .cols { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 40rem) { .dsp-specs { grid-template-columns: minmax(0, 1fr); } }
+
+/* island & recognition bubble */
+.island-sec { padding-block: var(--section-gap-s); }
+.island-sec .cols { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); gap: var(--space-2xl); align-items: center; }
+.island-sec h2 { font-size: clamp(3rem, 6vw, 6rem); line-height: 0.94; max-width: 10ch; }
+.island-sec .lead { margin-block: var(--space-lg) var(--space-xl); color: var(--color-night-muted); max-width: 34ch; }
+.island-sec .actions .btn { border-color: var(--color-night-ink); }
+.island-sec .actions .btn-primary { background: var(--color-night-ink); color: var(--color-night); }
+.island-sec .actions .btn-primary:hover { background: var(--grey-3); border-color: var(--grey-3); }
+.island-sec .actions .btn-ghost { background: transparent; color: var(--color-night-ink); }
+.island-sec .actions .btn-ghost:hover { background: var(--color-night-rule); }
+.island-note { margin-top: var(--space-md); font-size: var(--text-sm); color: var(--color-night-muted); min-height: 1.5em; }
+.phone-mock { position: relative; width: min(100%, 340px); margin-inline: auto; min-height: 390px; padding: var(--space-md); background: var(--color-paper-2); color: var(--color-ink); border: 4px solid var(--color-night-ink); box-shadow: 8px 8px 0 var(--grey-2); display: flex; flex-direction: column; gap: var(--space-md); }
+.island-pill { margin-inline: auto; background: var(--color-night); color: var(--color-night-ink); border: 2px solid var(--color-night); cursor: pointer; overflow: hidden; transition: width var(--dur-short) var(--ease-out), border-radius var(--dur-short) var(--ease-out), padding var(--dur-short) var(--ease-out); }
+.island-pill[data-open="false"] { width: 168px; border-radius: 999px; padding: 6px 14px; }
+.island-pill[data-open="true"] { width: 100%; border-radius: 18px; padding: var(--space-md); }
+.island-pill:focus-visible { outline: 3px solid var(--color-ink); outline-offset: 3px; }
+.island-compact { display: flex; justify-content: space-between; align-items: center; font-size: var(--text-xs); font-weight: 700; }
+.island-full { display: none; gap: var(--space-sm); }
+.island-pill[data-open="true"] .island-compact { display: none; }
+.island-pill[data-open="true"] .island-full { display: grid; }
+.island-row { display: flex; align-items: center; gap: var(--space-sm); }
+.island-badge { width: 40px; height: 40px; flex: none; display: grid; place-items: center; background: var(--color-night-ink); color: var(--color-night); font-family: var(--font-display); font-stretch: 62%; font-weight: 800; font-size: var(--text-lg); }
+.island-song { display: block; font-weight: 800; font-stretch: 62%; font-size: var(--text-md); line-height: 1.1; }
+.island-art { display: block; font-size: var(--text-xs); color: var(--color-night-muted); }
+.island-prog { height: 3px; background: var(--color-night-rule); }
+.island-prog i { display: block; width: 64%; height: 100%; background: var(--color-night-ink); }
+.island-ctrls { display: flex; justify-content: space-between; font-size: var(--text-xs); color: var(--color-night-muted); }
+.other-app { flex: 1; display: grid; align-content: space-between; gap: var(--space-sm); padding: var(--space-md); background: var(--color-paper); border: 2px dashed var(--color-muted); }
+.other-app small { font-size: var(--text-xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-muted); }
+.other-video { height: 112px; background: var(--grey-3); display: grid; place-items: center; font-weight: 700; font-size: var(--text-sm); }
+.detect-card { padding: var(--space-sm); background: var(--color-night); color: var(--color-night-ink); font-size: var(--text-sm); }
+.detect-card b { display: block; }
+.bubble-fab { position: absolute; right: var(--space-md); bottom: var(--space-xl); width: 58px; height: 58px; border-radius: 50%; border: 3px solid var(--color-paper); background: var(--color-night); color: var(--color-night-ink); font-family: var(--font-display); font-stretch: 62%; font-weight: 800; font-size: var(--text-md); display: grid; place-items: center; cursor: pointer; box-shadow: 0 8px 20px oklch(0% 0 0 / 0.35); transition: transform var(--dur-micro) var(--ease-out); }
+.bubble-fab:hover { transform: scale(1.06); }
+.bubble-fab:focus-visible { outline: 3px solid var(--color-ink); outline-offset: 3px; }
+.bubble-fab::before { content: ""; position: absolute; inset: -7px; border-radius: 50%; border: 2px solid var(--color-ink); opacity: 0; }
+.bubble-fab.listening::before { animation: ping-bw 1s var(--ease-out) infinite; }
+@keyframes ping-bw { 0% { transform: scale(0.88); opacity: 0.9; } 100% { transform: scale(1.45); opacity: 0; } }
+@media (max-width: 60rem) { .island-sec .cols { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .bubble-fab.listening::before { animation: none; } }
+
+/* time machine */
+.tm { padding-block: var(--section-gap-s); }
+.tm .cols { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-2xl); align-items: center; }
+.tm h2 { font-size: clamp(3rem, 6.5vw, 6.5rem); line-height: 0.94; max-width: 9ch; }
+.tm .lead { margin-block: var(--space-lg) var(--space-xl); color: var(--color-ink-2); max-width: 34ch; }
+.tm-deck { display: flex; flex-direction: column; align-items: center; gap: var(--space-md); }
+.tm-vinyl { width: 220px; height: 220px; border-radius: 50%; background: repeating-radial-gradient(circle at 50% 50%, var(--color-night) 0 4px, var(--grey-1) 4px 6px); display: grid; place-items: center; animation: tm-spin 10s linear infinite; }
+.tm-core { width: 92px; height: 92px; border-radius: 50%; background: var(--color-paper); color: var(--color-ink); border: 4px solid var(--color-ink); display: grid; place-items: center; text-align: center; }
+.tm-core b { display: block; font-family: var(--font-display); font-stretch: 62%; font-weight: 800; font-size: var(--text-2xl); line-height: 0.9; }
+.tm-core small { display: block; font-size: var(--text-xs); font-weight: 700; text-transform: uppercase; margin-top: 2px; }
+@keyframes tm-spin { to { transform: rotate(360deg); } }
+.tm-desc { font-weight: 700; text-align: center; }
+@media (max-width: 60rem) { .tm .cols { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .tm-vinyl { animation: none; } }
+
+/* extra studio modes: iPod, Car Mode, App Theme */
+.preview[data-style="ipod"] { background: var(--grey-3); color: var(--color-ink); box-shadow: inset 0 0 0 4px var(--color-ink); }
+.preview[data-style="ipod"] .pv-cover { width: 32%; left: 10%; top: 10%; border: 2px solid var(--color-ink); }
+.preview[data-style="ipod"] .pv-meta { left: 46%; right: 8%; top: 14%; }
+.preview[data-style="ipod"] .pv-title { font-size: var(--text-xl); }
+.preview[data-style="ipod"] .pv-artist { color: var(--color-muted); }
+.preview[data-style="ipod"] .pv-bar { top: 43%; bottom: auto; background: var(--color-paper); border: 1px solid var(--color-ink); height: 6px; }
+.preview[data-style="ipod"] .pv-bar i { background: var(--color-ink); }
+.preview[data-style="ipod"] .pv-ctrls { bottom: 10%; width: 168px; height: 168px; left: 50%; right: auto; transform: translateX(-50%); border-radius: 50%; background: var(--color-paper); border: 3px solid var(--color-ink); gap: var(--space-md); }
+.preview[data-style="ipod"] .pv-ctrls svg { fill: var(--color-ink); width: 18px; height: 18px; }
+.preview[data-style="ipod"] .pv-ctrls .play { width: 52px; height: 52px; background: var(--color-ink); }
+.preview[data-style="ipod"] .pv-ctrls .play svg { fill: var(--color-paper); }
+
+.preview[data-style="auto"] { background: var(--color-night); color: var(--color-night-ink); box-shadow: inset 0 0 0 4px var(--color-night-ink); }
+.preview[data-style="auto"] .pv-cover { display: none; }
+.preview[data-style="auto"] .pv-meta { left: 8%; right: 8%; top: 14%; }
+.preview[data-style="auto"] .pv-title { font-size: clamp(3.5rem, 7vw, 6rem); line-height: 0.88; }
+.preview[data-style="auto"] .pv-artist { font-size: var(--text-lg); margin-top: var(--space-sm); }
+.preview[data-style="auto"] .pv-bar { bottom: 26%; height: 6px; }
+.preview[data-style="auto"] .pv-ctrls { bottom: 6%; gap: var(--space-lg); }
+.preview[data-style="auto"] .pv-ctrls .play { width: 76px; height: 76px; }
+
+.studio .row3 { margin-top: var(--space-2xl); border-top: 2px solid var(--color-rule); padding-top: var(--space-lg); display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); gap: var(--gap-columns); align-items: center; }
+.ui-shell { padding: var(--space-lg); border: 2px solid var(--color-ink); display: grid; gap: var(--space-sm); transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out), border-radius var(--dur-short) var(--ease-out); }
+.ui-shell[data-ui="m3"] { background: var(--color-paper); color: var(--color-ink); border-radius: 16px; }
+.ui-shell[data-ui="glass"] { background: linear-gradient(145deg, var(--grey-1), var(--color-night)); color: var(--color-night-ink); border-radius: 24px; box-shadow: inset 0 1px 0 oklch(100% 0 0 / 0.4); }
+.ui-shell[data-ui="nothing"] { background: var(--color-night); color: var(--color-night-ink); border-radius: 0; background-image: radial-gradient(oklch(100% 0 0 / 0.22) 1px, transparent 1px); background-size: 10px 10px; }
+.ui-shell .top-row { display: flex; justify-content: space-between; align-items: center; font-size: var(--text-xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+.ui-shell .pin-tag { padding: 2px 8px; border: 1px solid currentColor; }
+.ui-shell .ui-title { font-family: var(--font-display); font-stretch: 62%; font-weight: 800; font-size: var(--text-2xl); line-height: 1; }
+.ui-shell .ui-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-xs); font-size: var(--text-xs); font-weight: 600; }
+.ui-shell .ui-grid span { padding: var(--space-sm); border: 1px solid currentColor; }
+@media (max-width: 60rem) { .studio .row3 { grid-template-columns: minmax(0, 1fr); } }
+
+/* download platform cards */
+.dl-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-md); margin-top: var(--space-2xl); }
+.dl-card { display: flex; flex-direction: column; justify-content: space-between; gap: var(--space-lg); padding: var(--space-xl); border: 4px solid var(--color-ink); background: var(--color-paper); color: var(--color-ink); box-shadow: 6px 6px 0 var(--color-ink); }
+.dl-card.ink { background: var(--color-ink); color: var(--color-paper); box-shadow: 6px 6px 0 var(--grey-2); }
+.dl-meta { display: flex; justify-content: space-between; align-items: center; font-size: var(--text-xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+.dl-ver { padding: 2px 8px; border: 2px solid currentColor; }
+.dl-card h3 { font-size: clamp(2rem, 3.2vw, 3rem); line-height: 0.95; margin-top: var(--space-sm); }
+.dl-card p { font-size: var(--text-sm); margin-top: var(--space-xs); opacity: 0.82; max-width: 42ch; }
+.dl-foot { display: flex; justify-content: space-between; align-items: center; gap: var(--space-md); padding-top: var(--space-md); border-top: 1px solid currentColor; flex-wrap: wrap; }
+.dl-foot small { font-size: var(--text-xs); font-weight: 600; opacity: 0.78; }
+.dl-card.ink .btn-primary { background: var(--color-paper); color: var(--color-ink); border-color: var(--color-paper); }
+.dl-card.ink .btn-primary:hover { background: var(--grey-3); border-color: var(--grey-3); }
+@media (max-width: 60rem) { .dl-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* lossless (#8) */
+.lossless { padding-block: var(--section-gap-s); border-top: 2px solid var(--color-rule); }
+.lossless .cols { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); gap: var(--space-2xl); align-items: center; }
+.lossless h2 { font-size: clamp(3rem, 6vw, 6rem); line-height: 0.94; max-width: 10ch; }
+.lossless .lead { margin-block: var(--space-lg) var(--space-xl); color: var(--color-ink-2); max-width: 34ch; }
+.q-card { padding: var(--space-xl); border: 4px solid var(--color-ink); background: var(--color-paper); box-shadow: 6px 6px 0 var(--color-ink); display: grid; gap: var(--space-md); }
+.q-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm); }
+.q-name { font-family: var(--font-display); font-stretch: 62%; font-weight: 800; font-size: var(--text-2xl); line-height: 1; }
+.q-br { padding: 4px 10px; background: var(--color-ink); color: var(--color-paper); font-size: var(--text-xs); font-weight: 700; }
+.q-meter { height: 16px; border: 2px solid var(--color-ink); background: var(--color-paper-2); }
+.q-meter i { display: block; height: 100%; background: var(--color-ink); transition: width var(--dur-short) var(--ease-out); }
+.q-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-md); font-size: var(--text-sm); }
+.q-meta b { display: block; font-weight: 700; }
+.q-meta span { color: var(--color-muted); }
+
+/* lyrics translation (#9) */
+.tr-sec { padding-block: var(--section-gap-s); }
+.tr-sec .cols { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-2xl); align-items: center; }
+.tr-sec h2 { font-size: clamp(3rem, 6vw, 6rem); line-height: 0.94; max-width: 10ch; }
+.tr-sec .lead { margin-block: var(--space-lg) var(--space-xl); color: var(--color-night-muted); max-width: 34ch; }
+.tr-sec .seg button { border-color: var(--color-night-ink); background: var(--color-night); color: var(--color-night-ink); }
+.tr-sec .seg button:hover { background: var(--color-night-rule); }
+.tr-sec .seg button[aria-pressed="true"] { background: var(--color-night-ink); color: var(--color-night); }
+.tr-box { padding: var(--space-xl); border: 2px solid var(--color-night-ink); display: grid; gap: var(--space-lg); }
+.tr-line b { display: block; font-family: var(--font-display); font-stretch: 62%; font-weight: 800; font-size: clamp(1.5rem, 2.8vw, 2.25rem); line-height: 1.05; }
+.tr-line span { display: block; margin-top: var(--space-2xs); color: var(--color-night-muted); font-size: var(--text-lead); }
+
+/* songdna (#6) */
+.dna-sec { padding-block: var(--section-gap-s); }
+.dna-sec .cols { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-2xl); align-items: center; }
+.dna-sec h2 { font-size: clamp(3rem, 6.5vw, 6.5rem); line-height: 0.94; max-width: 9ch; }
+.dna-sec .lead { margin-block: var(--space-lg) var(--space-xl); color: var(--color-ink-2); max-width: 34ch; }
+.dna-card { padding: var(--space-xl); border: 4px solid var(--color-ink); background: var(--color-paper); box-shadow: 6px 6px 0 var(--color-ink); display: grid; gap: var(--space-md); }
+.dna-top { display: flex; justify-content: space-between; align-items: center; font-weight: 800; border-bottom: 2px solid var(--color-ink); padding-bottom: var(--space-sm); }
+.dna-top small { font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.08em; color: var(--color-muted); }
+.dna-rung { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--space-sm); }
+.dna-bar { height: 6px; background: var(--color-ink); }
+.dna-bar.l { justify-self: end; }
+.dna-node { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--color-ink); display: grid; place-items: center; font-size: var(--text-xs); font-weight: 800; }
+.dna-lbl { text-align: center; font-size: var(--text-sm); font-weight: 700; }
+
+/* music map (#11) */
+.map-sec { padding-block: var(--section-gap-s); }
+.map-sec .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--space-lg); margin-bottom: var(--space-xl); }
+.map-sec h2 { font-size: clamp(3rem, 6vw, 6rem); line-height: 0.94; max-width: 11ch; }
+.map-sec .head p { color: var(--color-night-muted); max-width: 34ch; }
+.map-readout { border: 2px solid var(--color-night-ink); padding: var(--space-sm) var(--space-md); min-width: min(100%, 340px); }
+.map-readout small { display: block; font-size: var(--text-xs); color: var(--color-night-muted); letter-spacing: 0.06em; }
+.map-readout b { display: block; font-size: var(--text-md); margin-top: 2px; }
+.map-canvas { position: relative; height: 300px; border: 2px solid var(--color-night-ink); background: var(--color-night); background-image: radial-gradient(oklch(100% 0 0 / 0.22) 1.5px, transparent 1.5px); background-size: 16px 16px; overflow: hidden; }
+.map-pin { position: absolute; transform: translate(-50%, -50%); padding: 5px 12px; border: 2px solid var(--color-night-ink); background: var(--color-night); color: var(--color-night-ink); font-weight: 800; font-size: var(--text-xs); cursor: pointer; transition: transform var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out); }
+.map-pin[aria-pressed="true"] { background: var(--color-night-ink); color: var(--color-night); transform: translate(-50%, -50%) scale(1.12); }
+
+/* listen together (#10) */
+.together-sec { padding-block: var(--section-gap-s); }
+.together-sec .cols { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-2xl); align-items: center; }
+.together-sec h2 { font-size: clamp(3rem, 6vw, 6rem); line-height: 0.94; max-width: 10ch; }
+.together-sec .lead { margin-block: var(--space-lg) var(--space-xl); color: var(--color-ink-2); max-width: 34ch; }
+.room-card { padding: var(--space-xl); border: 4px solid var(--color-ink); background: var(--color-paper); box-shadow: 8px 8px 0 var(--color-ink); display: grid; gap: var(--space-md); }
+.room-top { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--color-ink); padding-bottom: var(--space-sm); font-size: var(--text-sm); font-weight: 700; }
+.room-code { padding: 3px 10px; background: var(--color-ink); color: var(--color-paper); }
+.room-song { font-family: var(--font-display); font-stretch: 62%; font-weight: 800; font-size: var(--text-2xl); line-height: 1; }
+.room-chat { padding: var(--space-md); background: var(--color-paper-2); border: 2px solid var(--color-ink); display: grid; gap: var(--space-xs); font-size: var(--text-sm); }
+
+/* always-on display (#7) */
+.aod-sec { padding-block: var(--section-gap-s); }
+.aod-sec .cols { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); gap: var(--space-2xl); align-items: center; }
+.aod-sec h2 { font-size: clamp(3rem, 6vw, 6rem); line-height: 0.94; max-width: 10ch; }
+.aod-sec .lead { margin-block: var(--space-lg) var(--space-xl); color: var(--color-night-muted); max-width: 34ch; }
+.aod-sec .seg button { border-color: var(--color-night-ink); background: var(--color-night); color: var(--color-night-ink); }
+.aod-sec .seg button:hover { background: var(--color-night-rule); }
+.aod-sec .seg button[aria-pressed="true"] { background: var(--color-night-ink); color: var(--color-night); }
+.aod-screen { border: 4px solid var(--color-night-rule); padding: var(--space-2xl) var(--space-xl); min-height: 310px; display: flex; flex-direction: column; justify-content: space-between; text-align: center; transition: opacity var(--dur-short) var(--ease-out); }
+.aod-clock { font-family: var(--font-display); font-stretch: 62%; font-weight: 800; font-size: clamp(3.5rem, 6vw, 5.5rem); line-height: 0.9; }
+.aod-sub { margin-top: var(--space-md); color: var(--color-night-muted); font-size: var(--text-lead); }
+.aod-bar { height: 2px; background: var(--color-night-rule); margin-bottom: var(--space-xs); }
+.aod-bar i { display: block; width: 48%; height: 100%; background: var(--grey-2); }
+
+/* stats heatmap (#12) */
+.stats-sec { padding-block: var(--section-gap-s); }
+.stats-sec .cols { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-2xl); align-items: center; }
+.stats-sec h2 { font-size: clamp(3rem, 6vw, 6rem); line-height: 0.94; max-width: 10ch; }
+.stats-sec .lead { margin-block: var(--space-lg) var(--space-xl); color: var(--color-ink-2); max-width: 34ch; }
+.stats-card { padding: var(--space-xl); border: 4px solid var(--color-ink); background: var(--color-paper); display: grid; gap: var(--space-lg); }
+.stats-top { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-md); flex-wrap: wrap; }
+.stats-top small { display: block; font-size: var(--text-xs); font-weight: 700; text-transform: uppercase; color: var(--color-muted); }
+.stats-top b { font-family: var(--font-display); font-stretch: 62%; font-weight: 800; font-size: clamp(2rem, 4vw, 3.25rem); line-height: 1; }
+.heat-grid { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 4px; }
+.heat-cell { aspect-ratio: 1; border: 1px solid var(--color-rule-2); }
+.heat-cell.h0 { background: var(--color-paper-2); }
+.heat-cell.h1 { background: var(--grey-3); }
+.heat-cell.h2 { background: var(--grey-2); }
+.heat-cell.h3 { background: var(--color-ink); border-color: var(--color-ink); }
+
+/* mini player + integrations (#15) */
+.mini-sec { padding-block: var(--section-gap-s); border-top: 2px solid var(--color-rule); }
+.mini-sec .cols { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); gap: var(--space-2xl); align-items: center; }
+.mini-sec h2 { font-size: clamp(3rem, 6vw, 6rem); line-height: 0.94; max-width: 10ch; }
+.mini-sec .lead { margin-block: var(--space-lg) var(--space-xl); color: var(--color-ink-2); max-width: 34ch; }
+.int-badges { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin-top: var(--space-md); }
+.int-badges span { padding: 4px 10px; border: 2px solid var(--color-ink); font-size: var(--text-xs); font-weight: 700; }
+.mini-box { max-width: 420px; width: 100%; margin-inline: auto; padding: var(--space-lg); background: var(--color-night); color: var(--color-night-ink); border: 4px solid var(--color-ink); box-shadow: 8px 8px 0 var(--grey-2); display: grid; gap: var(--space-md); }
+.mini-lyr { border-bottom: 1px solid var(--color-night-rule); padding-bottom: var(--space-sm); font-size: var(--text-sm); }
+.mini-lyr b { display: block; }
+.mini-lyr span { color: var(--color-night-muted); }
+.mini-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); }
+.mini-info { display: flex; align-items: center; gap: var(--space-sm); min-width: 0; }
+.mini-badge { width: 42px; height: 42px; flex: none; background: var(--color-night-ink); color: var(--color-night); display: grid; place-items: center; font-family: var(--font-display); font-stretch: 62%; font-weight: 800; font-size: var(--text-xl); }
+.mini-info b { display: block; font-size: var(--text-md); }
+.mini-info small { display: block; font-size: var(--text-xs); color: var(--color-night-muted); }
+.mini-ctl { display: flex; align-items: center; gap: var(--space-sm); }
+.mini-ctl .pp { width: 36px; height: 36px; border-radius: 50%; background: var(--color-night-ink); color: var(--color-night); display: grid; place-items: center; font-weight: 800; }
+
+@media (max-width: 60rem) {
+  .lossless .cols, .tr-sec .cols, .dna-sec .cols, .together-sec .cols, .aod-sec .cols, .stats-sec .cols, .mini-sec .cols { grid-template-columns: minmax(0, 1fr); }
+}
 </style>
 </head>
 <body>
@@ -435,10 +676,10 @@ footer small { color: var(--color-night-muted); font-size: var(--text-sm); }
     <nav aria-label="Principal">
       <a class="hide-s" href="#artistas">Artistas</a>
       <a class="hide-s" href="#dj">DJ</a>
-      <a class="hide-s" href="#funciones">Funciones</a>
-      <a class="hide-s" href="#conecta">Conecta</a>
+      <a class="hide-s" href="#audio">Audio</a>
+      <a class="hide-s" href="#isla">Isla</a>
+      <a class="hide-s" href="#mapa">Mapa</a>
       <a class="hide-s" href="#personaliza">Personaliza</a>
-      <a class="hide-s" href="#cambia">Qué cambia</a>
       <a class="hide-s" href="#acerca">Acerca de</a>
       <a class="btn btn-primary btn-sm" href="#descargar">Descargar</a>
     </nav>
@@ -472,7 +713,7 @@ footer small { color: var(--color-night-muted); font-size: var(--text-sm); }
     </div>
   </section>
 
-  <div class="ticker"><ul><li>Sin anuncios</li><li>Gratis para siempre</li><li>Letras sincronizadas</li><li>Sin conexión</li><li>Código abierto</li><li>Escuchar juntos</li><li>Android y Windows</li><li>Sin rastreo</li><li aria-hidden="true">Sin anuncios</li><li aria-hidden="true">Gratis para siempre</li><li aria-hidden="true">Letras sincronizadas</li><li aria-hidden="true">Sin conexión</li><li aria-hidden="true">Código abierto</li><li aria-hidden="true">Escuchar juntos</li><li aria-hidden="true">Android y Windows</li><li aria-hidden="true">Sin rastreo</li></ul></div>
+  <div class="ticker"><ul><li>Sin anuncios</li><li>Motor DSP C++</li><li>Isla y burbuja</li><li>Máquina del tiempo</li><li>Letras sincronizadas</li><li>LiquidGlass y Nothing OS</li><li>Android y Windows</li><li>Sin rastreo</li><li aria-hidden="true">Sin anuncios</li><li aria-hidden="true">Motor DSP C++</li><li aria-hidden="true">Isla y burbuja</li><li aria-hidden="true">Máquina del tiempo</li><li aria-hidden="true">Letras sincronizadas</li><li aria-hidden="true">LiquidGlass y Nothing OS</li><li aria-hidden="true">Android y Windows</li><li aria-hidden="true">Sin rastreo</li></ul></div>
 
   <section class="shelf" aria-labelledby="shelf-h">
     <div class="container"><h2 id="shelf-h">Para cada momento.</h2></div>
@@ -575,12 +816,116 @@ footer small { color: var(--color-night-muted); font-size: var(--text-sm); }
           </div>
         </div>
         <div class="dj-traits">
-          <div><b>Aprende de ti</b><span>Lo que escuchas entero y lo que saltas.</span></div>
+          <div><b>Aprende de ti</b><span>Lo que escuchas entero, lo que saltas y tus gustos por vibra.</span></div>
           <div><b>Habla tu idioma</b><span>Con estilo Radio, Fiesta o Calma.</span></div>
-          <div><b>Lleva tu nombre</b><span>O el que tú le pongas.</span></div>
+          <div><b>Mezcla tus temas</b><span>Inserta tus propias canciones dentro de la sesión que pidas.</span></div>
         </div>
       </div>
       <p class="fine">Funciona con tu propia clave gratuita de Gemini. La app te guía para ponerla en un minuto.</p>
+    </div>
+  </section>
+
+  <section class="dsp" id="audio" aria-labelledby="dsp-h">
+    <div class="container">
+      <div class="cols">
+        <div>
+          <h2 id="dsp-h">Sonido a tu medida.</h2>
+          <p class="lead">Motor nativo en C++20 de 64 bits: quita la voz para hacer karaoke, aíslala para acapella o ajusta hasta 32 bandas sin latencia.</p>
+          <div class="dsp-range-wrap">
+            <div class="dsp-range-lbl">
+              <span>Karaoke (-1.0)</span>
+              <span class="cur" id="dsp-mode-lbl">Original (0%)</span>
+              <span>Acapella (+1.0)</span>
+            </div>
+            <input class="dsp-range" id="dsp-vocal" type="range" min="-100" max="100" value="0" aria-label="Separador vocal de Karaoke a Acapella">
+          </div>
+          <div class="seg" role="group" aria-label="Preajustes de audio">
+            <button type="button" id="dsp-flat" aria-pressed="true">Plano</button>
+            <button type="button" id="dsp-bass" aria-pressed="false">Sub-Bass 68 Hz</button>
+            <button type="button" id="dsp-karaoke" aria-pressed="false">Solo instrumental</button>
+            <button type="button" id="dsp-acapella" aria-pressed="false">Solo voz</button>
+          </div>
+        </div>
+        <div class="dsp-panel night">
+          <div class="dsp-head">
+            <b>dezzy_dsp · TDF-II 64-bit</b>
+            <span id="dsp-readout">0 dB Mid/Side · Sub-Bass OFF</span>
+          </div>
+          <div class="dsp-bars" id="dsp-bars" aria-hidden="true"></div>
+          <div class="dsp-specs">
+            <div><b>32 bandas</b><span>EQ paramétrico</span></div>
+            <div><b>68 Hz</b><span>Shelf Sub-Bass</span></div>
+            <div><b>Mid / Side</b><span>Separador vocal</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="lossless" id="lossless" aria-labelledby="lossless-h">
+    <div class="container">
+      <div class="cols">
+        <div>
+          <h2 id="lossless-h">Calidad de estudio.</h2>
+          <p class="lead">Escoge entre ahorro AAC, Opus móvil o FLAC sin pérdida, y decide si guardar tus descargas cifradas en la app o exportadas a tu carpeta.</p>
+          <div class="seg" id="q-btns" role="group" aria-label="Calidad de audio">
+            <button type="button" aria-pressed="false" data-name="AAC Estándar" data-br="256 kbps" data-hz="44.1 kHz · 16-bit" data-mb="6 MB / canción" data-pct="30">AAC 256k</button>
+            <button type="button" aria-pressed="false" data-name="Opus Móvil" data-br="320 kbps" data-hz="48 kHz · 16-bit" data-mb="8 MB / canción" data-pct="55">Opus 320k</button>
+            <button type="button" aria-pressed="true" data-name="FLAC Lossless" data-br="1411+ kbps" data-hz="44.1–96 kHz · 24-bit" data-mb="34 MB / canción" data-pct="100">FLAC Hi-Res</button>
+          </div>
+        </div>
+        <div class="q-card" aria-live="polite">
+          <div class="q-head">
+            <span class="q-name" id="q-name">FLAC Lossless</span>
+            <span class="q-br" id="q-br">1411+ kbps</span>
+          </div>
+          <div class="q-meter"><i id="q-bar" style="width:100%"></i></div>
+          <div class="q-meta">
+            <div><b>Muestreo</b><span id="q-hz">44.1–96 kHz · 24-bit</span></div>
+            <div><b>Peso aprox.</b><span id="q-mb">34 MB / canción</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="island-sec night" id="isla" aria-labelledby="isla-h">
+    <div class="container">
+      <div class="cols">
+        <div>
+          <h2 id="isla-h">Reconoce lo que suena en otra app.</h2>
+          <p class="lead">Abre TikTok, Reels o cualquier vídeo y toca la burbuja flotante. Dezzy escucha el audio interno del teléfono o el micrófono y te da la canción al instante, junto a su Isla Dinámica LiquidGlass.</p>
+          <div class="actions">
+            <button type="button" class="btn btn-primary" id="btn-island">Expandir Isla Dinámica</button>
+            <button type="button" class="btn btn-ghost" id="btn-bubble">Probar burbuja (Audio interno)</button>
+          </div>
+          <p class="island-note" id="island-note" aria-live="polite">Haz clic en la píldora superior o en la burbuja flotante para probarlo.</p>
+        </div>
+        <div>
+          <div class="phone-mock">
+            <button type="button" class="island-pill" id="island-pill" data-open="false" aria-label="Isla Dinámica de Dezzy">
+              <span class="island-compact"><span>● Dezzy</span><span>2:14</span></span>
+              <span class="island-full">
+                <span class="island-row">
+                  <span class="island-badge">d</span>
+                  <span><span class="island-song" id="island-song">Tu canción</span><span class="island-art" id="island-art">Sonando en segundo plano</span></span>
+                </span>
+                <span class="island-prog"><i></i></span>
+                <span class="island-ctrls"><span>⏮</span><span>❚❚</span><span>⏭</span></span>
+              </span>
+            </button>
+            <div class="other-app">
+              <small>Otra app (TikTok / Reels)</small>
+              <div class="other-video">Vídeo reproduciéndose…</div>
+              <div class="detect-card" id="detect-card" hidden>
+                <b>Identificada por audio interno (Android 10+):</b>
+                <span>«Midnight City» — M83</span>
+              </div>
+            </div>
+            <button type="button" class="bubble-fab" id="bubble-fab" aria-label="Burbuja de reconocimiento musical">♪?</button>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -588,13 +933,119 @@ footer small { color: var(--color-night-muted); font-size: var(--text-sm); }
     <div class="container">
       <h2>Lo que trae dentro.</h2>
       <ul class="index">
-        <li><h3>Canvas</h3><p>El vídeo de cada canción, en bucle.</p></li>
-        <li><h3>Mapa musical</h3><p>El top de cada país, a un toque.</p></li>
-        <li><h3>Escuchar juntos</h3><p>Una sala, un código, la misma canción.</p></li>
-        <li><h3>Dezzy Connect</h3><p>El móvil como mando del ordenador.</p></li>
-        <li><h3>Sin conexión</h3><p>Descarga y escucha sin internet.</p></li>
-        <li><h3>Privacidad</h3><p>Sin rastreo ni recogida de datos.</p></li>
+        <li><h3>Canvas y Chromecast</h3><p>El vídeo en bucle en tu pantalla o enviado directo a la tele.</p></li>
+        <li><h3>Mapa y rankings</h3><p>El top de cada país y tus estadísticas reales a un toque.</p></li>
+        <li><h3>Escuchar juntos</h3><p>Una sala, un código, la misma canción sincronizada con chat.</p></li>
+        <li><h3>Dezzy Connect</h3><p>El móvil como mando del ordenador, sin cortes de red.</p></li>
+        <li><h3>Sin conexión</h3><p>Descarga audio con sus letras sincronizadas y llévalo sin internet.</p></li>
+        <li><h3>Fondos Pinterest</h3><p>Elige cualquier pin de Pinterest como fondo vivo de la app.</p></li>
+        <li><h3>Modo Auto e iPod</h3><p>Controles gigantes para conducir o rueda clásica de iPod.</p></li>
+        <li><h3>Privacidad</h3><p>Sin rastreo, sin telemetría ni recogida de datos.</p></li>
       </ul>
+    </div>
+  </section>
+
+  <section class="tr-sec night" id="letras-ia" aria-labelledby="tr-h">
+    <div class="container">
+      <div class="cols">
+        <div>
+          <h2 id="tr-h">Entiende cada verso al instante.</h2>
+          <p class="lead">Activa la traducción por IA y cada línea sincronizada muestra su significado justo debajo en tu idioma.</p>
+          <div class="seg" id="tr-langs" role="group" aria-label="Idioma de traducción">
+            <button type="button" aria-pressed="false" data-l="off">Solo original</button>
+            <button type="button" aria-pressed="true" data-l="es">+ Español</button>
+            <button type="button" aria-pressed="false" data-l="fr">+ Francés</button>
+          </div>
+        </div>
+        <div class="tr-box" aria-live="polite">
+          <div class="tr-line">
+            <b>I can't sleep until I feel your touch</b>
+            <span class="tr-sub" data-es="No puedo dormir hasta sentir tu tacto" data-fr="Je ne peux pas dormir avant de sentir ton toucher">No puedo dormir hasta sentir tu tacto</span>
+          </div>
+          <div class="tr-line">
+            <b>Sin city's cold and empty</b>
+            <span class="tr-sub" data-es="La ciudad del pecado está fría y vacía" data-fr="La ville du péché est froide et vide">La ciudad del pecado está fría y vacía</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="dna-sec" id="songdna" aria-labelledby="dna-h">
+    <div class="container">
+      <div class="cols">
+        <div>
+          <h2 id="dna-h">Cruza dos mundos.</h2>
+          <p class="lead">Elige dos artistas y SongDNA cruza sus catálogos reales para encontrar los puentes y canciones que los unen.</p>
+          <div class="seg" id="dna-pairs" role="group" aria-label="Combinación de artistas en SongDNA">
+            <button type="button" aria-pressed="true" data-a="Bad Bunny" data-b="Tainy" data-b1="Data · Colaboraciones" data-b2="Mora · Eladio Carrión" data-b3="Rauw Alejandro · Feid">Bad Bunny × Tainy</button>
+            <button type="button" aria-pressed="false" data-a="Daft Punk" data-b="The Weeknd" data-b1="Starboy · I Feel It Coming" data-b2="Justice · Gesaffelstein" data-b3="Kavinsky · Pharrell">Daft Punk × The Weeknd</button>
+            <button type="button" aria-pressed="false" data-a="Peso Pluma" data-b="Natanael Cano" data-b1="PRC · AMG" data-b2="Junior H · Gabito" data-b3="Fuerza Regida · Tito">Peso Pluma × Natanael</button>
+          </div>
+        </div>
+        <div class="dna-card" aria-live="polite">
+          <div class="dna-top">
+            <span id="dna-a">Bad Bunny</span>
+            <small>Doble Hélice · SongDNA</small>
+            <span id="dna-b">Tainy</span>
+          </div>
+          <div class="dna-rung"><span class="dna-bar l" style="width:82%"></span><span class="dna-node">1</span><span class="dna-bar" style="width:66%"></span></div>
+          <div class="dna-lbl" id="dna-r1">Data · Colaboraciones</div>
+          <div class="dna-rung"><span class="dna-bar l" style="width:58%"></span><span class="dna-node">2</span><span class="dna-bar" style="width:88%"></span></div>
+          <div class="dna-lbl" id="dna-r2">Mora · Eladio Carrión</div>
+          <div class="dna-rung"><span class="dna-bar l" style="width:74%"></span><span class="dna-node">3</span><span class="dna-bar" style="width:72%"></span></div>
+          <div class="dna-lbl" id="dna-r3">Rauw Alejandro · Feid</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="map-sec night" id="mapa" aria-labelledby="map-h">
+    <div class="container">
+      <div class="head">
+        <div>
+          <h2 id="map-h">Qué suena en cada país.</h2>
+          <p>Toca un pin en el mapa musical mundial para ver el #1 del momento.</p>
+        </div>
+        <div class="map-readout" aria-live="polite">
+          <small id="map-country">MÉXICO · TOP #1</small>
+          <b id="map-hit">Si Antes Te Hubiera Conocido — KAROL G</b>
+        </div>
+      </div>
+      <div class="map-canvas" id="map-pins">
+        <button type="button" class="map-pin" aria-pressed="false" style="left:21%;top:40%" data-c="ESTADOS UNIDOS · TOP #1" data-h="Die With A Smile — Lady Gaga & Bruno Mars">US</button>
+        <button type="button" class="map-pin" aria-pressed="true" style="left:22%;top:55%" data-c="MÉXICO · TOP #1" data-h="Si Antes Te Hubiera Conocido — KAROL G">MX</button>
+        <button type="button" class="map-pin" aria-pressed="false" style="left:33%;top:72%" data-c="BRASIL · TOP #1" data-h="São Paulo — The Weeknd & Anitta">BR</button>
+        <button type="button" class="map-pin" aria-pressed="false" style="left:47%;top:38%" data-c="ESPAÑA · TOP #1" data-h="La Plena — W Sound">ES</button>
+        <button type="button" class="map-pin" aria-pressed="false" style="left:82%;top:42%" data-c="JAPÓN · TOP #1" data-h="APT. — ROSÉ & Bruno Mars">JP</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="together-sec" id="juntos" aria-labelledby="juntos-h">
+    <div class="container">
+      <div class="cols">
+        <div>
+          <h2 id="juntos-h">Misma canción, al mismo segundo.</h2>
+          <p class="lead">Crea una sala con código, aprueba quién entra o únete a salas públicas por género con chat en vivo, sin necesitar cuenta.</p>
+          <div class="seg" id="jt-rooms" role="group" aria-label="Salas públicas de ejemplo">
+            <button type="button" aria-pressed="true" data-code="DZY-84K" data-tag="Lo-fi nocturno · 6 oyentes" data-song="Nights — Frank Ocean">Sala Lo-fi (6)</button>
+            <button type="button" aria-pressed="false" data-code="REG-209" data-tag="Reguetón clásico · 12 oyentes" data-song="Gasolina — Daddy Yankee">Sala Fiesta (12)</button>
+            <button type="button" aria-pressed="false" data-code="RCK-512" data-tag="Rock en español · 4 oyentes" data-song="De Música Ligera — Soda Stereo">Sala Rock (4)</button>
+          </div>
+        </div>
+        <div class="room-card" aria-live="polite">
+          <div class="room-top">
+            <span id="jt-tag">Lo-fi nocturno · 6 oyentes</span>
+            <span class="room-code" id="jt-code">DZY-84K</span>
+          </div>
+          <div class="room-song" id="jt-song">Nights — Frank Ocean</div>
+          <div class="room-chat">
+            <div><b>Alex:</b> ¡Qué buena transición en el minuto 3:30!</div>
+            <div><b>Sofía:</b> Agregué la siguiente a la cola de la sala.</div>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -621,6 +1072,84 @@ footer small { color: var(--color-night-muted); font-size: var(--text-sm); }
               <li>Controla la música desde el sofá</li>
             </ol>
           </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="tm" id="tiempo" aria-labelledby="tm-h">
+    <div class="container">
+      <div class="cols">
+        <div class="tm-deck">
+          <div class="tm-vinyl" aria-hidden="true">
+            <div class="tm-core">
+              <div><b id="tm-year">1994</b><small id="tm-era">CD</small></div>
+            </div>
+          </div>
+          <div class="tm-desc" id="tm-desc">Grunge, CD y eurodance</div>
+        </div>
+        <div>
+          <h2 id="tm-h">Viaja a cualquier década.</h2>
+          <p class="lead">Desde 1960 hasta hoy. Elige un año en la Máquina del Tiempo y Dezzy mezcla los éxitos de esa época con las canciones tuyas que encajan.</p>
+          <div class="seg" id="tm-eras" role="group" aria-label="Décadas de la Máquina del Tiempo">
+            <button type="button" aria-pressed="false" data-year="1968" data-era="Radio" data-desc="Radio, twist y los primeros vinilos">60s · Radio</button>
+            <button type="button" aria-pressed="false" data-year="1977" data-era="Vinilo" data-desc="Disco, funk y rock en vinilo">70s · Vinilo</button>
+            <button type="button" aria-pressed="false" data-year="1985" data-era="Neón" data-desc="Neon synthwave y electropop">80s · Neón</button>
+            <button type="button" aria-pressed="true" data-year="1994" data-era="CD" data-desc="Grunge, CD y eurodance">90s · CD</button>
+            <button type="button" aria-pressed="false" data-year="2006" data-era="iPod" data-desc="La era del iPod y Winamp">00s · iPod</button>
+            <button type="button" aria-pressed="false" data-year="2016" data-era="Streaming" data-desc="Streaming y pantallas de cristal">10s · Streaming</button>
+            <button type="button" aria-pressed="false" data-year="2024" data-era="Holograma" data-desc="IA, wearables y sonido holográfico">20s · Holograma</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="aod-sec night" id="aod" aria-labelledby="aod-h">
+    <div class="container">
+      <div class="cols">
+        <div>
+          <h2 id="aod-h">Always-On Display AMOLED.</h2>
+          <p class="lead">Reloj minimalista sobre negro puro con letra tenue o portada discreta para dejar el móvil encendido sin gastar batería.</p>
+          <div class="seg" id="aod-modes" role="group" aria-label="Modos de pantalla Always-On">
+            <button type="button" aria-pressed="true" data-m="letra">Reloj + Letra</button>
+            <button type="button" aria-pressed="false" data-m="reloj">Solo Reloj</button>
+            <button type="button" aria-pressed="false" data-m="tenue">Brillo nocturno</button>
+          </div>
+        </div>
+        <div class="aod-screen" id="aod-box">
+          <small>Always-On · AMOLED</small>
+          <div>
+            <div class="aod-clock">17:42</div>
+            <div class="aod-sub" id="aod-sub">«Cada palabra se enciende justo cuando suena.»</div>
+          </div>
+          <div>
+            <div class="aod-bar"><i></i></div>
+            <small>Tu canción · Tu artista favorito</small>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="stats-sec" id="stats" aria-labelledby="stats-h">
+    <div class="container">
+      <div class="cols">
+        <div>
+          <h2 id="stats-h">Tu año en música, sin esperas.</h2>
+          <p class="lead">Horas reales, racha de días y mapa de calor calculados localmente en tu dispositivo, sin esperar a diciembre.</p>
+          <div class="seg" id="st-periods" role="group" aria-label="Periodo de estadísticas">
+            <button type="button" aria-pressed="false" data-h="14 h 20 min" data-s="7 días">Semana</button>
+            <button type="button" aria-pressed="true" data-h="48 h 12 min" data-s="19 días">Mes</button>
+            <button type="button" aria-pressed="false" data-h="412 h 05 min" data-s="43 días">Año</button>
+          </div>
+        </div>
+        <div class="stats-card" aria-live="polite">
+          <div class="stats-top">
+            <div><small>Tiempo escuchado</small><b id="st-hrs">48 h 12 min</b></div>
+            <div><small>Mejor racha</small><b id="st-str">19 días</b></div>
+          </div>
+          <div class="heat-grid" id="heat-grid" aria-hidden="true"></div>
         </div>
       </div>
     </div>
@@ -658,13 +1187,15 @@ footer small { color: var(--color-night-muted); font-size: var(--text-sm); }
       <div class="top">
         <div>
           <h2>Hazla tuya.</h2>
-          <p class="lead">Casi todo en Dezzy se puede cambiar. Prueba aquí mismo.</p>
+          <p class="lead">Casi todo en Dezzy se puede cambiar: reproductor, icono, visualizador, tema de la app y fondos desde Pinterest.</p>
           <h3>Reproductor</h3>
           <div class="seg" role="group" aria-label="Estilo del reproductor" data-for="#pv" data-key="style">
             <button type="button" aria-pressed="true" data-val="cine">Cinemático</button>
             <button type="button" aria-pressed="false" data-val="expresivo">Expresivo</button>
             <button type="button" aria-pressed="false" data-val="moderno">Moderno</button>
             <button type="button" aria-pressed="false" data-val="minimo">Mínimo</button>
+            <button type="button" aria-pressed="false" data-val="ipod">iPod</button>
+            <button type="button" aria-pressed="false" data-val="auto">Modo Auto</button>
           </div>
         </div>
         <div class="preview" id="pv" data-style="cine" role="img" aria-label="Vista previa del reproductor con el estilo elegido">
@@ -710,6 +1241,67 @@ footer small { color: var(--color-night-muted); font-size: var(--text-sm); }
           </div>
         </div>
       </div>
+      <div class="row3">
+        <div>
+          <h3>Tema de interfaz y Pinterest</h3>
+          <p class="lead">Cambia entre Material 3, cristal LiquidGlass o matriz Nothing OS, y fija un pin de Pinterest como fondo.</p>
+          <div class="seg" role="group" aria-label="Tema de la aplicación" data-for="#ui-shell" data-key="ui" id="ui-seg">
+            <button type="button" aria-pressed="true" data-val="m3">Normal</button>
+            <button type="button" aria-pressed="false" data-val="glass">LiquidGlass</button>
+            <button type="button" aria-pressed="false" data-val="nothing">Nothing OS</button>
+          </div>
+        </div>
+        <div class="ui-shell" id="ui-shell" data-ui="m3" aria-live="polite">
+          <div class="top-row">
+            <span id="ui-tag">Material 3 · Estándar</span>
+            <span class="pin-tag">Fondo Pinterest ✓</span>
+          </div>
+          <div class="ui-title">Inicio</div>
+          <div class="ui-grid">
+            <span>Selecciones rápidas</span>
+            <span>Máquina del Tiempo</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="mini-sec" id="mini" aria-labelledby="mini-h">
+    <div class="container">
+      <div class="cols">
+        <div>
+          <h2 id="mini-h">Flota en tu escritorio y conecta todo.</h2>
+          <p class="lead">En Windows, el mini reproductor pasa de barra compacta a tarjeta con letra sincronizada, y se conecta con Discord RPC, Last.fm, ListenBrainz y Chromecast.</p>
+          <div class="actions">
+            <button type="button" class="btn btn-primary btn-sm" id="mini-toggle">Expandir con letra (M)</button>
+          </div>
+          <div class="int-badges">
+            <span>Discord RPC ✓</span>
+            <span>Last.fm ✓</span>
+            <span>ListenBrainz ✓</span>
+            <span>Chromecast ✓</span>
+          </div>
+        </div>
+        <div>
+          <div class="mini-box">
+            <div class="mini-lyr" id="mini-lyr" hidden>
+              <b>Cada palabra se enciende justo cuando suena.</b>
+              <span>Sube el volumen, que esta es la buena.</span>
+            </div>
+            <div class="mini-row">
+              <div class="mini-info">
+                <span class="mini-badge">d</span>
+                <div><b>Tu canción</b><small>Dezzy Mini · Windows</small></div>
+              </div>
+              <div class="mini-ctl" aria-hidden="true">
+                <span>⏮</span>
+                <span class="pp">❚❚</span>
+                <span>⏭</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -721,8 +1313,9 @@ footer small { color: var(--color-night-muted); font-size: var(--text-sm); }
         <tbody>
           <tr><th scope="row">Entre canciones</th><td class="was">un anuncio</td><td class="now">la siguiente</td></tr>
           <tr><th scope="row">Para empezar</th><td class="was">crear una cuenta</td><td class="now">abrir y escuchar</td></tr>
+          <tr><th scope="row">El audio</th><td class="was">sin control real</td><td class="now">DSP C++20 y karaoke</td></tr>
           <tr><th scope="row">El precio</th><td class="was">una suscripción</td><td class="now">gratis</td></tr>
-          <tr><th scope="row">El código</th><td class="was">cerrado</td><td class="now">abierto, GPL-3.0</td></tr>
+          <tr><th scope="row">Licencia</th><td class="was">propietario cerrado</td><td class="now">GPL-3.0 (Android) · PolyForm Strict (PC)</td></tr>
         </tbody>
       </table>
     </div>
@@ -732,11 +1325,12 @@ footer small { color: var(--color-night-muted); font-size: var(--text-sm); }
     <div class="container">
       <h2 id="faq-h">Preguntas.</h2>
       <div>
-        <details><summary>¿De verdad es gratis?</summary><p>Sí. Sin anuncios, sin suscripción y con el código abierto bajo licencia GPL-3.0.</p></details>
+        <details><summary>¿De verdad es gratis?</summary><p>Sí. Sin anuncios ni suscripciones. Android tiene código abierto bajo licencia GNU GPL v3.0 y la app de Windows se distribuye gratis para uso personal bajo PolyForm Strict 1.0.0.</p></details>
         <details><summary>¿Necesito una cuenta?</summary><p>No. Abres y escuchas. Si quieres traer tus listas, inicia sesión con YouTube o con Spotify.</p></details>
-        <details><summary>¿Funciona sin internet?</summary><p>Sí. Descarga tus canciones y escúchalas donde no haya señal.</p></details>
+        <details><summary>¿Funciona sin internet?</summary><p>Sí. Descarga tus canciones junto con sus letras sincronizadas y escúchalas donde no haya señal.</p></details>
+        <details><summary>¿Cómo funciona la burbuja de reconocimiento?</summary><p>Al activarla sobre otra app como TikTok o Reels, escucha el audio interno del dispositivo (Android 10+) o el micrófono y te muestra qué canción suena sin salir del vídeo.</p></details>
         <details><summary>¿Qué necesito para el DJ?</summary><p>Una clave gratuita de Gemini, de Google. La app te lleva paso a paso para crearla y ponerla. Para hablarte, el DJ envía a Gemini, con tu clave, las canciones que suenan y lo que le cuentas que te gusta.</p></details>
-        <details><summary>¿En qué dispositivos va?</summary><p>En Android 6.0 o superior y en Windows. Con Dezzy Connect el móvil controla el ordenador.</p></details>
+        <details><summary>¿En qué dispositivos va?</summary><p>En Android 8.0 o superior (v3.0.9) y en Windows (v0.2.0). Con Dezzy Connect el móvil controla el ordenador mediante un código QR.</p></details>
         <details><summary>¿Qué hace con mis datos?</summary><p>Nada. Dezzy no rastrea lo que escuchas ni recoge tus datos.</p></details>
       </div>
     </div>
@@ -749,12 +1343,12 @@ footer small { color: var(--color-night-muted); font-size: var(--text-sm); }
         <div class="blk ink edge brand-blk s8">
           <div class="logo">DEZZY*</div>
           <p>Obsession was always the key.</p>
-          <span class="sticker">GPL-3.0 ✕ gratis</span>
+          <span class="sticker">sin anuncios ✕ gratis</span>
         </div>
         <a class="blk s4" href="https://github.com/dezzy-music/Dezzy/releases/latest">
-          <span class="lbl">Versión</span>
-          <span class="val">3.0.8</span>
-          <span class="chip">Estable</span>
+          <span class="lbl">Android · Windows</span>
+          <span class="val">3.0.9</span>
+          <span class="chip">PC 0.2.0 · Estable</span>
         </a>
         <a class="blk grey person s6" href="https://github.com/dezzy-music">
           <img class="face" src="https://github.com/dezzy-music.png?size=160" alt="Foto de Jhonny Hernández" width="72" height="72" loading="lazy">
@@ -773,11 +1367,11 @@ footer small { color: var(--color-night-muted); font-size: var(--text-sm); }
         <a class="blk grey sq s3" href="https://www.facebook.com/share/18nog3EfkG/"><span class="val">FB</span><span class="lbl">Facebook</span></a>
         <div class="blk cross sq s3" role="img" aria-label="Cruz"><svg viewBox="0 0 24 24"><path d="M10 2h4v6h6v4h-6v10h-4V12H4V8h6z"/></svg></div>
         <a class="blk row-link s4" href="https://github.com/dezzy-music/Dezzy/blob/master/LICENSE">
-          <span><span class="lbl">Licencia</span><span class="name">GNU GPL v3.0</span></span><svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h14v14h-3V9.1L6.1 20 4 17.9 14.9 7H6z"/></svg>
+          <span><span class="lbl">Licencias</span><span class="name">GPL-3.0 · PolyForm</span></span><svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h14v14h-3V9.1L6.1 20 4 17.9 14.9 7H6z"/></svg>
         </a>
         <div class="blk ink edge s3"><span class="name">Jesus Christ</span><span>loves you</span></div>
         <a class="blk row-link s5" href="https://dezzy.space"><span class="name">dezzy.space</span><svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h14v14h-3V9.1L6.1 20 4 17.9 14.9 7H6z"/></svg></a>
-        <div class="blk s4"><span class="lbl">Hecho con</span><span class="name">Kotlin y Jetpack Compose</span></div>
+        <div class="blk s4"><span class="lbl">Móvil</span><span class="name">Kotlin, Compose y C++20</span></div>
         <div class="blk ink edge s4"><span class="lbl">Escritorio</span><span class="name">Electron, para Windows</span></div>
         <div class="blk grey s4"><span class="lbl">Basado en</span><span class="name">OpenTune</span></div>
       </div>
@@ -787,13 +1381,33 @@ footer small { color: var(--color-night-muted); font-size: var(--text-sm); }
 
   <section class="close" id="descargar">
     <div class="container">
-      <h2>Ponle play hoy mismo.</h2>
       <div>
-        <p class="facts">Dezzy 3.0.8 para Android 6.0 o superior y para Windows.</p>
-        <div class="actions">
-          <a class="btn btn-primary" href="https://github.com/dezzy-music/Dezzy/releases/latest">Descargar para Android</a>
-          <a class="btn btn-ghost" href="https://github.com/dezzy-music/Dezzy/releases">Descargar para Windows</a>
-        </div>
+        <h2>Ponle play hoy mismo.</h2>
+        <p class="facts">Elige tu plataforma: cada versión llega lista para instalar, sin cuentas ni anuncios.</p>
+      </div>
+      <div class="dl-grid">
+        <article class="dl-card ink">
+          <div>
+            <div class="dl-meta"><span>Android · .APK</span><span class="dl-ver">v3.0.9</span></div>
+            <h3>Dezzy móvil</h3>
+            <p>Motor DSP C++20, Isla Dinámica LiquidGlass, burbuja de reconocimiento, Modo Auto, iPod y descargas con letras. Android 8.0+.</p>
+          </div>
+          <div class="dl-foot">
+            <small>GNU GPL v3.0</small>
+            <a class="btn btn-primary btn-sm" href="https://github.com/dezzy-music/Dezzy/releases/latest">Descargar .apk</a>
+          </div>
+        </article>
+        <article class="dl-card">
+          <div>
+            <div class="dl-meta"><span>Windows · .EXE</span><span class="dl-ver">v0.2.0</span></div>
+            <h3>Dezzy escritorio</h3>
+            <p>Canvas de artistas, DJ con voz, Chromecast, Máquina del Tiempo y código QR para Dezzy Connect.</p>
+          </div>
+          <div class="dl-foot">
+            <small>PolyForm Strict 1.0.0</small>
+            <a class="btn btn-primary btn-sm" href="https://github.com/dezzy-music/Dezzy/releases">Descargar .exe</a>
+          </div>
+        </article>
       </div>
     </div>
   </section>
@@ -807,7 +1421,7 @@ footer small { color: var(--color-night-muted); font-size: var(--text-sm); }
       <li><a href="https://github.com/dezzy-music/Dezzy/releases">Versiones</a></li>
       <li><a href="https://github.com/dezzy-music/Dezzy/issues">Avisar de un fallo</a></li>
     </ul>
-    <small>Software libre con licencia GPL-3.0, hecho a partir de OpenTune.</small>
+    <small>Android con licencia GPL-3.0 a partir de OpenTune · Escritorio con licencia PolyForm Strict 1.0.0.</small>
   </div>
 </footer>
 
@@ -821,11 +1435,13 @@ footer small { color: var(--color-night-muted); font-size: var(--text-sm); }
 </script>
 
 <script>
+const uiLabels = { m3: 'Material 3 · Estándar', glass: 'LiquidGlass · Puro Apple', nothing: 'Nothing OS 3.0 · Matriz de puntos' };
 document.querySelectorAll('.seg[data-for]').forEach((g) => {
   const target = document.querySelector(g.dataset.for);
   g.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
     g.querySelectorAll('button').forEach((o) => o.setAttribute('aria-pressed', o === b));
     target.dataset[g.dataset.key] = b.dataset.val;
+    if (g.id === 'ui-seg') document.getElementById('ui-tag').textContent = uiLabels[b.dataset.val];
   }));
 });
 </script>
@@ -857,6 +1473,141 @@ document.querySelectorAll('.seg[data-for]').forEach((g) => {
   };
   chips.forEach((b) => b.addEventListener('click', () => run(+b.dataset.ask)));
   typed.textContent = asks[0].text;
+})();
+</script>
+<script>
+(() => {
+  const barsWrap = document.getElementById('dsp-bars');
+  const base = [30, 46, 64, 78, 86, 72, 56, 44, 52, 68, 82, 94, 88, 72, 60, 48, 40, 56, 70, 76, 62, 46, 34, 28];
+  base.forEach((h) => { const i = document.createElement('i'); i.style.height = h + '%'; barsWrap.appendChild(i); });
+  const slider = document.getElementById('dsp-vocal');
+  const lbl = document.getElementById('dsp-mode-lbl');
+  const readout = document.getElementById('dsp-readout');
+  const btns = { flat: document.getElementById('dsp-flat'), bass: document.getElementById('dsp-bass'), karaoke: document.getElementById('dsp-karaoke'), acapella: document.getElementById('dsp-acapella') };
+  let subBass = false;
+  const mark = (key) => Object.entries(btns).forEach(([k, el]) => el.setAttribute('aria-pressed', k === key));
+  const render = () => {
+    const v = +slider.value;
+    lbl.textContent = v === 0 ? 'Original (0%)' : v < 0 ? `Karaoke (${v}%)` : `Acapella (+${v}%)`;
+    [...barsWrap.children].forEach((b, idx) => {
+      const isBass = idx < 5, isMid = idx >= 7 && idx <= 17;
+      let h = base[idx];
+      if (v < 0 && isMid) h *= (1 + v / 120);
+      if (v > 0 && !isMid) h *= (1 - v / 125);
+      if (subBass && isBass) h = Math.min(100, h + 24);
+      b.style.height = Math.max(10, Math.round(h)) + '%';
+      b.style.opacity = (v > 25 && !isMid) || (v < -25 && isMid) ? '0.28' : '1';
+    });
+    readout.textContent = `${v > 0 ? '+' : ''}${Math.round(v / 10)} dB Mid/Side · Sub-Bass ${subBass ? 'ON' : 'OFF'}`;
+  };
+  slider.addEventListener('input', () => { mark(slider.value == 0 && !subBass ? 'flat' : ''); render(); });
+  btns.flat.addEventListener('click', () => { slider.value = 0; subBass = false; mark('flat'); render(); });
+  btns.bass.addEventListener('click', () => { slider.value = 0; subBass = true; mark('bass'); render(); });
+  btns.karaoke.addEventListener('click', () => { slider.value = -90; subBass = false; mark('karaoke'); render(); });
+  btns.acapella.addEventListener('click', () => { slider.value = 90; subBass = false; mark('acapella'); render(); });
+  render();
+})();
+</script>
+<script>
+(() => {
+  const pill = document.getElementById('island-pill');
+  const fab = document.getElementById('bubble-fab');
+  const card = document.getElementById('detect-card');
+  const note = document.getElementById('island-note');
+  const setIsland = (open) => { pill.dataset.open = open ? 'true' : 'false'; };
+  pill.addEventListener('click', () => setIsland(pill.dataset.open !== 'true'));
+  document.getElementById('btn-island').addEventListener('click', () => setIsland(pill.dataset.open !== 'true'));
+  const detect = () => {
+    fab.classList.add('listening');
+    card.hidden = true;
+    note.textContent = 'Escuchando audio del dispositivo (Android 10+)…';
+    setTimeout(() => {
+      fab.classList.remove('listening');
+      card.hidden = false;
+      document.getElementById('island-song').textContent = 'Midnight City';
+      document.getElementById('island-art').textContent = 'M83 · Reconocida';
+      setIsland(true);
+      note.textContent = 'Canción identificada sin salir de la otra app.';
+    }, 1050);
+  };
+  fab.addEventListener('click', detect);
+  document.getElementById('btn-bubble').addEventListener('click', detect);
+})();
+</script>
+<script>
+(() => {
+  const btns = document.querySelectorAll('#tm-eras button');
+  btns.forEach((b) => b.addEventListener('click', () => {
+    btns.forEach((o) => o.setAttribute('aria-pressed', o === b));
+    document.getElementById('tm-year').textContent = b.dataset.year;
+    document.getElementById('tm-era').textContent = b.dataset.era;
+    document.getElementById('tm-desc').textContent = b.dataset.desc;
+  }));
+})();
+</script>
+<script>
+(() => {
+  const bindSeg = (sel, fn) => {
+    const btns = document.querySelectorAll(sel + ' button');
+    btns.forEach((b) => b.addEventListener('click', () => {
+      btns.forEach((o) => o.setAttribute('aria-pressed', o === b));
+      fn(b);
+    }));
+  };
+
+  bindSeg('#q-btns', (b) => {
+    document.getElementById('q-name').textContent = b.dataset.name;
+    document.getElementById('q-br').textContent = b.dataset.br;
+    document.getElementById('q-hz').textContent = b.dataset.hz;
+    document.getElementById('q-mb').textContent = b.dataset.mb;
+    document.getElementById('q-bar').style.width = b.dataset.pct + '%';
+  });
+
+  bindSeg('#tr-langs', (b) => {
+    const lang = b.dataset.l;
+    document.querySelectorAll('.tr-sub').forEach((el) => {
+      el.hidden = lang === 'off';
+      if (lang !== 'off') el.textContent = el.dataset[lang];
+    });
+  });
+
+  bindSeg('#dna-pairs', (b) => {
+    document.getElementById('dna-a').textContent = b.dataset.a;
+    document.getElementById('dna-b').textContent = b.dataset.b;
+    document.getElementById('dna-r1').textContent = b.dataset.b1;
+    document.getElementById('dna-r2').textContent = b.dataset.b2;
+    document.getElementById('dna-r3').textContent = b.dataset.b3;
+  });
+
+  bindSeg('#map-pins', (b) => {
+    document.getElementById('map-country').textContent = b.dataset.c;
+    document.getElementById('map-hit').textContent = b.dataset.h;
+  });
+
+  bindSeg('#jt-rooms', (b) => {
+    document.getElementById('jt-code').textContent = b.dataset.code;
+    document.getElementById('jt-tag').textContent = b.dataset.tag;
+    document.getElementById('jt-song').textContent = b.dataset.song;
+  });
+
+  bindSeg('#aod-modes', (b) => {
+    document.getElementById('aod-box').style.opacity = b.dataset.m === 'tenue' ? '0.45' : '1';
+    document.getElementById('aod-sub').hidden = b.dataset.m === 'reloj';
+  });
+
+  const grid = document.getElementById('heat-grid');
+  [0,1,2,3,1,2,3,2,0,1,3,3,2,1, 1,2,3,2,1,0,2,3,3,2,1,2,3,2, 0,1,1,2,3,3,2,1,2,3,2,1,0,2, 2,3,1,0,2,3,2,1,3,2,1,2,3,3]
+    .forEach((lvl) => { const d = document.createElement('div'); d.className = `heat-cell h${lvl}`; grid.appendChild(d); });
+  bindSeg('#st-periods', (b) => {
+    document.getElementById('st-hrs').textContent = b.dataset.h;
+    document.getElementById('st-str').textContent = b.dataset.s;
+  });
+
+  document.getElementById('mini-toggle').addEventListener('click', (e) => {
+    const lyr = document.getElementById('mini-lyr');
+    lyr.hidden = !lyr.hidden;
+    e.currentTarget.textContent = lyr.hidden ? 'Expandir con letra (M)' : 'Compactar a barra (M)';
+  });
 })();
 </script>
 </body>

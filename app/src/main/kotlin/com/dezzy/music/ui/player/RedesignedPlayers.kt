@@ -44,6 +44,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -52,7 +53,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.dezzy.music.ui.component.glass.DezzyIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -65,7 +66,6 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -80,12 +80,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PointMode
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
@@ -134,7 +135,14 @@ import com.dezzy.music.ui.component.BottomSheetState
 import com.dezzy.music.ui.component.ConnectDeviceBottomSheet
 import com.dezzy.music.ui.component.DevicesButton
 import com.dezzy.music.ui.component.LocalSliderTrackBase
+import com.dezzy.music.ui.component.glass.DezzyGlassContainer
+import com.dezzy.music.ui.component.glass.DezzyGlassSurfaceButton
 import com.dezzy.music.ui.component.rememberCastingRouteName
+import com.dezzy.music.ui.theme.NothingOledBlack
+import com.dezzy.music.ui.theme.NothingPaperLight
+import com.dezzy.music.ui.theme.NothingVermilion
+import com.dezzy.music.ui.theme.isCustomStyledTheme
+import com.dezzy.music.ui.theme.isNothingTheme
 import com.dezzy.music.ui.utils.highRes
 import com.dezzy.music.utils.AudioSpectrumEngine
 import com.dezzy.music.utils.makeTimeString
@@ -149,6 +157,7 @@ import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.hazeSource
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.sin
 import kotlin.random.Random
 
@@ -157,7 +166,7 @@ import kotlin.random.Random
  * design/dezzy-android-reproductor-estilos-nuevos-bocetos.html):
  *
  *  - Cinemático (V4) = B «Póster»: carátula/canvas a sangre con zoom lento y grano.
- *  - Expresivo  (V6) = C «Tipografía viva»: título gigante que late con el audio.
+ *  - Expresivo  (V6) = D «Monolith Bento»: grilla modular, espectro vivo, ficha códec y Oswald estático.
  *  - Moderno    (V2) = A «Cristal»: fondo desenfocado y panel de cristal.
  *  - Mínimo     (V3) = A «Papel»: fondo plano, letra fina, iconos que se encienden.
  *
@@ -692,23 +701,22 @@ private fun CinematicPosterPlayer(
             )
             StyledIcon(R.drawable.skip_previous, "Anterior", ink, playerConnection::seekToPrevious, Modifier.size(56.dp), 36.dp)
             // Play blanco sólido (negro en claro): el único elemento con relleno.
-            Surface(
+            DezzyGlassSurfaceButton(
                 onClick = { playerConnection.playOrReplay() },
                 shape = CircleShape,
-                color = ink,
-                contentColor = base,
+                normalContainerColor = ink,
+                normalContentColor = base,
+                prominent = true,
                 modifier = Modifier.size(70.dp),
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    if (playbackState == Player.STATE_BUFFERING) {
-                        CircularProgressIndicator(modifier = Modifier.size(32.dp), color = base, strokeWidth = 3.dp)
-                    } else {
-                        Icon(
-                            painter = painterResource(playIcon(isPlaying, playbackState)),
-                            contentDescription = if (isPlaying) "Pausar" else "Reproducir",
-                            modifier = Modifier.size(36.dp),
-                        )
-                    }
+                if (playbackState == Player.STATE_BUFFERING) {
+                    CircularProgressIndicator(modifier = Modifier.size(32.dp), color = base, strokeWidth = 3.dp)
+                } else {
+                    Icon(
+                        painter = painterResource(playIcon(isPlaying, playbackState)),
+                        contentDescription = if (isPlaying) "Pausar" else "Reproducir",
+                        modifier = Modifier.size(36.dp),
+                    )
                 }
             }
             StyledIcon(R.drawable.skip_next, "Siguiente", ink, playerConnection::seekToNext, Modifier.size(56.dp), 36.dp)
@@ -866,6 +874,43 @@ private fun FilmGrain(color: Color, modifier: Modifier = Modifier) {
 
 // ─────────────────────── Expresivo · C «Tipografía viva» ───────────────────────
 
+// ─────────────────────── Expresivo · D «Monolith Bento» ───────────────────────
+
+@Immutable
+private data class ExpressivePalette(
+    val background: Color,
+    val accent: Color,
+    val onAccent: Color,
+    val inkStrong: Color,
+    val dim: Color,
+    val tileBg: Color,
+    val tileBorder: Color,
+)
+
+private fun buildExpressivePalette(dark: Boolean, isNothing: Boolean, tones: ArtTones): ExpressivePalette {
+    val background = when {
+        isNothing && dark -> lerp(NothingOledBlack, tones.dark, 0.22f)
+        isNothing -> lerp(NothingPaperLight, tones.light, 0.16f)
+        dark -> lerp(Color(0xFF081210), tones.dark, 0.48f)
+        else -> lerp(Color.White, tones.light, 0.26f)
+    }
+    val accent = when {
+        isNothing -> lerp(NothingVermilion, tones.vibrant, 0.28f)
+        dark -> lerp(tones.light, Color.White, 0.22f)
+        else -> lerp(tones.vibrant, Color.Black, 0.42f)
+    }
+    val onAccent = if (accent.luminance() > 0.52f) Color(0xFF04241E) else Color.White
+    val inkStrong = when {
+        dark -> Color.White
+        isNothing -> Color(0xFF111111)
+        else -> lerp(accent, Color.Black, 0.52f)
+    }
+    val dim = inkStrong.copy(alpha = 0.72f)
+    val tileBg = if (dark) Color.White.copy(alpha = 0.08f) else accent.copy(alpha = 0.09f)
+    val tileBorder = accent.copy(alpha = if (dark) 0.24f else 0.22f)
+    return ExpressivePalette(background, accent, onAccent, inkStrong, dim, tileBg, tileBorder)
+}
+
 @Composable
 private fun ExpressiveTypePlayer(
     actions: StyledPlayerActions,
@@ -884,106 +929,114 @@ private fun ExpressiveTypePlayer(
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     val dark = isDarkPlayer()
+    val isNothing = isNothingTheme()
     val tones = rememberArtTones(metadata?.thumbnailUrl, MaterialTheme.colorScheme.primary)
-    // Oscuro: fondo profundo del color de la carátula y acento pastel (como el boceto).
-    // Claro: tono claro de la carátula y el título en su color fuerte.
-    val background = if (dark) lerp(Color(0xFF0B0F10), tones.dark, 0.45f) else lerp(Color.White, tones.light, 0.32f)
-    val accent = if (dark) lerp(tones.light, Color.White, 0.25f) else lerp(tones.vibrant, Color.Black, 0.38f)
-    val onAccent = if (dark) background else Color.White
-    val dim = if (dark) Color.White.copy(alpha = 0.72f) else lerp(accent, Color.Black, 0.35f).copy(alpha = 0.8f)
+    val palette = remember(dark, isNothing, tones) { buildExpressivePalette(dark, isNothing, tones) }
     val canvas = rememberCanvasUrls(metadata, seek.duration)
-
-    // El ancho del título late con la energía de los graves.
-    val energy = rememberAudioEnergy(active = actions.state.isExpanded, isPlaying = isPlaying)
+    val bandsState = rememberAudioBands(active = actions.state.isExpanded, isPlaying = isPlaying)
 
     val year = currentSong?.song?.year ?: currentSong?.album?.year
     val quality = codecLabel(currentFormat?.mimeType)
-
-    val pill: @Composable (Modifier) -> Unit = { pillModifier ->
-        StyledArtwork(
-            metadata = metadata,
-            canvas = canvas,
-            isPlaying = isPlaying,
-            modifier = pillModifier
-                .clip(RoundedCornerShape(percent = 50))
-                .background(accent.copy(alpha = 0.15f))
-                .swipeToSkip(playerConnection),
-        )
-    }
+    val bitrateKbps = currentFormat?.bitrate?.takeIf { it > 0 }?.let { "${it / 1000}" }
+    val codecTitle = listOfNotNull(quality, bitrateKbps).joinToString(" · ").ifBlank { "AUDIO" }
+    val codecSub = listOfNotNull(year?.toString(), "Matrix ↗").joinToString(" · ")
 
     val topBar: @Composable () -> Unit = {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 4.dp),
+                .padding(horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            StyledIcon(R.drawable.expand_more, "Contraer reproductor", dim, actions::collapse)
+            StyledIcon(R.drawable.expand_more, "Contraer reproductor", palette.dim, actions::collapse)
             Spacer(Modifier.weight(1f))
-            VideoToggle(tint = dim, activeTint = accent)
-            StyledIcon(R.drawable.more_vert, "Más opciones", dim, actions.onMenuClick)
+            VideoToggle(tint = palette.dim, activeTint = palette.accent)
+            StyledIcon(R.drawable.more_vert, "Más opciones", palette.dim, actions.onMenuClick)
         }
     }
 
-    val nowInfo: @Composable ColumnScope.() -> Unit = {
-        Text(
-            text = "AHORA",
-            fontSize = 12.sp,
-            letterSpacing = 2.sp,
-            fontWeight = FontWeight.Bold,
-            color = accent,
+    val bentoHeader: @Composable (Modifier) -> Unit = { headerModifier ->
+        ExpressiveBentoHeader(
+            metadata = metadata,
+            canvas = canvas,
+            isPlaying = isPlaying,
+            bands = bandsState.first,
+            frameVersion = bandsState.second,
+            codecTitle = codecTitle,
+            codecSub = codecSub,
+            palette = palette,
+            onSwipeSkip = playerConnection,
+            onVisualizerClick = actions.onVisualizerClick,
+            modifier = headerModifier,
         )
-        Spacer(Modifier.height(4.dp))
-        metadata?.album?.title?.takeIf { it.isNotBlank() }?.let { album ->
-            Text(
-                text = album,
-                fontSize = 15.sp,
-                lineHeight = 19.sp,
-                color = dim,
+    }
+
+    val titleBlock: @Composable () -> Unit = {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            // Título estático en Oswald condensado (sin latido ni escala animada).
+            AutoShrinkText(
+                text = metadata?.title.orEmpty().uppercase(),
+                maxSize = 54.sp,
+                minSize = 26.sp,
                 maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.clickable(role = Role.Button) { actions.openAlbum(metadata) },
+                style = TextStyle(
+                    fontFamily = NarrowDisplayFamily,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-1).sp,
+                ),
+                color = palette.inkStrong,
+                lineHeightRatio = 0.90f,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp),
             )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 20.dp, end = 12.dp, top = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                val artistsText = metadata?.artists?.joinToString { it.name }.orEmpty()
+                val albumTitle = metadata?.album?.title?.takeIf { it.isNotBlank() }
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = artistsText,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = palette.dim,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .weight(1f, fill = false)
+                            .clickable(role = Role.Button) { actions.openArtist(metadata) },
+                    )
+                    if (albumTitle != null) {
+                        Text(
+                            text = " · $albumTitle",
+                            fontSize = 14.sp,
+                            color = palette.dim.copy(alpha = palette.dim.alpha * 0.85f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .weight(1f, fill = false)
+                                .clickable(role = Role.Button) { actions.openAlbum(metadata) },
+                        )
+                    }
+                }
+                StyledIcon(
+                    iconRes = if (liked) R.drawable.favorite else R.drawable.favorite_border,
+                    description = if (liked) "Quitar de Me gusta" else "Me gusta",
+                    tint = if (liked) palette.accent else palette.dim,
+                    onClick = playerConnection::toggleLike,
+                    modifier = Modifier.size(40.dp),
+                    iconSize = 22.dp,
+                )
+            }
         }
-        val details = listOfNotNull(year?.toString(), quality).joinToString(" · ")
-        if (details.isNotBlank()) {
-            Text(text = details, fontSize = 15.sp, lineHeight = 19.sp, color = dim, maxLines = 1)
-        }
-    }
-
-    val title: @Composable () -> Unit = {
-        AutoShrinkText(
-            text = metadata?.title.orEmpty().uppercase(),
-            maxSize = 72.sp,
-            minSize = 34.sp,
-            maxLines = 3,
-            style = TextStyle(
-                fontFamily = NarrowDisplayFamily,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = (-1.5).sp,
-            ),
-            color = accent,
-            lineHeightRatio = 0.86f,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                // Se lee en dibujo: late sin recomponer. Nunca pasa del ancho real (máx. 1).
-                .graphicsLayer {
-                    scaleX = 0.9f + 0.1f * energy.value
-                    transformOrigin = TransformOrigin(0f, 0.5f)
-                },
-        )
-        Text(
-            text = metadata?.artists?.joinToString { it.name }.orEmpty(),
-            fontSize = 18.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = dim,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .padding(start = 20.dp, end = 20.dp, top = 4.dp)
-                .clickable(role = Role.Button) { actions.openArtist(metadata) },
-        )
     }
 
     val transport: @Composable () -> Unit = {
@@ -992,40 +1045,69 @@ private fun ExpressiveTypePlayer(
                 seek = seek,
                 mediaId = metadata?.id,
                 isPlaying = isPlaying,
-                activeColor = accent,
-                trackBase = accent,
-                timeColor = dim,
+                activeColor = palette.accent,
+                trackBase = palette.accent,
+                timeColor = palette.dim,
             )
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(14.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                // Play ancho: ocupa todo el espacio libre.
-                Surface(
+                TactileKeyButton(
+                    iconRes = R.drawable.skip_previous,
+                    description = "Anterior",
+                    palette = palette,
+                    onClick = playerConnection::seekToPrevious,
+                )
+                DezzyGlassSurfaceButton(
                     onClick = { playerConnection.playOrReplay() },
-                    shape = RoundedCornerShape(36.dp),
-                    color = accent,
-                    contentColor = onAccent,
+                    shape = RoundedCornerShape(16.dp),
+                    normalContainerColor = palette.accent,
+                    normalContentColor = palette.onAccent,
+                    prominent = true,
                     modifier = Modifier
                         .weight(1f)
-                        .height(72.dp),
+                        .height(60.dp),
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        if (playbackState == Player.STATE_BUFFERING) {
-                            CircularProgressIndicator(modifier = Modifier.size(36.dp), color = onAccent, strokeWidth = 3.dp)
-                        } else {
+                    if (playbackState == Player.STATE_BUFFERING) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(28.dp),
+                            color = palette.onAccent,
+                            strokeWidth = 2.5.dp,
+                        )
+                    } else {
+                        val stateLabel = when {
+                            playbackState == Player.STATE_ENDED -> "REPETIR"
+                            isPlaying -> "SONANDO"
+                            else -> "PAUSADO"
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
                             Icon(
                                 painter = painterResource(playIcon(isPlaying, playbackState)),
                                 contentDescription = if (isPlaying) "Pausar" else "Reproducir",
-                                modifier = Modifier.size(44.dp),
+                                modifier = Modifier.size(28.dp),
+                            )
+                            Text(
+                                text = stateLabel,
+                                fontSize = 12.sp,
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 1.sp,
                             )
                         }
                     }
                 }
-                ExpressiveSquareButton(R.drawable.skip_previous, "Anterior", accent, playerConnection::seekToPrevious)
-                ExpressiveSquareButton(R.drawable.skip_next, "Siguiente", accent, playerConnection::seekToNext)
+                TactileKeyButton(
+                    iconRes = R.drawable.skip_next,
+                    description = "Siguiente",
+                    palette = palette,
+                    onClick = playerConnection::seekToNext,
+                )
             }
         }
     }
@@ -1034,7 +1116,7 @@ private fun ExpressiveTypePlayer(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp),
+                .padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -1042,31 +1124,23 @@ private fun ExpressiveTypePlayer(
             StyledIcon(
                 R.drawable.shuffle,
                 if (shuffle) "Aleatorio activado" else "Aleatorio desactivado",
-                if (shuffle) accent else accent.copy(alpha = 0.5f),
+                if (shuffle) palette.accent else palette.dim,
                 { playerConnection.player.shuffleModeEnabled = !shuffle },
                 small,
                 22.dp,
             )
-            StyledIcon(
-                if (liked) R.drawable.favorite else R.drawable.favorite_border,
-                if (liked) "Quitar de Me gusta" else "Me gusta",
-                accent,
-                playerConnection::toggleLike,
-                small,
-                22.dp,
-            )
-            StyledIcon(R.drawable.lyrics, "Letras", accent, actions.onLyricsClick, small, 22.dp)
+            StyledIcon(R.drawable.lyrics, "Letras", palette.accent, actions.onLyricsClick, small, 22.dp)
             DevicesButton(
-                tint = accent,
+                tint = palette.accent,
                 iconSize = 22.dp,
                 onOpenListenTogether = actions::openListenTogether,
                 modifier = small,
             )
-            StyledIcon(R.drawable.queue_music, "Cola", accent, actions.onQueueClick, small, 22.dp)
+            StyledIcon(R.drawable.queue_music, "Cola", palette.accent, actions.onQueueClick, small, 22.dp)
             StyledIcon(
                 repeatIcon(repeatMode),
                 repeatDescription(repeatMode),
-                if (repeatMode != Player.REPEAT_MODE_OFF) accent else accent.copy(alpha = 0.5f),
+                if (repeatMode != Player.REPEAT_MODE_OFF) palette.accent else palette.dim,
                 { playerConnection.player.toggleRepeatMode() },
                 small,
                 22.dp,
@@ -1077,56 +1151,46 @@ private fun ExpressiveTypePlayer(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .background(background),
+            .background(palette.background),
     ) {
         if (isLandscape) {
             LandscapeSplit(
                 art = { artModifier ->
                     Box(artModifier, contentAlignment = Alignment.Center) {
-                        pill(
+                        bentoHeader(
                             Modifier
-                                .fillMaxHeight()
-                                .aspectRatio(0.57f),
+                                .fillMaxWidth()
+                                .heightIn(min = 170.dp, max = 240.dp),
                         )
                     }
                 },
             ) {
                 topBar()
-                Column(modifier = Modifier.padding(horizontal = 20.dp), content = nowInfo)
                 Spacer(Modifier.height(8.dp))
-                title()
-                Spacer(Modifier.height(16.dp))
+                titleBlock()
+                Spacer(Modifier.height(14.dp))
                 transport()
                 Spacer(Modifier.height(10.dp))
                 secondary()
             }
         } else {
-            // La píldora se encoge en pantallas bajas para no empujar los controles fuera.
-            val pillHeight = (maxHeight * 0.26f).coerceIn(140.dp, 210.dp)
+            val bentoHeight = (maxHeight * 0.26f).coerceIn(160.dp, 212.dp)
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .windowInsetsPadding(WindowInsets.systemBars)
-                    .padding(bottom = 8.dp),
+                    .padding(bottom = 10.dp),
             ) {
                 topBar()
-                Row(
-                    modifier = Modifier
+                Spacer(Modifier.height(6.dp))
+                bentoHeader(
+                    Modifier
                         .fillMaxWidth()
-                        .padding(start = 20.dp, end = 20.dp, top = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    verticalAlignment = Alignment.Bottom,
-                ) {
-                    pill(Modifier.size(width = pillHeight * 0.57f, height = pillHeight))
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(bottom = 6.dp),
-                        content = nowInfo,
-                    )
-                }
-                Spacer(Modifier.height(22.dp))
-                title()
+                        .padding(horizontal = 16.dp)
+                        .height(bentoHeight),
+                )
+                Spacer(Modifier.height(18.dp))
+                titleBlock()
                 Spacer(Modifier.weight(1f))
                 transport()
                 Spacer(Modifier.height(16.dp))
@@ -1137,80 +1201,254 @@ private fun ExpressiveTypePlayer(
 }
 
 @Composable
-private fun ExpressiveSquareButton(iconRes: Int, description: String, accent: Color, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(22.dp),
-        color = accent.copy(alpha = 0.18f),
-        contentColor = accent,
-        modifier = Modifier.size(72.dp),
+private fun ExpressiveBentoHeader(
+    metadata: MediaMetadata?,
+    canvas: Pair<String?, String?>,
+    isPlaying: Boolean,
+    bands: FloatArray,
+    frameVersion: State<Int>,
+    codecTitle: String,
+    codecSub: String,
+    palette: ExpressivePalette,
+    onSwipeSkip: PlayerConnection,
+    onVisualizerClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val artShape = RoundedCornerShape(22.dp)
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                painter = painterResource(iconRes),
-                contentDescription = description,
-                modifier = Modifier.size(32.dp),
-            )
+        StyledArtwork(
+            metadata = metadata,
+            canvas = canvas,
+            isPlaying = isPlaying,
+            modifier = Modifier
+                .weight(1.22f)
+                .fillMaxHeight()
+                .clip(artShape)
+                .border(1.dp, palette.tileBorder, artShape)
+                .background(palette.tileBg)
+                .swipeToSkip(onSwipeSkip),
+        )
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            ExpressiveBentoTile(
+                palette = palette,
+                onClick = onVisualizerClick,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+            ) {
+                Text(
+                    text = "SPECTRUM",
+                    fontSize = 10.sp,
+                    fontFamily = FontFamily.Monospace,
+                    letterSpacing = 1.sp,
+                    color = palette.dim,
+                )
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(28.dp),
+                ) {
+                    frameVersion.value
+                    val count = bands.size
+                    val gap = 4.dp.toPx()
+                    val barW = ((size.width - gap * (count - 1)) / count).coerceAtLeast(3.dp.toPx())
+                    val radius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
+                    for (i in 0 until count) {
+                        val h = (size.height * bands[i]).coerceIn(4.dp.toPx(), size.height)
+                        drawRoundRect(
+                            color = palette.accent,
+                            topLeft = Offset(i * (barW + gap), size.height - h),
+                            size = Size(barW, h),
+                            cornerRadius = radius,
+                        )
+                    }
+                }
+            }
+            CodecMatrixTrigger(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+            ) {
+                ExpressiveBentoTile(
+                    palette = palette,
+                    onClick = null,
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    Text(
+                        text = "CALIDAD · AÑO",
+                        fontSize = 10.sp,
+                        fontFamily = FontFamily.Monospace,
+                        letterSpacing = 0.8.sp,
+                        color = palette.dim,
+                        maxLines = 1,
+                    )
+                    Column {
+                        Text(
+                            text = codecTitle,
+                            fontSize = 13.sp,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold,
+                            color = palette.accent,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = codecSub,
+                            fontSize = 11.sp,
+                            color = palette.dim,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
         }
     }
 }
 
+@Composable
+private fun ExpressiveBentoTile(
+    palette: ExpressivePalette,
+    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val tileShape = RoundedCornerShape(18.dp)
+    val isStyled = isCustomStyledTheme()
+    val visualModifier = if (isStyled) {
+        modifier
+    } else {
+        modifier
+            .clip(tileShape)
+            .background(palette.tileBg)
+            .border(1.dp, palette.tileBorder, tileShape)
+    }
+    DezzyGlassContainer(
+        shape = tileShape,
+        prominent = false,
+        tintColor = palette.accent,
+        onClick = onClick,
+        modifier = visualModifier,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
+            content = content,
+        )
+    }
+}
+
+@Composable
+private fun TactileKeyButton(
+    iconRes: Int,
+    description: String,
+    palette: ExpressivePalette,
+    onClick: () -> Unit,
+) {
+    DezzyGlassSurfaceButton(
+        onClick = onClick,
+        shape = RoundedCornerShape(16.dp),
+        normalContainerColor = palette.tileBg,
+        normalContentColor = palette.inkStrong,
+        prominent = false,
+        glassTintColor = palette.accent,
+        modifier = Modifier
+            .width(62.dp)
+            .height(60.dp)
+            .border(1.dp, palette.tileBorder, RoundedCornerShape(16.dp)),
+    ) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = description,
+            modifier = Modifier.size(26.dp),
+        )
+    }
+}
+
 /**
- * Energía de los graves 0..1 con el mismo motor de espectro del visualizador
- * ([AudioSpectrumEngine]). Sólo se usa si el permiso de micrófono YA está concedido
- * (aquí no se pide); sin permiso, un latido suave a ~108 ppm mientras suena.
+ * 5 bandas reactivas al audio con [AudioSpectrumEngine] (si el permiso RECORD_AUDIO ya está
+ * concedido) o una onda armónica suave mientras reproduce. Al pausar descansa plano sin usar CPU.
  */
 @Composable
-private fun rememberAudioEnergy(active: Boolean, isPlaying: Boolean): State<Float> {
+private fun rememberAudioBands(active: Boolean, isPlaying: Boolean): Pair<FloatArray, State<Int>> {
     val context = LocalContext.current
     val playerConnection = LocalPlayerConnection.current
-    val energy = remember { mutableFloatStateOf(0f) }
+    val bands = remember { floatArrayOf(0.28f, 0.42f, 0.34f, 0.48f, 0.26f) }
+    val frameVersion = remember { mutableIntStateOf(0) }
     val hasPermission = remember {
         ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
             PackageManager.PERMISSION_GRANTED
     }
     val engine = remember { AudioSpectrumEngine() }
-    var running by remember { mutableStateOf(false) }
+    val useInternalTap = active && isPlaying
 
-    DisposableEffect(active, hasPermission) {
-        if (active && hasPermission && playerConnection != null) {
+    DisposableEffect(active, hasPermission, useInternalTap) {
+        if (active && playerConnection != null) {
             val sessionId = runCatching { playerConnection.player.audioSessionId }.getOrDefault(0)
-            running = sessionId > 0 && engine.start(sessionId)
+            engine.start(audioSessionId = sessionId, hasRecordPermission = hasPermission)
         }
         onDispose {
             engine.release()
-            running = false
         }
     }
 
-    LaunchedEffect(active, isPlaying, running) {
-        if (!active) {
-            energy.floatValue = 0f
+    LaunchedEffect(active, isPlaying) {
+        if (!active) return@LaunchedEffect
+        val rest = floatArrayOf(0.24f, 0.36f, 0.28f, 0.40f, 0.22f)
+        if (!isPlaying) {
+            var settled = false
+            while (isActive && !settled) {
+                withFrameNanos {
+                    var maxDiff = 0f
+                    for (i in bands.indices) {
+                        bands[i] += (rest[i] - bands[i]) * 0.18f
+                        maxDiff = maxOf(maxDiff, abs(rest[i] - bands[i]))
+                    }
+                    frameVersion.intValue++
+                    if (maxDiff < 0.005f) settled = true
+                }
+            }
             return@LaunchedEffect
         }
         var time = 0f
         var last = 0L
         while (isActive) {
             withFrameNanos { now ->
-                val dt = if (last == 0L) 0f else ((now - last) / 1_000_000_000f).coerceAtMost(0.05f)
+                val dt = if (last == 0L) (1f / 60f) else ((now - last) / 1_000_000_000f).coerceIn(0.001f, 0.05f)
                 last = now
                 time += dt
-                val target = when {
-                    !isPlaying -> 0f
-                    running -> {
+                engine.stepFrame(dtSec = dt, sensitivity = 1.15f, smoothing = 0.35f)
+                val hasReal = engine.activeSource != com.dezzy.music.utils.AudioSpectrumSource.IDLE
+                for (i in bands.indices) {
+                    val target = if (hasReal) {
+                        val b0 = i * 8
                         var sum = 0f
-                        for (i in 0 until 6) sum += engine.bands[i]
-                        (sum / 6f * 1.6f).coerceIn(0f, 1f)
+                        for (j in b0 until minOf(b0 + 8, engine.bands.size)) {
+                            sum += engine.bands[j]
+                        }
+                        (sum / 8f * 1.45f + 0.16f).coerceIn(0.16f, 1f)
+                    } else {
+                        val phase = time * (3.2f + i * 0.65f) + i * 1.15f
+                        (0.30f + 0.56f * (0.5f + 0.5f * sin(phase)))
                     }
-                    else -> (0.5f + 0.5f * sin(time * 2f * PI.toFloat() * 1.8f)) * 0.6f
+                    val k = if (target > bands[i]) 0.48f else 0.16f
+                    bands[i] += (target - bands[i]) * k
                 }
-                // Ataque rápido y caída suave, como un golpe de bombo.
-                val k = if (target > energy.floatValue) 0.45f else 0.08f
-                energy.floatValue += (target - energy.floatValue) * k
+                frameVersion.intValue++
             }
         }
     }
-    return energy
+    return bands to frameVersion
 }
 
 // ───────────────────────────── Moderno · A «Cristal» ─────────────────────────────
@@ -1362,23 +1600,22 @@ private fun ModernGlassPlayer(
                     iconSize = 22.dp,
                 )
                 StyledIcon(R.drawable.skip_previous, "Anterior", ink, playerConnection::seekToPrevious, Modifier.size(56.dp), 36.dp)
-                Surface(
+                DezzyGlassSurfaceButton(
                     onClick = { playerConnection.playOrReplay() },
                     shape = CircleShape,
-                    color = ink,
-                    contentColor = onInk,
+                    normalContainerColor = ink,
+                    normalContentColor = onInk,
+                    prominent = true,
                     modifier = Modifier.size(64.dp),
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        if (playbackState == Player.STATE_BUFFERING) {
-                            CircularProgressIndicator(modifier = Modifier.size(30.dp), color = onInk, strokeWidth = 3.dp)
-                        } else {
-                            Icon(
-                                painter = painterResource(playIcon(isPlaying, playbackState)),
-                                contentDescription = if (isPlaying) "Pausar" else "Reproducir",
-                                modifier = Modifier.size(36.dp),
-                            )
-                        }
+                    if (playbackState == Player.STATE_BUFFERING) {
+                        CircularProgressIndicator(modifier = Modifier.size(30.dp), color = onInk, strokeWidth = 3.dp)
+                    } else {
+                        Icon(
+                            painter = painterResource(playIcon(isPlaying, playbackState)),
+                            contentDescription = if (isPlaying) "Pausar" else "Reproducir",
+                            modifier = Modifier.size(36.dp),
+                        )
                     }
                 }
                 StyledIcon(R.drawable.skip_next, "Siguiente", ink, playerConnection::seekToNext, Modifier.size(56.dp), 36.dp)

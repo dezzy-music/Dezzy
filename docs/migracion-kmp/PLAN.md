@@ -1,7 +1,7 @@
 # Dezzy en Kotlin Multiplatform — plan maestro
 
 > Documento de partida para cada sesión que trabaje en la migración. Léelo entero antes de tocar nada.
-> Estado: **no empezado** (creado 2026-11-21). Actualiza la tabla de fases al terminar cada una.
+> Estado: **en curso** (creado 2026-11-21; revisado 2026-11-25). Actualiza la tabla de fases al terminar cada una.
 
 ## Decisiones tomadas (2026-11-21)
 
@@ -11,6 +11,10 @@
 | Repo nuevo | `dezzy-music/dezzy-app`, **privado** |
 | Escritorio | **Se queda en Electron.** La app KMP es para Android (e iOS más adelante). Escritorio y móvil se entienden por protocolos (Connect, Juntos, Nostr), no por código compartido |
 | App Android actual | Sigue en GPL-3.0 con aviso de marca (sección 7e, `TRADEMARKS.md`) hasta que la sustituya la nueva |
+| Compilar al final de cada fase | **Sí** (autorizado por Dezzy el 2026-11-21) |
+| Interfaz y reproductores | **Corregido 2026-11-25.** De los 276 archivos de `com/dezzy/music/ui/`, sólo **115 los creó Dezzy** (lista en [`ui-propios.txt`](ui-propios.txt), sacada con `git log --follow`). Entre ellos están los reproductores Aurora, Classic, Dezzy, Deezer, Ipod, Spotify, Vinyl, Car, Vídeo y los visualizadores: esos se portan directamente sin bocetos. Los otros **161** (MiniPlayer, Player, Queue, Thumbnail, PlayerSlider, Theme, NavigationBuilder, Home, Library, Album, Artist, Search, Settings, menús, `component/`…) los creó otra persona: son GPL aunque Dezzy los haya modificado, y **no se abren**; se rehacen a partir de §3, de los bocetos de `design/` y de Dezzy Desktop |
+| Compatibilidad y hardware | **Android 6.0+ (API 23+)**: optimizado para teléfonos con recursos limitados (bajo consumo de memoria, buffers acotados en streaming, sin fugas de corrutinas ni saturación de GC). |
+| Logins, lossless y descargas | Reconstrucción limpia en KMP basada en el flujo y comportamiento exacto del código creado por Dezzy (`lossless/`, `spotify/`, `playback/DownloadPostProcessor.kt`, logins WebView). |
 
 
 ## 0. Por qué existe esto
@@ -29,10 +33,11 @@ Es lo único que hace que la licencia nueva sea válida. Si una sesión las romp
 **Se puede abrir y traducir:**
 1. `antigravity/dezzy-desktop/` entero (17 commits, todos de Dezzy; dependencias MIT/ISC).
 2. Los archivos de [`archivos-propios.txt`](archivos-propios.txt) (124 archivos `.kt` que creó Dezzy), **salvo** las excepciones de §1.1.
-3. Los bocetos de `OpenTune/design/*.html` (son de Dezzy).
-4. Este documento y los que cuelguen de `docs/migracion-kmp/`.
-5. Documentación pública de APIs y protocolos (LRCLIB, Last.fm, Nostr NIPs, Gemini, Media3, Compose…).
-6. Librerías con licencia Apache-2.0, MIT, BSD, ISC o LGPL enlazada dinámicamente.
+3. **Sólo** los archivos de `OpenTune/app/src/main/kotlin/com/dezzy/music/ui/` que aparecen en [`ui-propios.txt`](ui-propios.txt). Si uno de ellos llama a un componente que no está en esa lista (p. ej. `PlayerSlider`, `Thumbnail`, `PlayerComponents`), ese componente se rehace de nuevo; no se abre.
+4. Los bocetos de `OpenTune/design/*.html` (son de Dezzy).
+5. Este documento y los que cuelguen de `docs/migracion-kmp/`.
+6. Documentación pública de APIs y protocolos (LRCLIB, Last.fm, Nostr NIPs, Gemini, Media3, Compose…).
+7. Librerías con licencia Apache-2.0, MIT, BSD, ISC o LGPL enlazada dinámicamente.
 
 **No se puede abrir mientras se implementa** (ni para «mirar cómo lo hacía»):
 - Cualquier archivo de `OpenTune/` que **no** esté en `archivos-propios.txt`: módulos `innertube`, `kugou`, `lrclib`, `lastfm`, `simpmusic`, `betterlyrics`, `kizzy`, `canvas`, `shazamkit`, `artistvideo` y el grueso de `app/`.
@@ -281,17 +286,17 @@ Cada fase termina con: compila en Android, se ha probado en marcha (emulador o d
 
 | # | Fase | Entregable | Depende de | Estado |
 |---|---|---|---|---|
-| 0 | Cimientos | Repo nuevo con licencia, plantilla KMP, CI, «hola» en Android | — | pendiente |
-| 1 | Núcleo | `core:model`, `core:net`, `core:database`, `core:prefs`, Koin | 0 | pendiente |
-| 2 | Catálogo | `source:youtube`: inicio, búsqueda, álbum, artista, playlist | 1 | pendiente |
-| 3 | Audio | `source:stream` + poToken + caché de URLs + prioridades | 1 | pendiente |
-| 4 | Reproductor | `feature:player` con servicio, notificación y controles del sistema | 3 | pendiente |
-| 5 | UI base | Tema, navegación, inicio, buscar, biblioteca, reproductor (1 estilo) | 2, 4 | pendiente |
-| 6 | Cuentas | Inicio de sesión con YouTube y Spotify, sesiones a prueba de fallos, importar Spotify | 5 | pendiente |
-| 7 | Letras y vídeo | Letras sincronizadas, traducción, modo vídeo, canvas | 5 | pendiente |
-| 8 | Descargas | Cola de descargas, exportar, lossless | 4 | pendiente |
-| 9 | Conectado | Connect, Escuchar juntos (v3), Social P2P | 4, 5 | pendiente |
-| 10 | Lo de Dezzy | DJ, estadísticas, máquina del tiempo, mapa, mods, 4 estilos + visualizadores, icono, fondos | 5 | pendiente |
+| 0 | Cimientos | Repo nuevo con licencia, plantilla KMP, CI, «hola» en Android | — | completada |
+| 1 | Núcleo | `core:model`, `core:net`, `core:database`, `core:prefs`, Koin | 0 | completada (1b, rama `fase-1b-3b-cimientos`): SQLDelight persistente compatible con Android 6, Keystore AES-GCM, Koin arrancado |
+| 2 | Catálogo | `source:youtube`: inicio, búsqueda, álbum, artista, playlist | 1 | completada |
+| 3 | Audio | `source:stream` + poToken + caché de URLs + prioridades | 1 | **hecha sin probar en el móvil** (3b): WebView con BotGuard real, resolvedor portado de Dezzy Desktop, caché persistente, deduplicación y plazas; falta probarla en un dispositivo |
+| 4 | Reproductor | `feature:player` con servicio, notificación y controles del sistema | 3 | hecha sin probar en el móvil (fase-4-reproductor, 2d10fca; faltan radio «a continuación», saltar silencios y ecualizador) |
+| 5 | UI base | Tema, navegación, inicio, buscar, biblioteca, reproductor (1 estilo) | 2, 4 | completada sin probar en el móvil (rama `fase-5-ui`): 5a armazón y 5b pantallas hechas sin probar en el móvil (19ca6a9); 5c 13 reproductores, selector y visualizadores hechos sin probar en el móvil; 5d modo vídeo, PiP y «sólo vídeos» hecho sin probar en el móvil (bb5fe5f); 5e Ajustes hecho sin probar en el móvil (ca29a80) |
+| 6 | Cuentas | Inicio de sesión con YouTube y Spotify, sesiones a prueba de fallos, importar Spotify | 5 | completada sin probar en el móvil (rama `fase-5-ui` de dezzy-app, e8719ea y 13a98c6, con la 6b: Last.fm, ListenBrainz, Discord y Spotify en Inicio/Búsqueda) |
+| 7 | Letras y vídeo | Letras sincronizadas, traducción, modo vídeo, canvas | 5 | completada sin probar en el móvil (rama `fase-5-ui` de dezzy-app, d2b82e2); quedan para 7b los comentarios de vídeo y la capa de IA del canvas IA |
+| 8 | Descargas | Cola de descargas, exportar, lossless | 4 | completada sin probar en el móvil (rama `fase-5-ui` de dezzy-app, 46ffa1d); 8b motor dezzy_dsp (C++20) + ecualizador hecha (ac5fbfa) sin probar en el móvil |
+| 9 | Conectado | Connect, Escuchar juntos, Social P2P | 4, 5 | 9a Social P2P + vincular escritorio + Connect hecha en dezzy-app (2d22c9c) sin probar en el móvil; 9b Escuchar juntos (servidor Rust propio de Dezzy en HF; cliente portado de dezzy-desktop together.ts) hecha en dezzy-app (c20cd19) sin probar en el móvil |
+| 10 | Lo de Dezzy | DJ, estadísticas, máquina del tiempo, mapa, mods, 4 estilos + visualizadores, icono, fondos | 5 | hecha en dezzy-app (2190cf1, sin probar en el móvil) |
 | 11 | Migración | Importador desde Dezzy 3.x, mismo `applicationId` y misma firma | todo | pendiente |
 | 12 | Más allá | Tele web, Android TV, Roku, Alexa, iOS | 9 | pendiente |
 
@@ -341,8 +346,9 @@ graph LR
 - **Hecho cuando:** se oye, se pausa desde la notificación y la pantalla de bloqueo, y la cola avanza sola.
 
 ### Fase 5 — UI base
-- Antes de cada pantalla: **3 bocetos HTML (A/B/C) en `design/`, abrirlos en Chrome y esperar la elección** (regla del usuario). Se pueden reutilizar los ya aprobados.
-- Inicio, Buscar, Biblioteca, Álbum/Artista/Playlist, reproductor completo y mini, ajustes básicos. Edge-to-edge en Android.
+- Portar a Compose Multiplatform los archivos de `ui-propios.txt` (reproductores propios y demás) adaptados a los modelos KMP.
+- Rehacer desde cero, con bocetos A/B/C cuando no haya uno aprobado en `design/`, lo que no es propio: tema, navegación, MiniPlayer, cola, Inicio, Buscar, Biblioteca, Álbum/Artista/Playlist, Ajustes y componentes base.
+- Edge-to-edge en Android y soporte de temas/paletas dinámicas.
 
 ### Fases 6 a 10
 - Siguen §3 punto por punto. Para cada función: leer su apartado en §3, buscar si hay versión propia (`archivos-propios.txt` o `dezzy-desktop`) y traducirla; si no, escribirla de nuevo.
@@ -374,5 +380,11 @@ graph LR
 - Las marcas de tiempo del historial son hora local guardada como UTC.
 - La notificación se quedaba en la canción anterior al hacer crossfade: el metadato debe seguir a la canción que suena, no a la que se carga.
 - Prefetch con índice −1 rompía la cola: validar índices siempre.
+- En pruebas unitarias JVM de Android (`testDebugUnitTest`) no hay `Context` disponible: las implementaciones de plataforma de `SecureStorage` deben tener almacenamiento en memoria de respaldo para no romper la suite de pruebas.
 - Ningún secreto del dueño dentro del binario: todo lo de pago lo pone el usuario (BYOK).
 - Commits y PR **sin** firma de Claude.
+- Renombrar variables, paquetes o créditos (p. ej. quitar «Arturo» o pasar a `com.dezzy.music`) **no** cambia la licencia del código viejo: sigue siendo obra derivada. En la app nueva no hay nada que renombrar porque no se copia nada; la licencia nueva (PolyForm Strict) ya está desde el primer commit de `dezzy-app`.
+- `git log` sin `--follow` engaña: tras renombrar el paquete a `com.dezzy.music`, todos los archivos parecen de Dezzy. Para saber quién creó un archivo, usar `git log --diff-filter=A --follow`.
+- El cliente iOS (`clientName: "iOS"`, version `"20.11.6"`) devuelve streams directos en AAC (itags 140/139) sin requerir descifrado por JS.
+- La verificación con probe HTTP 206 (`Range: bytes=0-1024`) confirma inmediatamente que la URL de audio es accesible sin bloqueos 403.
+- En pruebas unitarias de corrutinas (`runTest`), usar resolución secuencial con fallback protegido por `Mutex` para evitar corrutinas huérfanas (`UncompletedCoroutinesError`).

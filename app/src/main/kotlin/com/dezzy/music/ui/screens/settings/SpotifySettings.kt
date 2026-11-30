@@ -21,10 +21,13 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.dezzy.music.ui.component.glass.DezzyOutlinedButton as OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
+import androidx.compose.ui.graphics.Color
+import com.dezzy.music.ui.theme.isCustomStyledTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -120,7 +123,7 @@ fun SpotifySettings(
                 )
             },
             description = null,
-            icon = { Icon(painterResource(R.drawable.ic_music), null) },
+            icon = { Icon(painterResource(R.drawable.ic_brand_spotify), null) },
             trailingContent = {
                 if (isLoggedIn) {
                     OutlinedButton(onClick = {
@@ -266,7 +269,7 @@ fun SpotifySettings(
                 description = "Precarga en caché tus pistas de Spotify en la base de datos",
                 icon = {
                     Icon(
-                        painterResource(R.drawable.ic_music),
+                        painterResource(R.drawable.ic_brand_spotify),
                         contentDescription = null,
                     )
                 },
@@ -305,6 +308,14 @@ fun SpotifySettings(
 
     TopAppBar(
         title = { Text("Integración de Spotify") },
+        colors = if (isCustomStyledTheme()) {
+            TopAppBarDefaults.topAppBarColors(
+                containerColor = Color.Transparent,
+                scrolledContainerColor = Color.Transparent,
+            )
+        } else {
+            TopAppBarDefaults.topAppBarColors()
+        },
         navigationIcon = {
             IconButton(
                 onClick = navController::navigateUp,

@@ -103,12 +103,19 @@ class App : Application(), SingletonImageLoader.Factory {
         com.dezzy.music.audio.DezzyEqManager.initAndLoad(this)
         // Logcat logging only in debug builds — in release every Timber call still paid
         // string formatting + a logcat write. GlobalLogTree stays: it feeds the in-app log viewer.
+        com.dezzy.music.utils.GlobalLog.init(this)
         if (BuildConfig.DEBUG) {
             Timber.plant(Timber.DebugTree())
         }
         try {
             Timber.plant(com.dezzy.music.utils.GlobalLogTree())
         } catch (_: Exception) {}
+        com.dezzy.music.utils.GlobalLog.log(
+            category = com.dezzy.music.utils.LogCategory.SYSTEM,
+            level = com.dezzy.music.utils.GlobalLog.LEVEL_INFO,
+            tag = "App",
+            message = "Sesión iniciada (v${BuildConfig.VERSION_NAME})",
+        )
 
         initializeCriticalSync()
         initializeDeferredAsync()
@@ -136,6 +143,7 @@ class App : Application(), SingletonImageLoader.Factory {
         if (languageTag == "zh-TW") {
             KuGou.useTraditionalChinese = true
         }
+        com.dezzy.music.playback.InnerTubeXSongResolver.init(this)
         LastFM.initialize(
             apiKey = BuildConfig.LASTFM_API_KEY,
             secret = BuildConfig.LASTFM_SECRET

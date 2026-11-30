@@ -58,6 +58,8 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.dezzy.music.R
+import com.dezzy.music.ui.theme.dezzyStyledSurface
+import com.dezzy.music.ui.theme.isCustomStyledTheme
 import com.dezzy.music.ui.utils.top
 import kotlinx.coroutines.launch
 
@@ -124,14 +126,28 @@ fun BottomSheetPage(
         ),
         modifier = modifier,
     ) {
+        val isStyled = isCustomStyledTheme()
+        val sheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.statusBars)
                 .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))
                 .padding(top = 100.dp) // Give enough space from top
-                .clip(ShapeDefaults.Large.top())
-                .background(background)
+                .then(
+                    if (isStyled) {
+                        Modifier.dezzyStyledSurface(
+                            shape = sheetShape,
+                            prominent = false,
+                            useBackdrop = true,
+                            enableShadow = true,
+                        )
+                    } else {
+                        Modifier
+                            .clip(ShapeDefaults.Large.top())
+                            .background(background)
+                    }
+                )
                 .pointerInput(Unit) {
                     detectVerticalDragGestures(
                         onDragEnd = {

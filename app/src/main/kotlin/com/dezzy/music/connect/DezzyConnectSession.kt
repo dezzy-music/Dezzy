@@ -166,6 +166,8 @@ object DezzyConnectSession {
 
     /** Los nuestros, en el orden en que se sumaron (sólo como centro). */
     private val memberInfo = LinkedHashMap<String, MemberInfo>()
+    /** Mandos silenciosos que entraron a controlar nuestra sesión sin reproducir audio. */
+    private val controllerIds = HashSet<String>()
     /** Anfitrión cuando hacemos de mando. */
     private var hostId: String? = null
     /** Conexiones que cortamos nosotros: no se avisan como pérdida. */
@@ -225,6 +227,7 @@ object DezzyConnectSession {
                 )
             ) {
                 broadcast()
+                publishNow()
             }
         }
     }
@@ -263,6 +266,7 @@ object DezzyConnectSession {
         connection?.player?.removeListener(listener)
         connection = next
         next?.player?.addListener(listener)
+        publishNow()
     }
 
     private fun prefs() = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -278,9 +282,27 @@ object DezzyConnectSession {
         }
     }
 
+    fun hasLivePlayback(): Boolean = _role.value != Role.REMOTE && localPlayback() != null
+
+    private fun publishNow() {
+        if (!started) return
+        if (_role.value == Role.REMOTE) {
+            DezzyConnect.setNow(null)
+            return
+        }
+        val pb = localPlayback()
+        val track = pb?.track
+        if (pb == null || track == null) {
+            DezzyConnect.setNow(null)
+        } else {
+            DezzyConnect.setNow(DezzyConnect.Now(track.id, track.title, track.artists, pb.playing))
+        }
+    }
+
     private fun setRole(r: Role?) {
         _role.value = r
         _silentHere.value = r == Role.REMOTE
+        publishNow()
     }
 
     private fun isCenter(r: Role? = _role.value) = r == Role.LEADER || r == Role.REMOTE
@@ -806,6 +828,13 @@ object DezzyConnectSession {
             DezzyConnect.send(buildJsonObject { put("t", "stop") }, to = id)
             DezzyConnect.close(id)
         }
+        for (id in controllerIds.toList()) {
+            if (id == except) continue
+            controllerIds.remove(id)
+            leavingIds += id
+            DezzyConnect.send(buildJsonObject { put("t", "stop") }, to = id)
+            DezzyConnect.close(id)
+        }
         if (hostId != null && hostId !in memberInfo) hostId = null
         emitMembers()
     }
@@ -829,6 +858,7 @@ object DezzyConnectSession {
         setRole(null)
         _hub.value = null
         memberInfo.clear()
+        controllerIds.clear()
         hostId = null
         _drift.value = null
         holdUntil = 0
@@ -867,6 +897,7 @@ object DezzyConnectSession {
 
     private fun onPeerLost(peer: DezzyConnect.Peer) {
         val quiet = leavingIds.remove(peer.id)
+        controllerIds.remove(peer.id)
         val hub = _hub.value
         if (hub != null && hub.id == peer.id) {
             endSession(if (quiet) null else "Se perdió la conexión con ${peer.name}.")
@@ -916,7 +947,7 @@ object DezzyConnectSession {
                         Role.FOLLOWER -> if (op == "vol") cmd.num("v")?.let { setSystemVolume(it) }
                         else -> Unit
                     }
-                    isCenter(r) && from in memberInfo -> {
+                    isCenter(r) && (from in memberInfo || from in controllerIds) -> {
                         // El anfitrión ya manda su estado; los demás piden permiso al centro.
                         if (from == hostId || !_controlAll.value) return
                         if (r == Role.LEADER) {
@@ -934,7 +965,82 @@ object DezzyConnectSession {
                     }
                 }
             }
+            "join" -> {
+                when (message.str("mode", 12)) {
+                    "remote" -> {
+                        val pb = localPlayback()
+                        if (r == null || r == Role.HOST) {
+                            if (r == null) becomeMember(from, incoming.name, Role.HOST, controlAll = true)
+                            else if (hub != null && hub.id != from) {
+                                leaveHub()
+                                becomeMember(from, incoming.name, Role.HOST, controlAll = true)
+                            }
+                            if (pb != null) DezzyConnect.send(stateMessage(pb), to = from)
+                            broadcast(force = true)
+                        } else if (r == Role.LEADER) {
+                            controllerIds += from
+                            if (pb != null) DezzyConnect.send(stateMessage(pb), to = from)
+                        }
+                    }
+                    "pull" -> {
+                        val pb = if (r == Role.REMOTE) {
+                            _remote.value?.let { it.copy(pos = livePos(it), at = now().toDouble()) }
+                        } else {
+                            localPlayback()
+                        } ?: return
+                        val handoffPb = pb.copy(playing = true)
+                        DezzyConnect.send(
+                            buildJsonObject {
+                                put("t", "handoff")
+                                put("pb", handoffPb.toJson())
+                            },
+                            to = from,
+                        )
+                        if (hub != null && hub.id != from) leaveHub()
+                        releaseMembers(except = from)
+                        memberInfo.clear()
+                        controllerIds.clear()
+                        memberInfo[from] = MemberInfo(host = true, taken = true, offset = savedOffset(from))
+                        hostId = from
+                        becomeRemote(handoffPb)
+                        emitMembers()
+                    }
+                    "follow" -> {
+                        val pb = localPlayback() ?: return
+                        if (r == Role.REMOTE || r == Role.HOST) return
+                        controllerIds.remove(from)
+                        memberInfo[from] = MemberInfo(host = false, taken = true, offset = savedOffset(from))
+                        if (r != Role.LEADER) setRole(Role.LEADER)
+                        emitMembers()
+                        DezzyConnect.send(takeMessage(Mode.BOTH, pb, from), to = from)
+                        broadcast(force = true)
+                    }
+                }
+            }
+            "handoff" -> {
+                val pb = parsePlayback(message["pb"]) ?: return
+                if (isCenter(r)) {
+                    if (r == Role.REMOTE) leaveRemote(resume = false)
+                    releaseMembers(except = from)
+                    memberInfo.clear()
+                    controllerIds.clear()
+                    hostId = null
+                    emitMembers()
+                }
+                if (hub != null && hub.id != from) leaveHub()
+                becomeMember(from, incoming.name, Role.HOST, controlAll = true)
+                _drift.value = null
+                setRateNudge(1f)
+                playFrom(pb)
+                broadcast(force = true)
+                publishNow()
+            }
             "stop" -> {
+                if (controllerIds.remove(from)) {
+                    leavingIds += from
+                    DezzyConnect.close(from)
+                    return
+                }
                 if (hub != null && from == hub.id) {
                     leavingIds += from
                     if (r != Role.REMOTE) ours { connection?.player?.pause() }
@@ -1059,6 +1165,45 @@ object DezzyConnectSession {
         }
     }
 
+    /** Entrar como mando a la reproducción que ya está puesta en ese dispositivo. */
+    fun joinRemote(id: String) {
+        if (_role.value == Role.REMOTE && hostId == id && memberInfo.size == 1) return
+        scope.launch {
+            if (!ensureLink(id)) return@launch
+            if (_hub.value != null) leaveHub()
+            releaseMembers(except = id)
+            memberInfo.clear()
+            controllerIds.clear()
+            memberInfo[id] = MemberInfo(host = true, taken = true, offset = savedOffset(id))
+            hostId = id
+            emitMembers()
+            becomeRemote(null)
+            DezzyConnect.send(buildJsonObject { put("t", "join"); put("mode", "remote") }, to = id)
+        }
+    }
+
+    /** Traer a este móvil la canción y cola que ya suenan en ese dispositivo. */
+    fun pullFrom(id: String) {
+        scope.launch {
+            if (!ensureLink(id)) return@launch
+            DezzyConnect.send(buildJsonObject { put("t", "join"); put("mode", "pull") }, to = id)
+        }
+    }
+
+    /** Sumarse a escuchar en sincronía lo que ya suena en ese dispositivo. */
+    fun followDevice(id: String) {
+        scope.launch {
+            if (!ensureLink(id)) return@launch
+            if (_hub.value != null) leaveHub()
+            releaseMembers(except = id)
+            memberInfo.clear()
+            controllerIds.clear()
+            hostId = null
+            emitMembers()
+            DezzyConnect.send(buildJsonObject { put("t", "join"); put("mode", "follow") }, to = id)
+        }
+    }
+
     /** Casilla de un dispositivo: que suene también allí, o que deje de sonar. */
     fun setPlaying(id: String, on: Boolean) {
         if (!on) {
@@ -1070,6 +1215,11 @@ object DezzyConnectSession {
             return
         }
         if (id in memberInfo) return
+        val remoteHasNow = DezzyConnect.devices.value.firstOrNull { it.id == id }?.now != null
+        if (!hasLivePlayback() && remoteHasNow) {
+            followDevice(id)
+            return
+        }
         scope.launch {
             if (!ensureLink(id)) return@launch
             if (_hub.value != null) leaveHub()

@@ -23,16 +23,16 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import com.dezzy.music.ui.component.glass.DezzyButton as Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
+import com.dezzy.music.ui.component.glass.DezzyFilledTonalButton as FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.dezzy.music.ui.component.glass.DezzyTextButton as TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -161,9 +161,9 @@ fun DesktopLinkScreen(navController: NavController) {
         val current = sessions
         val shared = buildList {
             if (current?.youtubeCookie != null) {
-                add(Triple(R.drawable.person, "YouTube Music", current.youtubeName ?: "Tu cuenta"))
+                add(Triple(R.drawable.ic_brand_youtube_music, "YouTube Music", current.youtubeName ?: "Tu cuenta"))
             }
-            if (current?.spotifySpDc != null) add(Triple(R.drawable.link, "Spotify", "Tu biblioteca"))
+            if (current?.spotifySpDc != null) add(Triple(R.drawable.ic_brand_spotify, "Spotify", "Tu biblioteca"))
             if (current?.socialKey != null && com.dezzy.music.constants.SocialFeatures.ENABLED) add(Triple(R.drawable.group, "Red social", "Tu perfil, publicaciones y chats"))
         }
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {

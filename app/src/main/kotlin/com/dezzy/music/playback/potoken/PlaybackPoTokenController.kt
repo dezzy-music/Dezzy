@@ -64,6 +64,14 @@ object PlaybackPoTokenController {
         scope.launch { ensureSessionToken(forceRecreate = false) }
     }
 
+    /** Mints `(playerRequestToken, streamingDataToken)` for InnerTubeX BotGuard clients. */
+    suspend fun mintPoTokenPair(videoId: String, visitorData: String): Pair<String, String>? {
+        val mgr = manager ?: return null
+        val session = mgr.getSessionTokens(visitorData) ?: return null
+        val playerToken = mgr.getPlayerPoToken(videoId, visitorData) ?: session.streamingPoToken
+        return playerToken to session.streamingPoToken
+    }
+
     /**
      * Forces a fresh session token now and suspends until done. Used by the settings screen's
      * manual "regenerate" action. Returns true if a token is in place afterwards.

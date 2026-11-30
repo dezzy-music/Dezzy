@@ -1,0 +1,11 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="#FFFFFF">
+    <!-- SoundCloud waveform bars + cloud dome -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M2.2,13.1a0.7,0.7 0,0 1,1.4 0v3.3a0.7,0.7 0,0 1,-1.4 0v-3.3zM4.6,10.8a0.7,0.7 0,0 1,1.4 0v5.7a0.7,0.7 0,0 1,-1.4 0v-5.7zM7.0,9.4a0.7,0.7 0,0 1,1.4 0v7.2a0.7,0.7 0,0 1,-1.4 0V9.4zM9.4,7.8a0.7,0.7 0,0 1,1.4 0v8.8a0.7,0.7 0,0 1,-1.4 0V7.8zM12.3,16.8h6.85a2.85,2.85 0,0 0,0.22 -5.69A4.45,4.45 0,0 0,11.8 7.55v8.75c0,0.28 0.22,0.5 0.5,0.5z" />
+</vector>

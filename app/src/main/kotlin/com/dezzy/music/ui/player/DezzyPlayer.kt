@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import com.dezzy.music.ui.component.glass.DezzyTextButton as TextButton
+import com.dezzy.music.ui.component.glass.DezzyIconButton as IconButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -1003,12 +1005,17 @@ fun DezzyPlayer(
                                 fontSize = 11.sp,
                             )
                             if (showCodecOnPlayer && qualityLabel != null) {
-                                Text(
-                                    text = qualityLabel,
-                                    color = Color.White.copy(alpha = 0.55f),
-                                    fontFamily = MaterialTheme.typography.bodyLarge.fontFamily,
-                                    fontSize = 10.sp,
-                                )
+                                CodecMatrixTrigger(
+                                    modifier = Modifier.clip(RoundedCornerShape(8.dp)),
+                                ) {
+                                    Text(
+                                        text = qualityLabel,
+                                        color = Color.White.copy(alpha = 0.72f),
+                                        fontFamily = MaterialTheme.typography.bodyLarge.fontFamily,
+                                        fontSize = 10.sp,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                    )
+                                }
                             }
                             Text(
                                 text = makeTimeString(duration),

@@ -68,6 +68,7 @@ fun BottomSheet(
     state: BottomSheetState,
     modifier: Modifier = Modifier,
     backgroundColor: Color,
+    hideCollapsedBar: Boolean = false,
     onDismiss: (() -> Unit)? = null,
     collapsedContent: @Composable BoxScope.() -> Unit,
     content: @Composable BoxScope.() -> Unit,
@@ -83,7 +84,13 @@ fun BottomSheet(
                         .coerceAtLeast(0)
                 IntOffset(x = 0, y = y)
             }
-            .bottomSheetDraggable(state, onDismiss)
+            .then(
+                if (hideCollapsedBar && state.isCollapsed) {
+                    Modifier.graphicsLayer { alpha = 0f }
+                } else {
+                    Modifier.bottomSheetDraggable(state, onDismiss)
+                }
+            )
             .clip(
                 RoundedCornerShape(
                     topStart = if (!state.isExpanded) 16.dp else 0.dp,
@@ -111,7 +118,7 @@ fun BottomSheet(
             )
         }
 
-        if (!state.isExpanded && (onDismiss == null || !state.isDismissed)) {
+        if (!hideCollapsedBar && !state.isExpanded && (onDismiss == null || !state.isDismissed)) {
             Box(
                 modifier =
                 Modifier

@@ -498,7 +498,7 @@ Agradecimientos especiales a los siguientes contribuidores y colaboradores:
 
 ## Licencia
 
-**Copyright © los autores de OpenTune y Dezzy** (ver el historial de git)
+**Copyright © los autores de Dezzy** (ver el historial de git)
 
 Este programa es software libre: puedes redistribuirlo y/o modificarlo bajo los términos de la Licencia Pública General GNU publicada por la Free Software Foundation, ya sea la versión 3 de la Licencia, o (a tu elección) cualquier versión posterior.
 

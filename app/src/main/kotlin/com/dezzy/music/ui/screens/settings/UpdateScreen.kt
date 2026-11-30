@@ -38,7 +38,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import com.dezzy.music.ui.component.glass.DezzyButton as Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -49,7 +49,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.dezzy.music.ui.component.glass.DezzyTextButton as TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
@@ -86,6 +86,8 @@ import com.dezzy.music.ui.component.PreferenceGroupTitle
 import com.dezzy.music.ui.component.SwitchPreference
 import com.dezzy.music.ui.utils.backToMain
 import com.dezzy.music.utils.GitCommit
+import com.dezzy.music.utils.InAppUpdateManager
+import com.dezzy.music.utils.InAppUpdateState
 import com.dezzy.music.utils.UpdateInfo
 import com.dezzy.music.utils.UpdateNotificationManager
 import com.dezzy.music.utils.Updater
@@ -119,6 +121,9 @@ fun UpdateScreen(
 
     var nightlyInstallUrl by remember {
         mutableStateOf(Updater.cachedNightlyDownloadUrl)
+    }
+    var stableReleaseInfo by remember {
+        mutableStateOf<com.dezzy.music.utils.ReleaseInfo?>(null)
     }
 
     val (enableUpdateNotification, onEnableUpdateNotificationChange) = rememberPreference(
@@ -166,8 +171,10 @@ fun UpdateScreen(
             Updater.checkForUpdate(BuildConfig.VERSION_NAME)
                 .onSuccess { info ->
                     if (info == null) {
+                        latestVersion = BuildConfig.VERSION_NAME
                         updateCheckState = UpdateCheckState.UpToDate
                     } else {
+                        latestVersion = info.versionName
                         pendingUpdateInfo = info
                         updateCheckState = UpdateCheckState.UpdateAvailable(info)
                         showUpdateDialog = true
@@ -184,7 +191,14 @@ fun UpdateScreen(
         pendingUpdateInfo?.let { info ->
             UpdateAvailableDialog(
                 info = info,
-                onDownload    = { showUpdateDialog = false; uriHandler.openUri(info.downloadUrl) },
+                onDownload = {
+                    showUpdateDialog = false
+                    InAppUpdateManager.startDownload(
+                        context = context,
+                        version = info.versionName,
+                        downloadUrl = info.downloadUrl,
+                    )
+                },
                 onViewRelease = { showUpdateDialog = false; uriHandler.openUri(info.releasePageUrl) },
                 onDismiss     = { showUpdateDialog = false }
             )
@@ -216,23 +230,53 @@ fun UpdateScreen(
     }
 
     LaunchedEffect(Unit) {
-        coroutineScope.launch {
-            Updater.getLatestVersionName().onSuccess { latestVersion = it }
-            Updater.getCommitHistory(30).onSuccess { commits = it }.onFailure { commits = emptyList() }
-            isLoadingCommits = false
-        }
+        Updater.getCommitHistory(30).onSuccess { commits = it }.onFailure { commits = emptyList() }
+        isLoadingCommits = false
     }
 
     LaunchedEffect(updateChannel) {
-        if (updateChannel == UpdateChannel.NIGHTLY) {
-            coroutineScope.launch {
-                Updater.getLatestReleaseInfo().onSuccess { info ->
-                    nightlyInstallUrl = info.htmlUrl
+        updateCheckState = UpdateCheckState.Loading
+        Updater.getLatestReleaseInfo()
+            .onSuccess { info ->
+                if (updateChannel == UpdateChannel.NIGHTLY) {
+                    nightlyInstallUrl = info.downloadUrl.ifBlank { info.htmlUrl }
+                } else {
+                    stableReleaseInfo = info
                 }
             }
-        } else {
-            nightlyInstallUrl = Updater.cachedNightlyDownloadUrl
-        }
+        Updater.checkForUpdate(BuildConfig.VERSION_NAME)
+            .onSuccess { info ->
+                if (info != null) {
+                    latestVersion = info.versionName
+                    pendingUpdateInfo = info
+                    updateCheckState = UpdateCheckState.UpdateAvailable(info)
+                } else {
+                    latestVersion = BuildConfig.VERSION_NAME
+                    updateCheckState = UpdateCheckState.UpToDate
+                }
+            }
+            .onFailure { err ->
+                val cachedTag = stableReleaseInfo?.tagName
+                if (updateChannel == UpdateChannel.STABLE && !cachedTag.isNullOrBlank()) {
+                    latestVersion = cachedTag
+                    updateCheckState = if (Updater.isNewerVersion(cachedTag, BuildConfig.VERSION_NAME)) {
+                        val fallbackInfo = UpdateInfo(
+                            tagName = cachedTag,
+                            versionName = cachedTag,
+                            downloadUrl = stableReleaseInfo?.downloadUrl.orEmpty().ifBlank { Updater.cachedStableDownloadUrl },
+                            releasePageUrl = stableReleaseInfo?.htmlUrl.orEmpty(),
+                            releaseNotes = stableReleaseInfo?.body,
+                            publishedAt = stableReleaseInfo?.publishedAt.orEmpty(),
+                        )
+                        pendingUpdateInfo = fallbackInfo
+                        UpdateCheckState.UpdateAvailable(fallbackInfo)
+                    } else {
+                        UpdateCheckState.UpToDate
+                    }
+                } else {
+                    updateCheckState = UpdateCheckState.Error(err.message ?: "Error desconocido")
+                }
+            }
     }
 
     val rotationAngle by animateFloatAsState(if (isExpanded) 180f else 0f, label = "rotation")
@@ -320,7 +364,15 @@ fun UpdateScreen(
                         // Botón con estado animado
                         UpdateCheckButton(
                             state = updateCheckState,
-                            onClick = ::checkForUpdate
+                            onClick = {
+                                val available = updateCheckState as? UpdateCheckState.UpdateAvailable
+                                if (available != null) {
+                                    pendingUpdateInfo = available.info
+                                    showUpdateDialog = true
+                                } else {
+                                    checkForUpdate()
+                                }
+                            },
                         )
 
                         // Feedback textual bajo el botón
@@ -394,7 +446,59 @@ fun UpdateScreen(
                 }
             }
 
-            // ── Card nightly ──────────────────────────────────────────────────
+            // ── Card canal activo (Estable o Experimental/Nightly) ────────────
+            item {
+                AnimatedVisibility(visible = updateChannel == UpdateChannel.STABLE && stableReleaseInfo != null) {
+                    val info = stableReleaseInfo
+                    val targetVer = info?.tagName?.ifBlank { BuildConfig.VERSION_NAME } ?: BuildConfig.VERSION_NAME
+                    val hasNewerStable = info != null && Updater.isNewerVersion(targetVer, BuildConfig.VERSION_NAME)
+                    val stableApkUrl = info?.downloadUrl.orEmpty().ifBlank { Updater.cachedStableDownloadUrl }
+                    Card(
+                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+                        )
+                    ) {
+                        Column(Modifier.padding(16.dp)) {
+                            Text("Canal Estable oficial", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                if (hasNewerStable) {
+                                    "Nueva versión estable Dezzy $targetVer disponible lista para descargar e instalar dentro de la app."
+                                } else {
+                                    "Estás en la última compilación estable ($targetVer). Puedes volver a descargar e instalar este APK si lo necesitas."
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(Modifier.height(10.dp))
+                            Text(
+                                "v$targetVer • GitHub Releases",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontFamily = FontFamily.Monospace,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Spacer(Modifier.height(14.dp))
+                            Button(
+                                onClick = {
+                                    InAppUpdateManager.startDownload(
+                                        context = context,
+                                        version = targetVer,
+                                        downloadUrl = stableApkUrl,
+                                    )
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Icon(painterResource(R.drawable.download), null, Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(if (hasNewerStable) "Descargar e instalar v$targetVer" else "Reinstalar APK estable (v$targetVer)")
+                            }
+                        }
+                    }
+                }
+            }
+
             item {
                 AnimatedVisibility(visible = updateChannel == UpdateChannel.NIGHTLY) {
                     val latestHash = commits.firstOrNull()?.sha ?: "—"
@@ -416,7 +520,16 @@ fun UpdateScreen(
                             Spacer(Modifier.height(10.dp))
                             Text(latestHash, style = MaterialTheme.typography.labelMedium, fontFamily = FontFamily.Monospace, color = MaterialTheme.colorScheme.primary)
                             Spacer(Modifier.height(14.dp))
-                            Button(onClick = { uriHandler.openUri(nightlyInstallUrl) }, modifier = Modifier.fillMaxWidth()) {
+                            Button(
+                                onClick = {
+                                    InAppUpdateManager.startDownload(
+                                        context = context,
+                                        version = "nightly",
+                                        downloadUrl = nightlyInstallUrl,
+                                    )
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
                                 Text("Install")
                             }
                         }

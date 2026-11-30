@@ -26,6 +26,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.guava.future
 import kotlin.math.roundToInt
 import com.dezzy.music.ui.utils.highRes
+import com.dezzy.music.ui.utils.resize
 
 class CoilBitmapLoader(
     private val context: Context,
@@ -73,7 +74,15 @@ class CoilBitmapLoader(
                 .allowHardware(false)
                 .build()
             val result = context.imageLoader.execute(request)
-            if (result !is SuccessResult) return null
+            if (result !is SuccessResult) {
+                val err = (result as? coil3.request.ErrorResult)?.throwable
+                GlobalLog.notificationArtwork(
+                    GlobalLog.LEVEL_WARN,
+                    "NotifArtwork",
+                    "Candidate failed: ${GlobalLog.summarizeUrl(data.toString())} (${err?.javaClass?.simpleName ?: result::class.java.simpleName}: ${err?.message ?: ""})",
+                )
+                return null
+            }
             val bitmap = result.image.toBitmap()
             if (isGrayPlaceholder(bitmap)) {
                 // If it's a placeholder, return it unscaled so the caller can identify it
@@ -81,6 +90,12 @@ class CoilBitmapLoader(
             }
             scaleBitmap(bitmap, maxIconSizePx)
         } catch (e: Exception) {
+            GlobalLog.notificationArtwork(
+                GlobalLog.LEVEL_WARN,
+                "NotifArtwork",
+                "Exception loading ${GlobalLog.summarizeUrl(data.toString())}",
+                e,
+            )
             reportException(e)
             null
         }
@@ -104,11 +119,22 @@ class CoilBitmapLoader(
                 add(original)
                 val high = original.highRes()
                 if (high != original) add(high)
+                if (original.contains("googleusercontent.com") || original.contains("ggpht.com")) {
+                    // Algunas carátulas/avatares yt3 devuelven 404/error al pedir =w1080-h1080:
+                    // respaldar con 512px (=w512-h512 / =s512) y la URL base sin sufijo.
+                    val medium = original.resize(maxIconSizePx, maxIconSizePx)
+                    if (medium != original && medium != high) add(medium)
+                    val base = original.substringBefore("=")
+                    if (base.isNotBlank() && base != original) {
+                        add("$base=s$maxIconSizePx")
+                        add(base)
+                    }
+                }
                 if (original.contains("i.ytimg.com")) {
                     val hq = Regex("/[a-z0-9]+\\.jpg").replace(original, "/hqdefault.jpg")
                     if (hq != original) add(hq)
                 }
-            }
+            }.distinct()
 
             // Hasta 3 rondas sobre toda la cadena: un corte de red puntual justo al cambiar
             // de canción (mientras se resuelve la URL del stream) no debe dejar la
@@ -119,10 +145,20 @@ class CoilBitmapLoader(
                 for (candidate in candidates) {
                     val scaled = tryLoad(candidate, maxIconSizePx) ?: continue
                     if (isGrayPlaceholder(scaled)) {
+                        GlobalLog.notificationArtwork(
+                            GlobalLog.LEVEL_WARN,
+                            "NotifArtwork",
+                            "Gray placeholder rejected (${scaled.width}x${scaled.height}) from ${GlobalLog.summarizeUrl(candidate)}",
+                        )
                         // Guardarlo como último recurso, pero seguir buscando una carátula real.
                         if (placeholderResult == null) placeholderResult = scaled
                         continue
                     }
+                    GlobalLog.notificationArtwork(
+                        if (round > 1 || candidate != original) GlobalLog.LEVEL_INFO else GlobalLog.LEVEL_DEBUG,
+                        "NotifArtwork",
+                        "Loaded notification bitmap ${scaled.width}x${scaled.height} (round=$round) from ${GlobalLog.summarizeUrl(candidate)}",
+                    )
                     return@future scaled.copy(Bitmap.Config.RGB_565, false) ?: scaled
                 }
                 if (round < rounds) delay(300L * round)
@@ -133,6 +169,11 @@ class CoilBitmapLoader(
             // fijen esa imagen gris para la sesión y contaminen todas las canciones posteriores.
             // Al lanzar una excepción, la notificación no se contamina y cada canción posterior
             // cargará su carátula de forma independiente y limpia.
+            GlobalLog.notificationArtwork(
+                GlobalLog.LEVEL_ERROR,
+                "NotifArtwork",
+                "All $rounds rounds failed/gray for ${GlobalLog.summarizeUrl(original)} — triggering repair",
+            )
             runCatching { onArtworkUnusable?.invoke(original) }
             throw IllegalStateException("Could not load clean artwork for uri: $uri")
         }

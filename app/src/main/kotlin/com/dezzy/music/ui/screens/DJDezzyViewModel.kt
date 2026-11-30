@@ -225,13 +225,18 @@ class DJDezzyViewModel @Inject constructor(
             val intelligentQuery = GeminiDjClient(httpClient, com.dezzy.music.ai.DjVoice.geminiKey(context)).generateSearchQuery(requestText, sentiment).getOrDefault(requestText)
 
             _statusText.value = "Buscando \"$intelligentQuery\"..."
-            val result = com.dezzy.music.innertube.YouTube.search(intelligentQuery, com.dezzy.music.innertube.YouTube.SearchFilter.FILTER_SONG).getOrNull()
+            // Playlists de ese ambiente + tu gusto; no canciones que sólo repiten las palabras.
+            val current = profile
+            // «Elige tu vibra» y similares no dicen nada concreto: tu sesión de siempre, no una búsqueda.
+            val personal = if (current != null && DjSetBuilder.requestWords(requestText).isEmpty()) {
+                runCatching { DjSetBuilder.buildSession(current) }.getOrNull()?.takeIf { it.items.size >= 5 }
+            } else null
+            val requestSet = personal
+                ?: DjSetBuilder.buildForRequest(requestText, intelligentQuery, current).takeIf { it.items.isNotEmpty() }
+                ?: current?.let { p -> runCatching { DjSetBuilder.buildSession(p) }.getOrNull() }
+                ?: DjSetBuilder.DjSet.EMPTY
             _statusText.value = "Armando la sesión a tu gusto..."
-            val requestSet = DjSetBuilder.buildFromRequest(
-                intelligentQuery,
-                result?.items?.filterIsInstance<com.dezzy.music.innertube.models.SongItem>().orEmpty(),
-                profile,
-            )
+
             val mediaItems = requestSet.items
 
             if (mediaItems.isNotEmpty()) {
@@ -377,21 +382,11 @@ class DJDezzyViewModel @Inject constructor(
                     }
                 } else if (agentRes.action == "PLAY_MUSIC" && agentRes.searchQuery != null) {
                     _statusText.value = "Buscando canciones..."
-                    val result = com.dezzy.music.innertube.YouTube.search(agentRes.searchQuery, com.dezzy.music.innertube.YouTube.SearchFilter.FILTER_SONG).getOrNull()
-                    var agentSet = DjSetBuilder.buildFromRequest(
-                        agentRes.searchQuery,
-                        result?.items?.filterIsInstance<com.dezzy.music.innertube.models.SongItem>().orEmpty(),
-                        profile,
-                    )
+                    var agentSet = DjSetBuilder.buildForRequest(userRequest ?: agentRes.searchQuery, agentRes.searchQuery, profile)
 
                     if (agentSet.items.isEmpty()) {
                         val backup = tasteQuery() ?: "Top Hits 2026"
-                        val fallbackResult = com.dezzy.music.innertube.YouTube.search(backup, com.dezzy.music.innertube.YouTube.SearchFilter.FILTER_SONG).getOrNull()
-                        agentSet = DjSetBuilder.buildFromRequest(
-                            backup,
-                            fallbackResult?.items?.filterIsInstance<com.dezzy.music.innertube.models.SongItem>().orEmpty(),
-                            profile,
-                        )
+                        agentSet = DjSetBuilder.buildForRequest(backup, backup, profile)
                     }
                     val mediaItems = agentSet.items
                     djSet = agentSet
@@ -414,12 +409,7 @@ class DJDezzyViewModel @Inject constructor(
 
                 // Fallback seguro a música popular si la búsqueda anterior no arrojó items
                 val lastResort = tasteQuery() ?: "Grandes exitos"
-                val fallbackResult = com.dezzy.music.innertube.YouTube.search(lastResort, com.dezzy.music.innertube.YouTube.SearchFilter.FILTER_SONG).getOrNull()
-                val fallbackSet = DjSetBuilder.buildFromRequest(
-                    lastResort,
-                    fallbackResult?.items?.filterIsInstance<com.dezzy.music.innertube.models.SongItem>().orEmpty(),
-                    profile,
-                )
+                val fallbackSet = DjSetBuilder.buildForRequest(lastResort, lastResort, profile)
                 djSet = fallbackSet
                 val mediaItems = fallbackSet.items
                 if (mediaItems.isNotEmpty()) {

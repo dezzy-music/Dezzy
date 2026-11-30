@@ -21,7 +21,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.dezzy.music.ui.component.glass.DezzyTextButton as TextButton
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.rememberModalBottomSheetState
 import com.dezzy.music.LocalPlayerConnection
@@ -76,6 +76,7 @@ import com.dezzy.music.ui.screens.settings.DarkMode
 import com.dezzy.music.ui.screens.settings.DiscordLoginScreen
 import com.dezzy.music.ui.screens.settings.DiscordSettings
 import com.dezzy.music.ui.screens.settings.DebugSettings
+import com.dezzy.music.ui.screens.settings.LogsScreen
 import com.dezzy.music.ui.screens.settings.IntegrationScreen
 import com.dezzy.music.ui.screens.settings.LastFMSettings
 import com.dezzy.music.ui.screens.settings.LosslessSettings
@@ -552,6 +553,9 @@ fun NavGraphBuilder.navigationBuilder(
     composable("settings/misc") {
         DebugSettings(navController)
     }
+    composable("settings/logs") {
+        LogsScreen(navController)
+    }
     composable("settings/update") {
         UpdateScreen(navController, scrollBehavior)
     }
@@ -566,6 +570,31 @@ fun NavGraphBuilder.navigationBuilder(
     }
     composable("settings/spotify/login") {
         SpotifyLoginScreen(navController)
+    }
+    composable(
+        route = "settings/platform/{platformId}",
+        arguments = listOf(navArgument("platformId") { type = NavType.StringType }),
+    ) { entry ->
+        val platform = com.dezzy.music.platforms.ExternalPlatform.fromId(
+            entry.arguments?.getString("platformId"),
+        ) ?: com.dezzy.music.platforms.ExternalPlatform.DEEZER
+        com.dezzy.music.ui.screens.settings.PlatformSettingsScreen(
+            navController = navController,
+            scrollBehavior = scrollBehavior,
+            platform = platform,
+        )
+    }
+    composable(
+        route = "settings/platform/{platformId}/login",
+        arguments = listOf(navArgument("platformId") { type = NavType.StringType }),
+    ) { entry ->
+        val platform = com.dezzy.music.platforms.ExternalPlatform.fromId(
+            entry.arguments?.getString("platformId"),
+        ) ?: com.dezzy.music.platforms.ExternalPlatform.DEEZER
+        com.dezzy.music.ui.screens.PlatformLoginScreen(
+            navController = navController,
+            platform = platform,
+        )
     }
     composable(Screens.DownloadQueue.route) {
         DownloadQueueScreen(navController)

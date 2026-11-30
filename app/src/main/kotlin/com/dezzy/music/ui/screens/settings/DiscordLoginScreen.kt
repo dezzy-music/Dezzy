@@ -16,6 +16,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.*
+import com.dezzy.music.ui.component.glass.DezzyIconButton as IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,7 +32,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.navigation.NavController
 import com.dezzy.music.LocalPlayerAwareWindowInsets
 import com.dezzy.music.constants.DiscordTokenKey
-import com.dezzy.music.ui.component.IconButton
 import com.dezzy.music.ui.utils.backToMain
 import com.dezzy.music.utils.rememberPreference
 import kotlinx.coroutines.Dispatchers

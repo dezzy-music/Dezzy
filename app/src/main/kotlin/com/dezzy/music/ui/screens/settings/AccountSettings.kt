@@ -56,17 +56,20 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalButton
+import com.dezzy.music.ui.component.glass.DezzyFilledTonalButton as FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.dezzy.music.ui.component.glass.DezzyIconButton as IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
+import com.dezzy.music.ui.component.glass.DezzySwitch as Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.dezzy.music.ui.component.glass.DezzyTextButton as TextButton
+import androidx.compose.material3.TopAppBarDefaults
+import com.dezzy.music.ui.theme.dezzyStyledSurface
+import com.dezzy.music.ui.theme.isCustomStyledTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -284,7 +287,7 @@ fun AccountSettings(
                 )
 
                 SettingsClickableItem(
-                    icon = painterResource(R.drawable.login), // Or an appropriate icon
+                    icon = painterResource(R.drawable.ic_brand_spotify),
                     title = "Spotify",
                     onClick = {
                         onClose()
@@ -294,6 +297,22 @@ fun AccountSettings(
                         navController.navigate("settings/spotify")
                     }
                 )
+
+                com.dezzy.music.platforms.ExternalPlatform.entries.forEach { extPlatform ->
+                    HorizontalDivider(
+                        modifier = Modifier.padding(start = 56.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
+                    )
+                    SettingsClickableItem(
+                        icon = painterResource(extPlatform.iconRes),
+                        title = extPlatform.displayName,
+                        subtitle = extPlatform.description,
+                        onClick = {
+                            onClose()
+                            navController.navigate("settings/platform/${extPlatform.id}")
+                        }
+                    )
+                }
 
                 HorizontalDivider(
                     modifier = Modifier.padding(start = 56.dp),
@@ -433,6 +452,7 @@ private fun AccountCard(
     onAccountClick: () -> Unit,
     onLogout: () -> Unit
 ) {
+    val isStyled = isCustomStyledTheme()
     val cardColor by animateColorAsState(
         targetValue = if (isLoggedIn)
             MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
@@ -445,10 +465,20 @@ private fun AccountCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
+            .then(
+                if (isStyled) {
+                    Modifier.dezzyStyledSurface(
+                        shape = RoundedCornerShape(24.dp),
+                        prominent = isLoggedIn,
+                        useBackdrop = true,
+                    )
+                } else {
+                    Modifier.clip(RoundedCornerShape(24.dp))
+                },
+            )
             .clickable(onClick = onAccountClick),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = cardColor),
+        colors = CardDefaults.cardColors(containerColor = if (isStyled) Color.Transparent else cardColor),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
@@ -564,11 +594,26 @@ private fun SettingsSection(
             )
         }
 
+        val isStyled = isCustomStyledTheme()
         Card(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(
+                    if (isStyled) {
+                        Modifier.dezzyStyledSurface(
+                            shape = RoundedCornerShape(20.dp),
+                            prominent = false,
+                            useBackdrop = true,
+                            enableShadow = false,
+                            refractionScale = 0.85f,
+                        )
+                    } else {
+                        Modifier
+                    },
+                ),
             shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                containerColor = if (isStyled) Color.Transparent else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
             ),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
@@ -1154,7 +1199,7 @@ fun AccountsServicesScreen(
                             )
                         } else {
                             Icon(
-                                painter = painterResource(R.drawable.person),
+                                painter = painterResource(R.drawable.ic_brand_youtube_music),
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.size(22.dp),
@@ -1199,25 +1244,33 @@ fun AccountsServicesScreen(
 
         // Servicios conectados
         DezzySectionLabel("Servicios conectados")
-        val services = listOf(
-            Triple("Spotify", R.drawable.login, spotifyConnected) to "settings/spotify",
-            Triple("Discord", R.drawable.discord, discordToken.isNotEmpty()) to "settings/discord",
-            Triple("Last.fm", R.drawable.music_note, lastFmSession.isNotEmpty()) to "settings/lastfm",
-            Triple("ListenBrainz", R.drawable.headphones, listenBrainzToken.isNotEmpty()) to "settings/integration",
+        val extVm: com.dezzy.music.platforms.ExternalPlatformViewModel = hiltViewModel()
+        val extAccounts by extVm.accounts.collectAsState()
+        val extRows = com.dezzy.music.platforms.ExternalPlatform.entries.map { platform ->
+            val st = extAccounts[platform]
+            val connected = st?.connected == true
+            val subtitle = when {
+                connected && !st?.lastSummary.isNullOrBlank() -> st?.lastSummary
+                connected && !st?.username.isNullOrBlank() -> "Conectado como ${st?.username}"
+                else -> platform.description
+            }
+            Triple(platform.displayName, platform.iconRes, connected) to Pair("settings/platform/${platform.id}", subtitle)
+        }
+        val legacyServices = listOf(
+            Triple("Spotify", R.drawable.ic_brand_spotify, spotifyConnected) to Pair("settings/spotify", "Importa playlists y tu biblioteca"),
+            Triple("Discord", R.drawable.discord, discordToken.isNotEmpty()) to Pair("settings/discord", "Muestra lo que escuchas en tu perfil"),
+            Triple("Last.fm", R.drawable.ic_brand_lastfm, lastFmSession.isNotEmpty()) to Pair("settings/lastfm", "Registra tus escuchas (scrobbling)"),
+            Triple("ListenBrainz", R.drawable.ic_brand_listenbrainz, listenBrainzToken.isNotEmpty()) to Pair("settings/integration", "Registro abierto de escuchas"),
         )
-        val serviceSubtitles = mapOf(
-            "Spotify" to "Importa playlists y tu biblioteca",
-            "Discord" to "Muestra lo que escuchas en tu perfil",
-            "Last.fm" to "Registra tus escuchas (scrobbling)",
-            "ListenBrainz" to "Registro abierto de escuchas",
-        )
+        val allServiceRows = listOf(legacyServices[0]) + extRows + legacyServices.drop(1)
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            services.forEachIndexed { index, (info, route) ->
+            allServiceRows.forEachIndexed { index, (info, target) ->
                 val (name, icon, connected) = info
+                val (route, subtitle) = target
                 DezzySettingsRow(
                     title = name,
-                    subtitle = serviceSubtitles[name],
-                    shape = dezzyItemShape(index, services.size),
+                    subtitle = subtitle,
+                    shape = dezzyItemShape(index, allServiceRows.size),
                     leading = { DezzySettingsIcon(icon, if (connected) DezzyIconTone.PRIMARY else DezzyIconTone.NEUTRAL) },
                     trailing = { DezzyStatusChip(if (connected) "Conectado" else "Conectar", active = connected) },
                     onClick = { navController.navigate(route) },
@@ -1283,8 +1336,17 @@ fun AccountsServicesScreen(
         Spacer(Modifier.height(32.dp))
     }
 
+    val isStyledTopBar = isCustomStyledTheme()
     TopAppBar(
         title = { Text("Cuentas y servicios") },
+        colors = if (isStyledTopBar) {
+            TopAppBarDefaults.topAppBarColors(
+                containerColor = Color.Transparent,
+                scrolledContainerColor = Color.Transparent,
+            )
+        } else {
+            TopAppBarDefaults.topAppBarColors()
+        },
         navigationIcon = {
             com.dezzy.music.ui.component.IconButton(
                 onClick = navController::navigateUp,

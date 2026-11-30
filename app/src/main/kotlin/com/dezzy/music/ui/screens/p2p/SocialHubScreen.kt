@@ -35,20 +35,18 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Badge
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FloatingActionButton
+import com.dezzy.music.ui.component.glass.DezzyExtendedFloatingActionButton as ExtendedFloatingActionButton
+import com.dezzy.music.ui.component.glass.DezzyFilledTonalButton as FilledTonalButton
+import com.dezzy.music.ui.component.glass.DezzyFilterChip as FilterChip
+import com.dezzy.music.ui.component.glass.DezzyFloatingActionButton as FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.dezzy.music.ui.component.glass.DezzyIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import com.dezzy.music.ui.component.glass.DezzySingleChoiceSegmentedRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.dezzy.music.ui.component.glass.DezzyTextButton as TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -146,23 +144,18 @@ private fun SocialHubContent(navController: NavController, initialTab: SocialTab
                     P2PAvatar(me, size = 32.dp)
                 }
             }
-            SingleChoiceSegmentedButtonRow(
-                Modifier
+            DezzySingleChoiceSegmentedRow(
+                items = SocialTab.entries,
+                selected = tab,
+                onSelect = { tab = it },
+                label = { it.label },
+                icon = { item, isSelected ->
+                    if (isSelected) Icon(painterResource(item.icon), null, Modifier.size(18.dp))
+                },
+                modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp),
-            ) {
-                SocialTab.entries.forEachIndexed { index, item ->
-                    SegmentedButton(
-                        selected = tab == item,
-                        onClick = { tab = item },
-                        shape = SegmentedButtonDefaults.itemShape(index, SocialTab.entries.size),
-                        // Con cuatro pestañas sólo la elegida lleva icono, para que quepan los nombres.
-                        icon = { if (tab == item) Icon(painterResource(item.icon), null, Modifier.size(18.dp)) },
-                    ) {
-                        Text(item.label, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-            }
+            )
             val bottomPadding = playerInsets.only(WindowInsetsSides.Bottom).asPaddingValues()
             when (tab) {
                 SocialTab.FRIENDS -> FriendsTab(navController, bottomPadding, onAddFriend = { showAddFriend = true })

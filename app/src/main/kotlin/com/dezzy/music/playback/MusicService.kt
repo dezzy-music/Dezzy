@@ -206,6 +206,10 @@ import com.dezzy.music.constants.ScrobbleDelayPercentKey
 import com.dezzy.music.constants.ScrobbleMinSongDurationKey
 import com.dezzy.music.constants.ScrobbleDelaySecondsKey
 import com.dezzy.music.constants.TogetherClientIdKey
+import com.dezzy.music.constants.AppInterfaceTheme
+import com.dezzy.music.constants.AppInterfaceThemeKey
+import com.dezzy.music.constants.BubbleIslandMode
+import com.dezzy.music.constants.BubbleIslandModeKey
 import com.dezzy.music.constants.EnableBubbleKey
 import coil3.imageLoader
 import coil3.request.allowHardware
@@ -278,6 +282,7 @@ class MusicService :
     private lateinit var audioManager: AudioManager
     private var audioFocusRequest: AudioFocusRequest? = null
     private var isBubbleEnabled = false
+    private var currentBubbleThemeName = AppInterfaceTheme.NORMAL.name
     private var lastAudioFocusState = AudioManager.AUDIOFOCUS_NONE
     private var wasPlayingBeforeAudioFocusLoss = false
     private var pendingTransientPauseJob: Job? = null
@@ -327,6 +332,11 @@ class MusicService :
         OkHttpClient
             .Builder()
             .proxy(YouTube.streamProxy)
+            .connectTimeout(20, java.util.concurrent.TimeUnit.SECONDS)
+            .readTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
+            .retryOnConnectionFailure(true)
+            .dispatcher(okhttp3.Dispatcher().apply { maxRequestsPerHost = 16 })
+            .connectionPool(okhttp3.ConnectionPool(16, 5, java.util.concurrent.TimeUnit.MINUTES))
             .followRedirects(true)
             .followSslRedirects(true)
             .addInterceptor { chain ->
@@ -340,6 +350,14 @@ class MusicService :
                         host.endsWith("ytimg.com")
 
                 if (!isYouTubeMediaHost) return@addInterceptor chain.proceed(request)
+
+                val urlString = request.url.toString()
+                val itxHeaders = InnerTubeXSongResolver.headersFor(urlString)
+                if (!itxHeaders.isNullOrEmpty()) {
+                    val builder = request.newBuilder()
+                    itxHeaders.forEach { (name, value) -> builder.header(name, value) }
+                    return@addInterceptor chain.proceed(builder.build())
+                }
 
                 val clientParam = request.url.queryParameter("c")?.trim().orEmpty()
 
@@ -955,26 +973,30 @@ class MusicService :
     }
 
     /**
-     * Renderers del video con el mismo ecualizador paramétrico que la canción (sin el
-     * salto de silencios, que desincronizaría imagen y sonido).
+     * Renderers del video con el motor DSP C++20 completo (soporte Hi-Res float +
+     * EQ paramétrico + Bass/Virtualizer/Gain/Limiter), sin salto de silencios que
+     * desincronizaría imagen y sonido.
      */
-    private fun createVideoRenderersFactory(): DefaultRenderersFactory =
-        object : DefaultRenderersFactory(this) {
+    private fun createVideoRenderersFactory(): DefaultRenderersFactory {
+        val hiResEngine = dataStore.get(HighResEngineEnabledKey, false)
+        return object : DefaultRenderersFactory(this) {
             override fun buildAudioSink(
                 context: Context,
                 enableFloatOutput: Boolean,
                 enableAudioTrackPlaybackParams: Boolean,
             ) = DefaultAudioSink
                 .Builder(this@MusicService)
+                .setEnableFloatOutput(enableFloatOutput)
                 .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
                 .setAudioProcessorChain(
-                    DefaultAudioSink.DefaultAudioProcessorChain(
-                        arrayOf<androidx.media3.common.audio.AudioProcessor>(videoEqProcessor),
-                        SilenceSkippingAudioProcessor(),
-                        SonicAudioProcessor(),
-                    ),
+                    if (enableFloatOutput) {
+                        com.dezzy.music.audio.HiResAudioProcessorChain()
+                    } else {
+                        DefaultAudioSink.DefaultAudioProcessorChain(videoEqProcessor)
+                    },
                 ).build()
-        }.setEnableDecoderFallback(true)
+        }.setEnableAudioFloatOutput(hiResEngine).setEnableDecoderFallback(true)
+    }
 
     private fun isAppInForeground(): Boolean {
         val activityManager = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
@@ -1197,6 +1219,12 @@ class MusicService :
     private var bassBoost: BassBoost? = null
     private var virtualizer: Virtualizer? = null
     private var loudnessEnhancer: LoudnessEnhancer? = null
+
+    @Volatile
+    private var requestedAudioOffload: Boolean = false
+
+    @Volatile
+    private var lastAppliedAudioOffload: Boolean? = null
 
     private var discordRpc: DiscordRPC? = null
     private var lastDiscordUpdateTime = 0L
@@ -2012,6 +2040,17 @@ class MusicService :
                 applyEqSettingsToEffects(settings)
             }
 
+        combine(
+            com.dezzy.music.audio.DezzyEqManager.vocalMix,
+            com.dezzy.music.audio.DezzyEqManager.normalizationBoostDbFlow,
+            com.dezzy.music.audio.DezzyEqManager.atmosphere,
+        ) { mix, boost, atm -> Triple(mix, boost, atm) }
+            .collectLatest(scope) {
+                if (requestedAudioOffload) {
+                    updateAudioOffload(true)
+                }
+            }
+
         // Ecualización automática por género: se recalcula en cada cambio de canción.
         currentMediaMetadata
             .distinctUntilChanged { old, new -> old?.id == new?.id }
@@ -2022,58 +2061,92 @@ class MusicService :
         combine(
             currentFormat,
             dataStore.data
-                .map { it[AudioNormalizationKey] ?: true }
+                .map { prefs ->
+                    val enabled = prefs[AudioNormalizationKey] ?: true
+                    val levelName = prefs[com.dezzy.music.constants.AudioNormalizationLoudnessKey]
+                        ?: com.dezzy.music.constants.LoudnessLevel.BALANCED.name
+                    val level = runCatching {
+                        com.dezzy.music.constants.LoudnessLevel.valueOf(levelName)
+                    }.getOrDefault(com.dezzy.music.constants.LoudnessLevel.BALANCED)
+                    enabled to level
+                }
                 .distinctUntilChanged(),
-        ) { format, normalizeAudio ->
-            format to normalizeAudio
-        }.collectLatest(scope) { (format, normalizeAudio) ->
+        ) { format, (normalizeAudio, loudnessLevel) ->
+            Triple(format, normalizeAudio, loudnessLevel)
+        }.collectLatest(scope) { (format, normalizeAudio, loudnessLevel) ->
             audioNormalizationEnabled.value = normalizeAudio
-            Timber.tag("AudioNormalization").d("Audio normalization enabled: $normalizeAudio")
-            Timber.tag("AudioNormalization").d("Format loudnessDb: ${format?.loudnessDb}, perceptualLoudnessDb: ${format?.perceptualLoudnessDb}")
-            
+            Timber.tag("AudioNormalization").d(
+                "Audio normalization enabled: $normalizeAudio, level=${loudnessLevel.name} (${loudnessLevel.targetLufs} dB)"
+            )
+            Timber.tag("AudioNormalization").d(
+                "Format loudnessDb: ${format?.loudnessDb}, perceptualLoudnessDb: ${format?.perceptualLoudnessDb}"
+            )
+
             normalizeFactor.value =
                 if (normalizeAudio) {
-                    // Use loudnessDb if available, otherwise fall back to perceptualLoudnessDb
+                    val targetOffsetDb = loudnessLevel.targetLufs - (-14.0f)
                     val loudness = format?.loudnessDb ?: format?.perceptualLoudnessDb
-                    
+
                     if (loudness != null) {
-                        val loudnessDb = loudness.toFloat()
-                        var factor = 10f.pow(-loudnessDb / 20)
-                        
-                        Timber.tag("AudioNormalization").d("Calculated raw normalization factor: $factor (from loudness: $loudnessDb)")
-                        
-                        if (factor > 1f) {
-                            factor = min(factor, maxSafeGainFactor)
-                            Timber.tag("AudioNormalization").d("Factor capped at maxSafeGainFactor: $factor")
+                        val desiredGainDb = targetOffsetDb - loudness.toFloat()
+                        if (desiredGainDb <= 0f) {
+                            com.dezzy.music.audio.DezzyEqManager.setNormalizationBoostDb(0f)
+                            10f.pow(desiredGainDb / 20f).coerceIn(0.05f, 1f)
+                        } else {
+                            // Positive boost goes through 64-bit DSP preamp + soft-knee brickwall limiter
+                            // so louder targets (-11 dB / -7 dB) gain real loudness without clipping.
+                            com.dezzy.music.audio.DezzyEqManager.setNormalizationBoostDb(desiredGainDb.coerceAtMost(12f))
+                            1f
                         }
-                        
-                        Timber.tag("AudioNormalization").i("Applying normalization factor: $factor")
-                        factor
                     } else if (format == null) {
-                        // The new song's format row isn't stored yet (stream still resolving).
-                        // Jumping to 1.0 here caused an audible volume spike on every song
-                        // change; hold the previous factor until real loudness data arrives.
                         normalizeFactor.value
                     } else {
-                        Timber.tag("AudioNormalization").w("Normalization enabled but no loudness data available - no normalization applied")
-                        1f
+                        if (targetOffsetDb <= 0f) {
+                            com.dezzy.music.audio.DezzyEqManager.setNormalizationBoostDb(0f)
+                            10f.pow(targetOffsetDb / 20f).coerceIn(0.05f, 1f)
+                        } else {
+                            com.dezzy.music.audio.DezzyEqManager.setNormalizationBoostDb(targetOffsetDb.coerceAtMost(12f))
+                            1f
+                        }
                     }
                 } else {
-                    Timber.tag("AudioNormalization").d("Normalization disabled - using factor 1.0")
+                    com.dezzy.music.audio.DezzyEqManager.setNormalizationBoostDb(0f)
                     1f
                 }
         }
 
         dataStore.data
-            .map { it[EnableBubbleKey] ?: false }
+            .map { prefs ->
+                val enabled = prefs[EnableBubbleKey] ?: false
+                val modeName = prefs[BubbleIslandModeKey] ?: BubbleIslandMode.AUTO.name
+                val mode = runCatching { BubbleIslandMode.valueOf(modeName) }
+                    .getOrDefault(BubbleIslandMode.AUTO)
+                val themeName = prefs[AppInterfaceThemeKey] ?: AppInterfaceTheme.NORMAL.name
+                Triple(enabled, mode, themeName)
+            }
             .distinctUntilChanged()
-            .collectLatest(scope) { enableBubble ->
-                isBubbleEnabled = enableBubble
-                if (enableBubble && android.provider.Settings.canDrawOverlays(this@MusicService)) {
-                    startService(Intent(this@MusicService, BubbleService::class.java))
+            .collectLatest(scope) { (enableBubble, islandMode, themeName) ->
+                currentBubbleThemeName = themeName
+                val canShowOverlay = enableBubble &&
+                    android.provider.Settings.canDrawOverlays(this@MusicService) &&
+                    SystemIslandDetector.shouldShowFloatingIsland(this@MusicService, islandMode)
+                isBubbleEnabled = canShowOverlay
+                if (canShowOverlay) {
+                    val startIntent = populateBubbleExtras(
+                        Intent(this@MusicService, BubbleService::class.java),
+                        player.isPlaying,
+                    )
+                    startService(startIntent)
                     sendBubbleUpdate(player.isPlaying)
                 } else {
                     stopService(Intent(this@MusicService, BubbleService::class.java))
+                }
+            }
+
+        currentMediaMetadata
+            .collectLatest(scope) {
+                if (isBubbleEnabled) {
+                    sendBubbleUpdate(player.isPlaying)
                 }
             }
 
@@ -5204,23 +5277,20 @@ class MusicService :
 
     private fun ensureAudioEffects(sessionId: Int) {
         if (sessionId <= 0) return
-        if (audioEffectsSessionId == sessionId && bassBoost != null) return
+        if (audioEffectsSessionId == sessionId && eqCapabilities.value != null) return
 
         releaseAudioEffects()
         audioEffectsSessionId = sessionId
 
-        bassBoost = runCatching { BassBoost(0, sessionId) }.getOrNull()
-        virtualizer = runCatching { Virtualizer(0, sessionId) }.getOrNull()
-        loudnessEnhancer = runCatching { LoudnessEnhancer(sessionId) }.getOrNull()
-
         val presets = GenreEqPresets.availableGenres()
-        
-        // Mock eqCapabilities to expose exactly 10 bands for the Biquad processor
+
+        // Expose 10 parametric bands backed natively by C++20 64-bit DSP
+        // (EQ, Sub-Bass shelf, Mid/Side Virtualizer, Preamp Gain & Limiter).
         eqCapabilities.value = EqCapabilities(
             bandCount = 10,
             minBandLevelMb = -1500,
             maxBandLevelMb = 1500,
-            centerFreqHz = listOf(31000, 62000, 125000, 250000, 500000, 1000000, 2000000, 4000000, 8000000, 16000000), // millihertz
+            centerFreqHz = listOf(31000, 62000, 125000, 250000, 500000, 1000000, 2000000, 4000000, 8000000, 16000000),
             systemPresets = presets
         )
 
@@ -5230,33 +5300,42 @@ class MusicService :
     private fun applyEqSettingsToEffects(settings: EqSettings) {
         val caps = eqCapabilities.value
         val bandCount = caps?.bandCount ?: 10
-        val minMb = caps?.minBandLevelMb ?: -1500
-        val maxMb = caps?.maxBandLevelMb ?: 1500
-
         val levels = resampleLevelsByIndex(settings.bandLevelsMb, bandCount)
 
-        // Set the Biquad EQ bands via DezzyEqManager
-        if (settings.parametricBands.isNotEmpty()) {
-            com.dezzy.music.audio.DezzyEqManager.updateFromParametric(settings.enabled, settings.parametricBands)
+        val defaultFrequencies = listOf(31f, 62f, 125f, 250f, 500f, 1000f, 2000f, 4000f, 8000f, 16000f)
+        val effectiveBands = if (settings.parametricBands.isNotEmpty()) {
+            settings.parametricBands
         } else {
-            com.dezzy.music.audio.DezzyEqManager.updateFromSystemSettings(settings.enabled, levels)
+            levels.mapIndexed { index, levelMb ->
+                com.dezzy.music.audio.models.EqBand(
+                    id = index,
+                    type = when (index) {
+                        0 -> com.dezzy.music.audio.models.FilterType.LOW_SHELF
+                        levels.lastIndex -> com.dezzy.music.audio.models.FilterType.HIGH_SHELF
+                        else -> com.dezzy.music.audio.models.FilterType.PEAKING
+                    },
+                    frequencyHz = defaultFrequencies.getOrElse(index) { 1000f },
+                    gainDb = (levelMb / 100f).coerceIn(-24f, 24f),
+                    qFactor = 0.707f,
+                )
+            }
         }
 
-        bassBoost?.let { bb ->
-            runCatching { bb.enabled = settings.bassBoostEnabled }
-            runCatching { bb.setStrength(settings.bassBoostStrength.toShort()) }
-        }
+        // Route EQ + Sub-Bass + Mid/Side Virtualizer + Output Preamp uniformly through
+        // Dezzy's native C++20 AudioProcessor chain so crossfade overlap, Bluetooth, USB DAC,
+        // video playback, and 32-bit Float Hi-Res stay consistent with zero OEM AudioFX distortion.
+        com.dezzy.music.audio.DezzyEqManager.updateEngineControls(
+            eqEnabled = settings.enabled,
+            newBands = effectiveBands,
+            bassBoostEnabled = settings.bassBoostEnabled,
+            bassBoostStrength = settings.bassBoostStrength,
+            virtualizerEnabled = settings.virtualizerEnabled,
+            virtualizerStrength = settings.virtualizerStrength,
+            outputGainEnabled = settings.outputGainEnabled,
+            outputGainMb = settings.outputGainMb,
+        )
 
-        virtualizer?.let { v ->
-            runCatching { v.enabled = settings.virtualizerEnabled }
-            runCatching { v.setStrength(settings.virtualizerStrength.toShort()) }
-        }
-
-        loudnessEnhancer?.let { le ->
-            val gainMb = if (settings.outputGainEnabled) settings.outputGainMb.coerceIn(-1500, 1500) else 0
-            runCatching { le.setTargetGain(gainMb) }
-            runCatching { le.enabled = settings.outputGainEnabled }
-        }
+        updateAudioOffload(requestedAudioOffload)
     }
 
     private fun openAudioEffectSession() {
@@ -5293,6 +5372,11 @@ class MusicService :
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
     super.onMediaItemTransition(mediaItem, reason)
     currentPlayingMediaId = mediaItem?.mediaId
+    com.dezzy.music.utils.GlobalLog.playback(
+        com.dezzy.music.utils.GlobalLog.LEVEL_INFO,
+        "MusicService",
+        "Track -> id=${mediaItem?.mediaId ?: "none"} title=\"${mediaItem?.mediaMetadata?.title ?: ""}\" reason=$reason artwork=${com.dezzy.music.utils.GlobalLog.summarizeUrl(mediaItem?.mediaMetadata?.artworkUri?.toString())}",
+    )
 
     // Video mode doesn't carry over to the next song automatically — skipping while watching a
     // video just resumes normal audio playback on whatever comes next. Note this is NOT the same
@@ -5504,6 +5588,18 @@ class MusicService :
     super.onPlaybackStateChanged(playbackState)
 
     val activeMediaId = player.currentMediaItem?.mediaId
+    val stateLabel = when (playbackState) {
+        Player.STATE_IDLE -> "IDLE"
+        Player.STATE_BUFFERING -> "BUFFERING"
+        Player.STATE_READY -> "READY"
+        Player.STATE_ENDED -> "ENDED"
+        else -> "UNKNOWN($playbackState)"
+    }
+    com.dezzy.music.utils.GlobalLog.playback(
+        com.dezzy.music.utils.GlobalLog.LEVEL_DEBUG,
+        "MusicService",
+        "State -> $stateLabel mediaId=${activeMediaId ?: "none"} playWhenReady=${player.playWhenReady}",
+    )
     clearStreamRefreshGuards(activeMediaId)
     if (
         playbackState == Player.STATE_READY &&
@@ -6052,13 +6148,19 @@ class MusicService :
                 ((error.cause?.cause as PlaybackException).errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
                  (error.cause?.cause as PlaybackException).errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT))
 
+        val currentMediaId = player.currentMediaItem?.mediaId
+        val httpStatusCode = error.httpStatusCodeOrNull()
+        com.dezzy.music.utils.GlobalLog.playback(
+            com.dezzy.music.utils.GlobalLog.LEVEL_ERROR,
+            "MusicService",
+            "PlayerError code=${error.errorCodeName} (${error.errorCode}) http=$httpStatusCode mediaId=${currentMediaId ?: "none"} net=${isNetworkConnected.value}",
+            error,
+        )
+
         if (!isNetworkConnected.value || isConnectionError) {
             waitOnNetworkError()
             return
         }
-
-        val currentMediaId = player.currentMediaItem?.mediaId
-        val httpStatusCode = error.httpStatusCodeOrNull()
 
         if (currentMediaId != null && YTPlayerUtils.isBotDetectionException(error)) {
             if (markAndCheckRecoveryAllowance(currentMediaId)) {
@@ -6224,8 +6326,9 @@ class MusicService :
                     .setUpstreamDataSourceFactory(
                         DefaultDataSource.Factory(
                             this,
-                            OkHttpDataSource.Factory(
-                                mediaOkHttpClient,
+                            ChunkedDataSource.Factory(
+                                OkHttpDataSource.Factory(mediaOkHttpClient),
+                                ChunkedDataSource.DEFAULT_CHUNK_BYTES,
                             ),
                         ),
                     )
@@ -6413,7 +6516,7 @@ class MusicService :
                             codecs = format.mimeType.split("codecs=")[1].removeSurrounding("\""),
                             bitrate = format.bitrate,
                             sampleRate = format.audioSampleRate,
-                            contentLength = format.contentLength!!,
+                            contentLength = format.contentLength ?: 0L,
                             loudnessDb = loudnessDb,
                             perceptualLoudnessDb = perceptualLoudnessDb,
                             playbackUrl = nonNullPlayback.playbackTracking?.videostatsPlaybackUrl?.baseUrl
@@ -6469,10 +6572,46 @@ class MusicService :
         val quality = audioQuality
         val client = preferredStreamClient
         scope.launch(Dispatchers.IO) {
-            // Deja respirar al arranque de la canción actual antes de pedir las siguientes.
-            delay(1_500)
-            ids.distinct().forEach { id ->
+            // Deja respirar al arranque de la canción actual antes de pre-resolver la cola.
+            delay(250)
+            val distinctIds = ids.distinct()
+            distinctIds.forEach { id ->
                 YTPlayerUtils.prefetchPlayback(id, quality, connectivityManager, client, avoidStreamCodecs)
+            }
+            val nextId = distinctIds.firstOrNull() ?: return@launch
+            if (!connectivityManager.isActiveNetworkMetered) {
+                runCatching {
+                    val resolved = YTPlayerUtils.playerResponseForPlayback(
+                        videoId = nextId,
+                        audioQuality = quality,
+                        connectivityManager = connectivityManager,
+                        preferredStreamClient = client,
+                        avoidCodecs = avoidStreamCodecs,
+                    ).getOrNull() ?: return@runCatching
+                    playbackUrlCache[nextId] =
+                        resolved.streamUrl to System.currentTimeMillis() + (resolved.streamExpiresInSeconds * 1000L)
+                    if (playerCache.getCachedBytes(nextId, 0L, PREFETCH_HEAD_BYTES) < PREFETCH_HEAD_BYTES) {
+                        val cacheSource = CacheDataSource.Factory()
+                            .setCache(playerCache)
+                            .setUpstreamDataSourceFactory(
+                                ChunkedDataSource.Factory(
+                                    OkHttpDataSource.Factory(mediaOkHttpClient),
+                                    ChunkedDataSource.DEFAULT_CHUNK_BYTES,
+                                ),
+                            )
+                            .setFlags(FLAG_IGNORE_CACHE_ON_ERROR)
+                            .createDataSource()
+                        val spec = androidx.media3.datasource.DataSpec.Builder()
+                            .setUri(resolved.streamUrl.toUri())
+                            .setKey(nextId)
+                            .setPosition(0L)
+                            .setLength(PREFETCH_HEAD_BYTES)
+                            .build()
+                        androidx.media3.datasource.cache.CacheWriter(cacheSource, spec, null, null).cache()
+                    }
+                }.onFailure {
+                    Timber.tag("MusicService").d("Read-ahead head preload stopped for $nextId: ${it.message}")
+                }
             }
         }
     }
@@ -6543,12 +6682,13 @@ class MusicService :
     private fun createLoadControl(): LoadControl =
         DefaultLoadControl.Builder()
             .setBufferDurationsMs(
-                /* minBufferMs = */ 60_000,
-                /* maxBufferMs = */ 600_000,
-                // 1 s basta para arrancar sin cortes (antes 2 s: era espera pura al pulsar).
-                /* bufferForPlaybackMs = */ 1_000,
-                /* bufferForPlaybackAfterRebufferMs = */ 3_000,
+                /* minBufferMs = */ DefaultLoadControl.DEFAULT_MIN_BUFFER_MS,
+                /* maxBufferMs = */ 15 * 60 * 1000,
+                // Arranque agresivo tipo BitChord (500 ms) para iniciar audio al instante.
+                /* bufferForPlaybackMs = */ 500,
+                /* bufferForPlaybackAfterRebufferMs = */ 2_000,
             )
+            .setTargetBufferBytes(8 * 1024 * 1024)
             .setPrioritizeTimeOverSizeThresholds(true)
             .setBackBuffer(/* backBufferDurationMs = */ 30_000, /* retainBackBufferFromKeyframe = */ true)
             .build()
@@ -6572,12 +6712,16 @@ class MusicService :
         )
 
     private fun updateAudioOffload(enabled: Boolean) {
+        requestedAudioOffload = enabled
+        val effectiveOffload = enabled && !com.dezzy.music.audio.DezzyEqManager.snapshot.hasActiveProcessing()
+        if (lastAppliedAudioOffload == effectiveOffload) return
+        lastAppliedAudioOffload = effectiveOffload
         runCatching {
             val builder = player.trackSelectionParameters.buildUpon()
             val audioOffloadPrefsClass = Class.forName("androidx.media3.common.AudioOffloadPreferences")
             val audioOffloadPrefsBuilderClass = Class.forName("androidx.media3.common.AudioOffloadPreferences\$Builder")
 
-            val modeFieldName = if (enabled) "AUDIO_OFFLOAD_MODE_ENABLED" else "AUDIO_OFFLOAD_MODE_DISABLED"
+            val modeFieldName = if (effectiveOffload) "AUDIO_OFFLOAD_MODE_ENABLED" else "AUDIO_OFFLOAD_MODE_DISABLED"
             val mode = audioOffloadPrefsClass.getField(modeFieldName).getInt(null)
 
             val prefsBuilder = audioOffloadPrefsBuilderClass.getDeclaredConstructor().newInstance()
@@ -6593,7 +6737,7 @@ class MusicService :
                 player.trackSelectionParameters = builder.build()
             }
         }
-        player.setOffloadEnabled(enabled)
+        player.setOffloadEnabled(effectiveOffload)
     }
 
     private fun updateWakeLock() {
@@ -6637,13 +6781,7 @@ class MusicService :
                         arrayOf<androidx.media3.common.audio.AudioProcessor>(
                             com.dezzy.music.audio.DezzyBiquadAudioProcessor(),
                         ),
-                        SilenceSkippingAudioProcessor(
-                            1_500_000L,
-                            0.35f,
-                            500_000L,
-                            10,
-                            150.toShort(),
-                        ),
+                        SilenceSkippingAudioProcessor(),
                         SonicAudioProcessor(),
                     ),
                 ).build()
@@ -6668,6 +6806,11 @@ class MusicService :
         if (!brokenUrl.startsWith("http")) return
         if (repairedArtworkUrls.size >= 50) return
         if (!repairedArtworkUrls.add(brokenUrl)) return
+        com.dezzy.music.utils.GlobalLog.notificationArtwork(
+            com.dezzy.music.utils.GlobalLog.LEVEL_INFO,
+            "RepairArtwork",
+            "Starting metadata refetch for broken notification artwork: ${com.dezzy.music.utils.GlobalLog.summarizeUrl(brokenUrl)}",
+        )
         scope.launch(Dispatchers.IO) {
             try {
                 database.songsByThumbnailUrlBlocking(brokenUrl).forEach { song ->
@@ -6677,6 +6820,11 @@ class MusicService :
                     val newUrl = metadata.thumbnailUrl
                     if (newUrl.isNullOrBlank() || newUrl == brokenUrl) return@forEach
                     database.query { update(song, metadata) }
+                    com.dezzy.music.utils.GlobalLog.notificationArtwork(
+                        com.dezzy.music.utils.GlobalLog.LEVEL_INFO,
+                        "RepairArtwork",
+                        "Replaced notification artwork for songId=${song.id} -> ${com.dezzy.music.utils.GlobalLog.summarizeUrl(newUrl)}",
+                    )
                     withContext(Dispatchers.Main) {
                         for (i in 0 until player.mediaItemCount) {
                             val item = player.getMediaItemAt(i)
@@ -6698,6 +6846,12 @@ class MusicService :
                     }
                 }
             } catch (e: Exception) {
+                com.dezzy.music.utils.GlobalLog.notificationArtwork(
+                    com.dezzy.music.utils.GlobalLog.LEVEL_ERROR,
+                    "RepairArtwork",
+                    "Failed repairing notification artwork",
+                    e,
+                )
                 reportException(e)
             }
         }
@@ -7245,28 +7399,83 @@ class MusicService :
 
     private val bubbleCommandReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            when (intent?.getStringExtra("command")) {
-                // prepare() si quedó en IDLE: play() a secas no reanudaría (ver el fix
-                // del botón bloqueado tras una llamada).
-                "PLAY_PAUSE" -> if (player.isPlaying) player.pause() else resumeAfterFocusRegained()
-                "NEXT" -> skipToNextManual()
-                "PREVIOUS" -> skipToPreviousManual()
+            val command = intent?.getStringExtra("command").orEmpty()
+            val seekPos = intent?.getLongExtra(BubbleService.EXTRA_POSITION, -1L) ?: -1L
+            handleBubbleCommand(command, seekPos)
+        }
+    }
+
+    /**
+     * Executes transport / seek commands directly from [BubbleService] via [MusicBinder]
+     * (zero BroadcastQueue delay on Android 14+ when the user is inside other apps)
+     * or via broadcast fallback.
+     */
+    fun handleBubbleCommand(command: String, positionMs: Long = -1L) {
+        when (command) {
+            "PLAY_PAUSE" -> {
+                if (player.isPlaying || player.playWhenReady) {
+                    player.pause()
+                } else {
+                    requestAudioFocus()
+                    resumeAfterFocusRegained()
+                }
+                sendBubbleUpdate(player.playWhenReady)
             }
+            "NEXT" -> skipToNextManual()
+            "PREVIOUS" -> skipToPreviousManual()
+            "SEEK_TO" -> {
+                if (positionMs >= 0L) {
+                    player.seekTo(positionMs)
+                    sendBubbleUpdate(player.isPlaying || player.playWhenReady)
+                }
+            }
+            "SYNC" -> sendBubbleUpdate(player.isPlaying || player.playWhenReady)
+        }
+    }
+
+    var bubbleStateListener: ((title: String, artist: String, isPlaying: Boolean, artUrl: String, positionMs: Long, durationMs: Long, themeName: String) -> Unit)? = null
+
+    private fun populateBubbleExtras(intent: Intent, isPlaying: Boolean): Intent {
+        val song = player.currentMediaItem?.mediaMetadata
+        val songData = currentMediaMetadata.value
+        val artUrl = songData?.thumbnailUrl?.takeIf { it.isNotBlank() }
+            ?: song?.artworkUri?.toString()?.takeIf { it.isNotBlank() }
+            ?: ""
+        val resolvedDuration = if (player.duration > 0L) {
+            player.duration
+        } else {
+            ((songData?.duration ?: 0) * 1000L).coerceAtLeast(0L)
+        }
+        val title = songData?.title ?: song?.title?.toString() ?: ""
+        val artist = songData?.artists?.joinToString(", ") { it.name } ?: song?.artist?.toString() ?: ""
+        val pos = player.currentPosition.coerceAtLeast(0L)
+        return intent.apply {
+            putExtra(BubbleService.EXTRA_TITLE, title)
+            putExtra(BubbleService.EXTRA_ARTIST, artist)
+            putExtra(BubbleService.EXTRA_IS_PLAYING, isPlaying)
+            putExtra(BubbleService.EXTRA_ART_URL, artUrl)
+            putExtra(BubbleService.EXTRA_POSITION, pos)
+            putExtra(BubbleService.EXTRA_DURATION, resolvedDuration)
+            putExtra(BubbleService.EXTRA_THEME, currentBubbleThemeName)
+            setPackage(packageName)
         }
     }
 
     private fun sendBubbleUpdate(isPlaying: Boolean) {
         if (!isBubbleEnabled || !android.provider.Settings.canDrawOverlays(this)) return
-        val song = player.currentMediaItem?.mediaMetadata
-        val songData = currentMediaMetadata.value
-        val intent = Intent(BubbleService.ACTION_UPDATE).apply {
-            putExtra(BubbleService.EXTRA_TITLE, songData?.title ?: song?.title?.toString() ?: "")
-            putExtra(BubbleService.EXTRA_ARTIST, songData?.artists?.joinToString(", ") { it.name } ?: song?.artist?.toString() ?: "")
-            putExtra(BubbleService.EXTRA_IS_PLAYING, isPlaying)
-            putExtra(BubbleService.EXTRA_ART_URL, songData?.thumbnailUrl ?: song?.artworkUri?.toString() ?: "")
-            putExtra(BubbleService.EXTRA_POSITION, player.currentPosition)
-            putExtra(BubbleService.EXTRA_DURATION, player.duration)
-            setPackage(packageName)
+        val listener = bubbleStateListener
+        val intent = populateBubbleExtras(Intent(BubbleService.ACTION_UPDATE), isPlaying)
+        if (listener != null) {
+            listener(
+                intent.getStringExtra(BubbleService.EXTRA_TITLE) ?: "",
+                intent.getStringExtra(BubbleService.EXTRA_ARTIST) ?: "",
+                isPlaying,
+                intent.getStringExtra(BubbleService.EXTRA_ART_URL) ?: "",
+                intent.getLongExtra(BubbleService.EXTRA_POSITION, 0L),
+                intent.getLongExtra(BubbleService.EXTRA_DURATION, 0L),
+                currentBubbleThemeName,
+            )
+            return
         }
         sendBroadcast(intent)
     }
@@ -7365,6 +7574,7 @@ class MusicService :
         // 4 MB por chunk: la mayoría de canciones caben en 1-2 peticiones, minimizando
         // reaperturas del DataSource (cada reapertura es un punto potencial de corte).
         const val CHUNK_LENGTH = 4 * 1024 * 1024L
+        const val PREFETCH_HEAD_BYTES = 1024 * 1024L
         const val PERSISTENT_QUEUE_FILE = "persistent_queue.data"
         const val PERSISTENT_AUTOMIX_FILE = "persistent_automix.data"
         const val PERSISTENT_PLAYER_STATE_FILE = "persistent_player_state.data"

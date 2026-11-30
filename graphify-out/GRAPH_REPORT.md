@@ -1,16 +1,16 @@
-# Graph Report - OpenTune  (2026-11-20)
+# Graph Report - OpenTune  (2026-11-25)
 
 ## Corpus Check
-- 771 files · ~1,357,670 words
+- 788 files · ~1,389,693 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 6633 nodes · 13006 edges · 543 communities (293 shown, 250 thin omitted)
-- Extraction: 76% EXTRACTED · 24% INFERRED · 0% AMBIGUOUS · INFERRED: 3125 edges (avg confidence: 0.8)
+- 6917 nodes · 13705 edges · 553 communities (303 shown, 250 thin omitted)
+- Extraction: 76% EXTRACTED · 24% INFERRED · 0% AMBIGUOUS · INFERRED: 3316 edges (avg confidence: 0.8)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `4aea726c`
+- Built from commit: `54c74bf1`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -242,12 +242,12 @@
 - [[_COMMUNITY_Community 224|Community 224]]
 - [[_COMMUNITY_Community 225|Community 225]]
 - [[_COMMUNITY_Community 226|Community 226]]
-- [[_COMMUNITY_Community 227|Community 227]]
-- [[_COMMUNITY_Community 228|Community 228]]
 - [[_COMMUNITY_Community 229|Community 229]]
 - [[_COMMUNITY_Community 230|Community 230]]
 - [[_COMMUNITY_Community 231|Community 231]]
 - [[_COMMUNITY_Community 232|Community 232]]
+- [[_COMMUNITY_Community 233|Community 233]]
+- [[_COMMUNITY_Community 234|Community 234]]
 - [[_COMMUNITY_Community 235|Community 235]]
 - [[_COMMUNITY_Community 236|Community 236]]
 - [[_COMMUNITY_Community 237|Community 237]]
@@ -262,15 +262,15 @@
 - [[_COMMUNITY_Community 246|Community 246]]
 - [[_COMMUNITY_Community 247|Community 247]]
 - [[_COMMUNITY_Community 248|Community 248]]
-- [[_COMMUNITY_Community 249|Community 249]]
 - [[_COMMUNITY_Community 250|Community 250]]
-- [[_COMMUNITY_Community 251|Community 251]]
-- [[_COMMUNITY_Community 252|Community 252]]
-- [[_COMMUNITY_Community 253|Community 253]]
 - [[_COMMUNITY_Community 254|Community 254]]
 - [[_COMMUNITY_Community 255|Community 255]]
 - [[_COMMUNITY_Community 256|Community 256]]
+- [[_COMMUNITY_Community 257|Community 257]]
 - [[_COMMUNITY_Community 258|Community 258]]
+- [[_COMMUNITY_Community 259|Community 259]]
+- [[_COMMUNITY_Community 260|Community 260]]
+- [[_COMMUNITY_Community 261|Community 261]]
 - [[_COMMUNITY_Community 262|Community 262]]
 - [[_COMMUNITY_Community 263|Community 263]]
 - [[_COMMUNITY_Community 264|Community 264]]
@@ -290,9 +290,8 @@
 - [[_COMMUNITY_Community 278|Community 278]]
 - [[_COMMUNITY_Community 279|Community 279]]
 - [[_COMMUNITY_Community 280|Community 280]]
-- [[_COMMUNITY_Community 281|Community 281]]
+- [[_COMMUNITY_Community 282|Community 282]]
 - [[_COMMUNITY_Community 283|Community 283]]
-- [[_COMMUNITY_Community 284|Community 284]]
 - [[_COMMUNITY_Community 285|Community 285]]
 - [[_COMMUNITY_Community 286|Community 286]]
 - [[_COMMUNITY_Community 287|Community 287]]
@@ -317,6 +316,8 @@
 - [[_COMMUNITY_Community 306|Community 306]]
 - [[_COMMUNITY_Community 307|Community 307]]
 - [[_COMMUNITY_Community 308|Community 308]]
+- [[_COMMUNITY_Community 309|Community 309]]
+- [[_COMMUNITY_Community 310|Community 310]]
 - [[_COMMUNITY_Community 311|Community 311]]
 - [[_COMMUNITY_Community 312|Community 312]]
 - [[_COMMUNITY_Community 313|Community 313]]
@@ -327,8 +328,6 @@
 - [[_COMMUNITY_Community 318|Community 318]]
 - [[_COMMUNITY_Community 319|Community 319]]
 - [[_COMMUNITY_Community 320|Community 320]]
-- [[_COMMUNITY_Community 321|Community 321]]
-- [[_COMMUNITY_Community 322|Community 322]]
 - [[_COMMUNITY_Community 323|Community 323]]
 - [[_COMMUNITY_Community 324|Community 324]]
 - [[_COMMUNITY_Community 325|Community 325]]
@@ -364,25 +363,24 @@
 - [[_COMMUNITY_Community 355|Community 355]]
 - [[_COMMUNITY_Community 356|Community 356]]
 - [[_COMMUNITY_Community 357|Community 357]]
+- [[_COMMUNITY_Community 358|Community 358]]
 - [[_COMMUNITY_Community 359|Community 359]]
 - [[_COMMUNITY_Community 360|Community 360]]
 - [[_COMMUNITY_Community 361|Community 361]]
-- [[_COMMUNITY_Community 362|Community 362]]
 - [[_COMMUNITY_Community 363|Community 363]]
 - [[_COMMUNITY_Community 364|Community 364]]
 - [[_COMMUNITY_Community 365|Community 365]]
 - [[_COMMUNITY_Community 366|Community 366]]
-- [[_COMMUNITY_Community 367|Community 367]]
 - [[_COMMUNITY_Community 368|Community 368]]
 - [[_COMMUNITY_Community 369|Community 369]]
 - [[_COMMUNITY_Community 370|Community 370]]
 - [[_COMMUNITY_Community 371|Community 371]]
+- [[_COMMUNITY_Community 372|Community 372]]
 - [[_COMMUNITY_Community 373|Community 373]]
 - [[_COMMUNITY_Community 374|Community 374]]
 - [[_COMMUNITY_Community 375|Community 375]]
 - [[_COMMUNITY_Community 376|Community 376]]
 - [[_COMMUNITY_Community 377|Community 377]]
-- [[_COMMUNITY_Community 378|Community 378]]
 - [[_COMMUNITY_Community 379|Community 379]]
 - [[_COMMUNITY_Community 380|Community 380]]
 - [[_COMMUNITY_Community 381|Community 381]]
@@ -398,30 +396,27 @@
 - [[_COMMUNITY_Community 391|Community 391]]
 - [[_COMMUNITY_Community 392|Community 392]]
 - [[_COMMUNITY_Community 393|Community 393]]
+- [[_COMMUNITY_Community 394|Community 394]]
 - [[_COMMUNITY_Community 395|Community 395]]
 - [[_COMMUNITY_Community 396|Community 396]]
 - [[_COMMUNITY_Community 397|Community 397]]
-- [[_COMMUNITY_Community 398|Community 398]]
 - [[_COMMUNITY_Community 399|Community 399]]
 - [[_COMMUNITY_Community 400|Community 400]]
 - [[_COMMUNITY_Community 401|Community 401]]
 - [[_COMMUNITY_Community 402|Community 402]]
 - [[_COMMUNITY_Community 403|Community 403]]
+- [[_COMMUNITY_Community 404|Community 404]]
 - [[_COMMUNITY_Community 405|Community 405]]
 - [[_COMMUNITY_Community 406|Community 406]]
 - [[_COMMUNITY_Community 407|Community 407]]
-- [[_COMMUNITY_Community 408|Community 408]]
 - [[_COMMUNITY_Community 409|Community 409]]
 - [[_COMMUNITY_Community 410|Community 410]]
-- [[_COMMUNITY_Community 411|Community 411]]
+- [[_COMMUNITY_Community 413|Community 413]]
 - [[_COMMUNITY_Community 414|Community 414]]
 - [[_COMMUNITY_Community 415|Community 415]]
 - [[_COMMUNITY_Community 416|Community 416]]
 - [[_COMMUNITY_Community 417|Community 417]]
 - [[_COMMUNITY_Community 418|Community 418]]
-- [[_COMMUNITY_Community 419|Community 419]]
-- [[_COMMUNITY_Community 420|Community 420]]
-- [[_COMMUNITY_Community 421|Community 421]]
 - [[_COMMUNITY_Community 422|Community 422]]
 - [[_COMMUNITY_Community 423|Community 423]]
 - [[_COMMUNITY_Community 424|Community 424]]
@@ -466,24 +461,23 @@
 - [[_COMMUNITY_Community 463|Community 463]]
 - [[_COMMUNITY_Community 464|Community 464]]
 - [[_COMMUNITY_Community 465|Community 465]]
+- [[_COMMUNITY_Community 466|Community 466]]
+- [[_COMMUNITY_Community 467|Community 467]]
+- [[_COMMUNITY_Community 468|Community 468]]
+- [[_COMMUNITY_Community 469|Community 469]]
+- [[_COMMUNITY_Community 470|Community 470]]
 - [[_COMMUNITY_Community 471|Community 471]]
 - [[_COMMUNITY_Community 472|Community 472]]
-- [[_COMMUNITY_Community 473|Community 473]]
 - [[_COMMUNITY_Community 474|Community 474]]
-- [[_COMMUNITY_Community 475|Community 475]]
-- [[_COMMUNITY_Community 476|Community 476]]
-- [[_COMMUNITY_Community 477|Community 477]]
+- [[_COMMUNITY_Community 480|Community 480]]
+- [[_COMMUNITY_Community 481|Community 481]]
 - [[_COMMUNITY_Community 482|Community 482]]
-- [[_COMMUNITY_Community 513|Community 513]]
-- [[_COMMUNITY_Community 514|Community 514]]
-- [[_COMMUNITY_Community 515|Community 515]]
-- [[_COMMUNITY_Community 516|Community 516]]
-- [[_COMMUNITY_Community 517|Community 517]]
-- [[_COMMUNITY_Community 518|Community 518]]
-- [[_COMMUNITY_Community 519|Community 519]]
-- [[_COMMUNITY_Community 520|Community 520]]
-- [[_COMMUNITY_Community 521|Community 521]]
-- [[_COMMUNITY_Community 522|Community 522]]
+- [[_COMMUNITY_Community 483|Community 483]]
+- [[_COMMUNITY_Community 484|Community 484]]
+- [[_COMMUNITY_Community 485|Community 485]]
+- [[_COMMUNITY_Community 486|Community 486]]
+- [[_COMMUNITY_Community 491|Community 491]]
+- [[_COMMUNITY_Community 492|Community 492]]
 - [[_COMMUNITY_Community 523|Community 523]]
 - [[_COMMUNITY_Community 524|Community 524]]
 - [[_COMMUNITY_Community 525|Community 525]]
@@ -503,12 +497,22 @@
 - [[_COMMUNITY_Community 539|Community 539]]
 - [[_COMMUNITY_Community 540|Community 540]]
 - [[_COMMUNITY_Community 541|Community 541]]
+- [[_COMMUNITY_Community 542|Community 542]]
+- [[_COMMUNITY_Community 543|Community 543]]
+- [[_COMMUNITY_Community 544|Community 544]]
+- [[_COMMUNITY_Community 545|Community 545]]
+- [[_COMMUNITY_Community 546|Community 546]]
+- [[_COMMUNITY_Community 547|Community 547]]
+- [[_COMMUNITY_Community 548|Community 548]]
+- [[_COMMUNITY_Community 549|Community 549]]
+- [[_COMMUNITY_Community 550|Community 550]]
+- [[_COMMUNITY_Community 551|Community 551]]
 
 ## God Nodes (most connected - your core abstractions)
 1. `remember()` - 313 edges
-2. `IconButton()` - 184 edges
+2. `IconButton()` - 187 edges
 3. `DatabaseDao` - 160 edges
-4. `rememberPreference()` - 97 edges
+4. `rememberPreference()` - 98 edges
 5. `DezzyConnectSession` - 78 edges
 6. `YouTube` - 74 edges
 7. `reportException()` - 72 edges
@@ -533,43 +537,43 @@
 - **Lossless multi-source failover** — resolver_isrc_failover, resolver_deezer_source, resolver_qobuz_source [EXTRACTED 1.00]
 - **Cast receiver lyrics flow** — cast_receiver_fetchlyrics, lrclib_api, cast_receiver_parselrc, cast_receiver_rendersynced [INFERRED 0.85]
 
-## Communities (543 total, 250 thin omitted)
+## Communities (553 total, 250 thin omitted)
 
 ### Community 0 - "Community 0"
 Cohesion: 0.04
-Nodes (81): ArtistSeparatorsDialog(), SeparatorChip(), AutoResizeText(), FontSizeRange, NavigationTile(), PreferenceGroup(), fetchReleaseNotesText(), ReleaseNotesCard() (+73 more)
+Nodes (100): ArtistSeparatorsDialog(), SeparatorChip(), CastButton(), AudioOutput, BtAudioDevice, BtAudioState, castRouteIcon(), CastRoutes (+92 more)
 
 ### Community 1 - "Community 1"
-Cohesion: 0.05
-Nodes (67): mergeNearbyElements(), Album, Artist, MediaMetadata, resolveAlbum(), toMediaMetadata(), MusicMapGenres, ThrottledException (+59 more)
+Cohesion: 0.04
+Nodes (65): ArtistSongsScreen(), ChipsRow(), CreatePlaylistDialog(), DefaultDialog(), EditPlaylistDialog(), ListDialog(), TextFieldDialog(), DraggableScrollbar() (+57 more)
 
 ### Community 2 - "Community 2"
+Cohesion: 0.05
+Nodes (42): cast_kiosk_daemon(), check_eureka_info(), DashboardAPIHandler, DashboardServer, fetch_iss_location(), fetch_live_flights(), fetch_usd_mxn(), get_exact_device_info() (+34 more)
+
+### Community 3 - "Community 3"
+Cohesion: 0.04
+Nodes (49): ArtistItemsScreen(), ArtistScreen(), StatItem(), DezzyNavigationBar(), AccountSettingsDialog(), YouTubeGridItem(), YouTubeListItem(), SystemBarScrims() (+41 more)
+
+### Community 4 - "Community 4"
+Cohesion: 0.05
+Nodes (65): mergeNearbyElements(), Album, Artist, MediaMetadata, resolveAlbum(), toMediaMetadata(), MusicMapGenres, ThrottledException (+57 more)
+
+### Community 5 - "Community 5"
+Cohesion: 0.05
+Nodes (65): ArtistAlbumsScreen(), AutoResizeText(), FontSizeRange, ActionPromptDialog(), InfoLabel(), MarkdownText(), CrossfadeBadge(), CrossfadeSliderPreference() (+57 more)
+
+### Community 6 - "Community 6"
 Cohesion: 0.08
 Nodes (11): DezzyConnectSession, Hub, Member, MemberInfo, Mode, onEvents(), onPlayWhenReadyChanged(), onPositionDiscontinuity() (+3 more)
 
-### Community 3 - "Community 3"
+### Community 7 - "Community 7"
 Cohesion: 0.05
 Nodes (65): isRtlText(), KaraokeWord(), Lyrics(), rtlAwareHorizontalGradient(), shouldAppendWordSpace(), LyricsBackgroundType, LyricsCardConfig, LyricsLayoutStyle (+57 more)
 
-### Community 5 - "Community 5"
-Cohesion: 0.06
-Nodes (57): ArtistAlbumsScreen(), CastButton(), CreatePlaylistDialog(), AccountSettingsDialog(), ActionPromptDialog(), InfoLabel(), TextFieldDialog(), MarkdownText() (+49 more)
-
-### Community 6 - "Community 6"
-Cohesion: 0.05
-Nodes (62): ChoiceChipsRow(), AlbumGridItem(), AlbumListItem(), AlbumPlayButton(), ArtistGridItem(), ArtistListItem(), GridItem(), Icon (+54 more)
-
-### Community 7 - "Community 7"
-Cohesion: 0.05
-Nodes (46): cast_kiosk_daemon(), check_eureka_info(), DashboardAPIHandler, DashboardServer, fetch_iss_location(), fetch_live_flights(), fetch_usd_mxn(), get_exact_device_info() (+38 more)
-
 ### Community 8 - "Community 8"
 Cohesion: 0.05
-Nodes (58): BottomSheet(), DownloadGridMenu(), GridMenuItem(), SleepTimerGridMenu(), ResizableIconButton(), MenuGroupItem(), MenuGroupTitle(), PlayerMenu() (+50 more)
-
-### Community 9 - "Community 9"
-Cohesion: 0.06
-Nodes (44): ArtistItemsScreen(), ArtistScreen(), StatItem(), ArtistVideo(), ListDialog(), EnumDialog(), YouTubeGridItem(), YouTubeListItem() (+36 more)
+Nodes (20): AppIcon, AppIconFinish, AppIconPalette, AppIconShape, AppIconStyle, MarkDrawable, rememberAppIconStyle(), DezzyAppIcon() (+12 more)
 
 ### Community 10 - "Community 10"
 Cohesion: 0.05
@@ -577,75 +581,79 @@ Nodes (20): get(), KizzyRepository, put(), remove(), ArtworkStorage, SavedArtwor
 
 ### Community 11 - "Community 11"
 Cohesion: 0.05
-Nodes (45): AudioOutput, BtAudioDevice, BtAudioState, castRouteIcon(), CastRoutes, ConnectByIpDialog(), ConnectDeviceBottomSheet(), currentAudioOutput() (+37 more)
-
-### Community 12 - "Community 12"
-Cohesion: 0.05
 Nodes (63): CountryFlag(), flagRes(), clickableNoRipple(), Country, CountryChart, CountryHeader(), countryPillBitmap(), distanceKm() (+55 more)
 
+### Community 12 - "Community 12"
+Cohesion: 0.07
+Nodes (19): AppleCanvasLogger, AppleMusicCanvasProvider, CacheEntry, SpotifyCanvasLogger, SpotifyCanvasProvider, SpotifyClientTokenManager, CanvasArtwork, DownloadOptionsDialog() (+11 more)
+
 ### Community 13 - "Community 13"
-Cohesion: 0.05
-Nodes (47): ConnectedButtonShapes, StandardToggleButton(), ToggleColors, buildMetadata(), ChipData, CoverArt(), drawRing(), Error (+39 more)
+Cohesion: 0.06
+Nodes (49): avatarColor(), FeedFilterChip(), FloatingWindowButton(), VideoFeedCard(), VideoFeedScreen(), AudioVideoIconPill(), downloadCurrentVideo(), findHostActivity() (+41 more)
 
 ### Community 14 - "Community 14"
-Cohesion: 0.06
-Nodes (37): ArtistSongsScreen(), ChipsRow(), DefaultDialog(), EditPlaylistDialog(), DraggableScrollbar(), EmptyPlaceholder(), HideOnScrollFAB(), SongListItem() (+29 more)
+Cohesion: 0.05
+Nodes (30): isInternetConnected(), isSyncEnabled(), isUserLoggedIn(), DesktopLink, Failed, Linked, Outcome, Sessions (+22 more)
 
 ### Community 15 - "Community 15"
 Cohesion: 0.06
-Nodes (48): avatarColor(), FeedFilterChip(), FloatingWindowButton(), VideoFeedCard(), VideoFeedScreen(), AudioVideoIconPill(), downloadCurrentVideo(), findHostActivity() (+40 more)
+Nodes (34): Action, Artist, Beacondata, Error, Genres, Geolocation, Hub, Images (+26 more)
 
 ### Community 16 - "Community 16"
-Cohesion: 0.1
-Nodes (8): Device, DezzyConnect, Incoming, Known, Link, Peer, Seen, Wanted
+Cohesion: 0.05
+Nodes (3): YouTube, ArtistItemsContinuationPage, ExplorePage
 
 ### Community 17 - "Community 17"
-Cohesion: 0.09
-Nodes (52): DevicesButton(), rememberCastingRouteName(), rememberIsCasting(), AttributedDescription, Content, Contents, ContinuationCommand, ContinuationEndpoint (+44 more)
+Cohesion: 0.07
+Nodes (46): ChoiceChipsRow(), AlbumGridItem(), AlbumListItem(), AlbumPlayButton(), ArtistGridItem(), GridItem(), Icon, ItemThumbnail() (+38 more)
 
 ### Community 18 - "Community 18"
 Cohesion: 0.05
-Nodes (45): IconButton(), PersonSheet(), TopSheetHeader(), CatalogSearch, Charted, ConnectSpotifyCard(), HistoryPeak, HistoryPeakBadge() (+37 more)
+Nodes (45): IconButton(), SearchBarInputField(), TopSearch(), PersonSheet(), TopSheetHeader(), CatalogSearch, Charted, ConnectSpotifyCard() (+37 more)
+
+### Community 19 - "Community 19"
+Cohesion: 0.07
+Nodes (45): LibraryDezzyHeader(), LibraryPill, LibraryPillButton(), Content, Tab, TabRenderer, Tabs, AddCandidateRow() (+37 more)
 
 ### Community 20 - "Community 20"
 Cohesion: 0.07
-Nodes (33): Action, Artist, Beacondata, Error, Genres, Geolocation, Hub, Images (+25 more)
+Nodes (35): DownloadGridMenu(), GridMenuItem(), SleepTimerGridMenu(), AppleGrabHandle(), AppleInlineVolume(), AppleSeekBar(), CarModePlayer(), DezzyPlayer() (+27 more)
 
 ### Community 21 - "Community 21"
-Cohesion: 0.06
-Nodes (16): AppIcon, AppIconPalette, AppIconShape, AppIconStyle, MarkDrawable, rememberAppIconStyle(), DezzyAppIcon(), DezzyLogoMark() (+8 more)
+Cohesion: 0.07
+Nodes (26): YouTubeLocale, App, forgetAccount(), ImageDiskCacheConfig, resolveImageDiskCacheConfig(), buildCrashReport(), buildDeviceInfo(), CrashReportScreen() (+18 more)
 
 ### Community 22 - "Community 22"
 Cohesion: 0.09
 Nodes (10): CachedPlayback, CachedStreamUrl, CachedVideoPlayback, InvalidPlaybackLoginContextException, LoginRequiredForPlaybackException, PlaybackData, PlaybackGateFailure, StreamPick (+2 more)
 
 ### Community 23 - "Community 23"
-Cohesion: 0.07
-Nodes (45): LibraryDezzyHeader(), LibraryPill, LibraryPillButton(), Content, Tab, TabRenderer, Tabs, AddCandidateRow() (+37 more)
-
-### Community 24 - "Community 24"
 Cohesion: 0.09
 Nodes (44): AskDjBar(), blobPath(), currentDaypart(), Daypart, DjBlob(), DjControls(), DJDezzyScreen(), DjKeysNeeded() (+36 more)
 
-### Community 25 - "Community 25"
+### Community 24 - "Community 24"
 Cohesion: 0.08
 Nodes (40): NavigationTitle(), artistNames(), rememberSpotifyTrackPlayer(), SpotifyCover(), SpotifyTrackCard(), SpotifyTrackPlayer, SpotifyTrackRow(), SpotifyTrackShelf() (+32 more)
 
-### Community 26 - "Community 26"
+### Community 25 - "Community 25"
 Cohesion: 0.06
 Nodes (10): Activity, Assets, Presence, Timestamps, getUserInfo(), KizzyRPC, StatusDisplayType, Type (+2 more)
 
-### Community 27 - "Community 27"
-Cohesion: 0.07
-Nodes (5): DjVoice, KeyCheck, Voice, Bip39, Secp256k1
+### Community 26 - "Community 26"
+Cohesion: 0.06
+Nodes (4): MainActivity, onServiceConnected(), PendingDeepLinkSong, PlayerConnection
 
-### Community 28 - "Community 28"
+### Community 27 - "Community 27"
 Cohesion: 0.06
 Nodes (13): ExtensionRegistryClient, LosslessDownloadManager, LosslessDownloadWorker, LosslessEntryPoint, failure(), LosslessDownloadState, LosslessExtension, LosslessProvider (+5 more)
 
+### Community 28 - "Community 28"
+Cohesion: 0.07
+Nodes (5): DjVoice, KeyCheck, Voice, Bip39, Secp256k1
+
 ### Community 29 - "Community 29"
 Cohesion: 0.08
-Nodes (27): isInternetConnected(), isSyncEnabled(), isUserLoggedIn(), DesktopLink, Failed, Linked, Outcome, Sessions (+19 more)
+Nodes (36): BgChoice, BrandingRow(), downloadCanvasMediaFile(), findAudioFileForMedia(), LyricsSelectionDialog(), ShareBottomSheet(), ShareEntity, ShareIconButton() (+28 more)
 
 ### Community 30 - "Community 30"
 Cohesion: 0.1
@@ -661,695 +669,691 @@ Nodes (41): ArtistSpotlightPage(), awaitNextPreDraw(), computePersonality(), for
 
 ### Community 33 - "Community 33"
 Cohesion: 0.05
-Nodes (39): 1. Frontend Architecture (UI & Presentation), 2. Backend & Services Architecture (Core Playback & Resolvers), 3. Combined End-to-End Architecture, Acknowledgments, Android Studio Build, Build Methods, Building from Source, Code of Conduct (+31 more)
+Nodes (40): AlbumFilter, AlbumSortType, AodArtShape, AodControlStyle, AodStyle, AppInterfaceTheme, ArtistCanvasMode, ArtistFilter (+32 more)
 
 ### Community 34 - "Community 34"
 Cohesion: 0.05
-Nodes (39): 1. Arquitectura del Frontend (UI & Presentación), 2. Arquitectura del Backend y Servicios (Core Playback & Resolvers), 3. Arquitectura Integral Combinada (End-to-End), Apoya el Proyecto, Arquitectura del Sistema, 🎵 Audio Hi-Fi y Descargas (Exclusivo), Beneficios Clave, Código de Conducta (+31 more)
+Nodes (40): 0. Por qué existe esto, 1.1 Excepciones y cosas a revisar, 1. Reglas de sala limpia (obligatorias en cada sesión), 2.1 Pila técnica, 2.2 Grafo de módulos, 2.3 Cómo suena una canción (flujo clave), 2.4 Lo que va en `commonMain` y lo que no, 2. Arquitectura objetivo (+32 more)
+
+### Community 35 - "Community 35"
+Cohesion: 0.05
+Nodes (39): 1. Frontend Architecture (UI & Presentation), 2. Backend & Services Architecture (Core Playback & Resolvers), 3. Combined End-to-End Architecture, Acknowledgments, Android Studio Build, Build Methods, Building from Source, Code of Conduct (+31 more)
 
 ### Community 36 - "Community 36"
-Cohesion: 0.08
-Nodes (29): BufferComplete, BufferWait, ChatAckReceived, ChatMessageReceived, Connected, ConnectionState, CreateRoom, Disconnected (+21 more)
+Cohesion: 0.05
+Nodes (39): 1. Arquitectura del Frontend (UI & Presentación), 2. Arquitectura del Backend y Servicios (Core Playback & Resolvers), 3. Arquitectura Integral Combinada (End-to-End), Apoya el Proyecto, Arquitectura del Sistema, 🎵 Audio Hi-Fi y Descargas (Exclusivo), Beneficios Clave, Código de Conducta (+31 more)
 
 ### Community 37 - "Community 37"
-Cohesion: 0.05
-Nodes (36): AlbumFilter, AlbumSortType, AodArtShape, AodControlStyle, AodStyle, ArtistCanvasMode, ArtistFilter, ArtistSongSortType (+28 more)
-
-### Community 38 - "Community 38"
-Cohesion: 0.13
-Nodes (4): ConnectionError, ListenTogetherClient, Reconnecting, PlaybackActionPayload
+Cohesion: 0.07
+Nodes (20): cancelIdleStop(), ensureStartedAsForeground(), handleAudioFocusChange(), handleBluetoothAutoStart(), handleDeviceMuteStateChanged(), isDeviceMutedNow(), isTogetherGuestSession(), navigateManual() (+12 more)
 
 ### Community 39 - "Community 39"
-Cohesion: 0.06
-Nodes (32): ActivityItem, BufferCompletePayload, BufferWaitPayload, ChatMessagePayload, ChatPayload, EditMessagePayload, HostChangedPayload, JoinApprovedPayload (+24 more)
+Cohesion: 0.12
+Nodes (12): ActivityVisibility, CommentedTrack, DezzySocial, FriendActivity, MapUser, MusicPost, MusicProfile, PostComment (+4 more)
 
 ### Community 40 - "Community 40"
-Cohesion: 0.1
-Nodes (20): buildCrashReport(), buildDeviceInfo(), CrashReportScreen(), DebugActivity, animateColorScheme(), DezzyTheme(), exactPaletteColorScheme(), extractGradientColors() (+12 more)
+Cohesion: 0.12
+Nodes (4): ConnectionError, ListenTogetherClient, Reconnecting, PlaybackActionPayload
 
 ### Community 41 - "Community 41"
 Cohesion: 0.08
-Nodes (14): cancelIdleStop(), handleAudioFocusChange(), navigateManual(), promoteToStartedService(), resumeAfterFocusRegained(), resumePlaybackAfterNetworkError(), scheduleNetworkErrorRetry(), scheduleStopIfIdle() (+6 more)
+Nodes (29): BufferComplete, BufferWait, ChatAckReceived, ChatMessageReceived, Connected, ConnectionState, CreateRoom, Disconnected (+21 more)
 
 ### Community 42 - "Community 42"
-Cohesion: 0.12
-Nodes (30): Author, Comment, CommentEntityPayload, CommentRepliesContinuation, CommentRepliesRenderer, CommentResponse, CommentsResult, CommentThread (+22 more)
+Cohesion: 0.17
+Nodes (31): DevicesButton(), rememberCastingRouteName(), rememberIsCasting(), ArtTones, AutoShrinkText(), CinematicPosterPlayer(), codecLabel(), DevicesPill() (+23 more)
 
 ### Community 43 - "Community 43"
-Cohesion: 0.06
-Nodes (28): AddTrackMode, AddTrackRequest, BanParticipant, ClientLeave, ControlAction, HeartbeatPing, HeartbeatPong, JoinDecision (+20 more)
+Cohesion: 0.07
+Nodes (17): ArtistVideo(), DebugPanelItem(), Material3SettingsItem, NewActionButton(), NewIconButton(), NewMenuSectionHeader(), PlaylistEntity, LibraryPlaylistsScreen() (+9 more)
 
 ### Community 44 - "Community 44"
 Cohesion: 0.12
-Nodes (21): P2PProfileEntity, P2PUser, avatarDataUri(), BannerVideo, canSee(), compressPhoto(), decodeScaled(), FeedMode (+13 more)
+Nodes (32): DezzyAssistChip(), DezzyButton(), DezzyElevatedAssistChip(), DezzyElevatedButton(), DezzyElevatedFilterChip(), DezzyExtendedFloatingActionButton(), DezzyFilledIconButton(), DezzyFilledTonalButton() (+24 more)
 
 ### Community 45 - "Community 45"
-Cohesion: 0.14
-Nodes (10): Error, Friend, FriendRequest, MyProfile, RpcException, SocialRepository, SocialResult, SocialUser (+2 more)
-
-### Community 46 - "Community 46"
-Cohesion: 0.11
-Nodes (20): acquireSession(), arlPool(), CONTAINER_BY_FORMAT, cooldownUntil, crypto, doLogin(), FORMAT_CHAINS, getCached() (+12 more)
+Cohesion: 0.06
+Nodes (31): ActivityItem, BufferCompletePayload, BufferWaitPayload, ChatMessagePayload, ChatPayload, HostChangedPayload, JoinApprovedPayload, JoinRejectedPayload (+23 more)
 
 ### Community 47 - "Community 47"
-Cohesion: 0.07
-Nodes (17): Converters, ColumnInfo, InternalDatabase, MasterEntry, migrate(), Migration10To11, Migration11To12, Migration12To13 (+9 more)
+Cohesion: 0.12
+Nodes (4): AgentResponse, GeminiDjClient, DJDezzyViewModel, DJUiState
+
+### Community 48 - "Community 48"
+Cohesion: 0.12
+Nodes (30): Author, Comment, CommentEntityPayload, CommentRepliesContinuation, CommentRepliesRenderer, CommentResponse, CommentsResult, CommentThread (+22 more)
 
 ### Community 49 - "Community 49"
-Cohesion: 0.13
-Nodes (25): CheckboxRow(), Divider(), HostSectionCard(), InstructionRow(), JoinSectionCard(), LanSessionLinkCard(), MusicTogetherScreen(), OnlineParticipantsCard() (+17 more)
+Cohesion: 0.11
+Nodes (6): ConnectState, DesktopPlaybackState, DesktopTrack, DiscoveredDevice, getInstance(), LinerConnectManager
+
+### Community 50 - "Community 50"
+Cohesion: 0.06
+Nodes (28): AddTrackMode, AddTrackRequest, BanParticipant, ClientLeave, ControlAction, HeartbeatPing, HeartbeatPong, JoinDecision (+20 more)
+
+### Community 51 - "Community 51"
+Cohesion: 0.15
+Nodes (28): BottomSheetMenu(), ResizableIconButton(), Material3SettingsGroup(), Material3SettingsItemRow(), PreferenceGroup(), DezzyGlassContainer(), AppleQualityChip(), PlayerPlaybackControls() (+20 more)
 
 ### Community 52 - "Community 52"
-Cohesion: 0.12
-Nodes (7): LyricsEntity, LyricsPreloadManager, DownloadExporter, fetchCanvasArtworkForPlayback(), normalizeCanvasArtistName(), normalizeCanvasSongTitle(), LyricsMenuViewModel
+Cohesion: 0.16
+Nodes (5): EditPlaylistBody, LikeBody, SubscribeBody, CreateCommentBody, InnerTube
 
 ### Community 53 - "Community 53"
 Cohesion: 0.11
-Nodes (17): GqlOutcome, Ok, PersistedQueryNotFound, SpotifyAlbum, SpotifyArtist, SpotifyExternalIds, SpotifyImage, SpotifyLikedSong (+9 more)
+Nodes (27): buildMetadata(), ChipData, CoverArt(), Error, FailureCard(), FlowChips(), IdleHeader(), launchRecognition() (+19 more)
 
 ### Community 54 - "Community 54"
-Cohesion: 0.21
-Nodes (3): SpotifyCanvasLogger, SpotifyCanvasProvider, SpotifyClientTokenManager
+Cohesion: 0.12
+Nodes (21): P2PProfileEntity, P2PUser, avatarDataUri(), BannerVideo, canSee(), compressPhoto(), decodeScaled(), FeedMode (+13 more)
 
 ### Community 55 - "Community 55"
-Cohesion: 0.12
-Nodes (21): getBlowfish(), IV, pipeDecrypted(), deezer, dl(), health(), { pipeDecrypted }, providers (+13 more)
+Cohesion: 0.13
+Nodes (8): P2PChatStateEntity, P2PDatabase, P2PFollowRequestEntity, P2PMessageEntity, P2PPrivatePostEntity, P2PPrivateReactionEntity, PeerUnread, P2PMessaging
 
 ### Community 56 - "Community 56"
-Cohesion: 0.15
-Nodes (12): CountryStats, NetworkError, NeverCharted, NoSpotifySession, NotFoundOnSpotify, Ok, Result, SongChartStats (+4 more)
+Cohesion: 0.12
+Nodes (20): BigSeekBar(), calcFraction(), Config, drawTrack(), PlayerSliderColors, PlayerSliderTrack(), stepsToTickFractions(), drawAuroraTrack() (+12 more)
 
 ### Community 57 - "Community 57"
-Cohesion: 0.11
-Nodes (5): AlbumArtistMap, AlbumEntity, ArtistEntity, SetVideoIdEntity, SongAlbumMap
+Cohesion: 0.14
+Nodes (10): Error, Friend, FriendRequest, MyProfile, RpcException, SocialRepository, SocialResult, SocialUser (+2 more)
 
 ### Community 58 - "Community 58"
-Cohesion: 0.08
-Nodes (12): ApproveSuggestionPayload, BufferReadyPayload, ChatAckPayload, KickUserPayload, ListenerReportPayload, RejectJoinPayload, RejectSuggestionPayload, SuggestTrackPayload (+4 more)
+Cohesion: 0.11
+Nodes (20): acquireSession(), arlPool(), CONTAINER_BY_FORMAT, cooldownUntil, crypto, doLogin(), FORMAT_CHAINS, getCached() (+12 more)
 
 ### Community 59 - "Community 59"
 Cohesion: 0.17
-Nodes (4): Listener, Relay, RelayPool, Subscription
+Nodes (7): Err, Error, Ok, PinError, PinMedia, PinterestWallpaper, Result
 
 ### Community 60 - "Community 60"
 Cohesion: 0.17
-Nodes (21): buildSparkles(), buildSphere(), buildStars(), drawEsfera(), EsferaScene, NcsVisualizerScreen(), Sparkle, SpherePoint (+13 more)
-
-### Community 61 - "Community 61"
-Cohesion: 0.15
-Nodes (23): Content, ContentItem, Contents, Continuation, ContinuationCommand, ContinuationContents, ContinuationEndpoint, ContinuationItemRenderer (+15 more)
-
-### Community 62 - "Community 62"
-Cohesion: 0.18
 Nodes (6): Candidate, DjSet, DjSetBuilder, Kind, Pick, soft()
 
-### Community 63 - "Community 63"
-Cohesion: 0.12
-Nodes (5): SongEntity, BackupRestoreProgressUi, BackupRestoreViewModel, ExportScope, readCsvRecords()
+### Community 62 - "Community 62"
+Cohesion: 0.1
+Nodes (3): SecureEditor, SecureSharedPreferencesWrapper, SessionCrypto
 
-### Community 64 - "Community 64"
-Cohesion: 0.12
-Nodes (18): TogetherGuestPlaybackPlannerTest, Error, Guest, Host, Hosting, HostingOnline, Idle, Joined (+10 more)
+### Community 63 - "Community 63"
+Cohesion: 0.13
+Nodes (25): CheckboxRow(), Divider(), HostSectionCard(), InstructionRow(), JoinSectionCard(), LanSessionLinkCard(), MusicTogetherScreen(), OnlineParticipantsCard() (+17 more)
 
 ### Community 65 - "Community 65"
 Cohesion: 0.09
-Nodes (10): rememberBottomSheetState(), BottomSheetPage(), BottomSheetPageState, DezzyNavigationBar(), SystemBarScrims(), VideoWallpaperPlayer(), LocalAlbumRadio, buildLoginRoute() (+2 more)
+Nodes (14): setOffloadEnabled(), ExoDownloadService, onDownloadChanged(), onDownloadsPausedChanged(), onIdle(), TerminalStateNotificationHelper, canUpdatePresence(), ensurePresenceManager() (+6 more)
 
 ### Community 66 - "Community 66"
-Cohesion: 0.14
-Nodes (23): ActivityRow(), AutoQueueSetting(), Buffering, CenteredMessage(), Disconnected, Drift, EmptyBlock(), formatSeconds() (+15 more)
+Cohesion: 0.12
+Nodes (7): reportException(), ArtistViewModel, BackupRestoreProgressUi, BackupRestoreViewModel, ExportScope, readCsvRecords(), ExploreViewModel
 
 ### Community 67 - "Community 67"
+Cohesion: 0.16
+Nodes (11): DecodedMessage, Fft, floorMod(), FrequencyBand, FrequencyPeak, IntArrayList, reverseBits(), ShazamSignature (+3 more)
+
+### Community 68 - "Community 68"
+Cohesion: 0.12
+Nodes (7): LyricsEntity, LyricsPreloadManager, DownloadExporter, fetchCanvasArtworkForPlayback(), normalizeCanvasArtistName(), normalizeCanvasSongTitle(), LyricsMenuViewModel
+
+### Community 69 - "Community 69"
+Cohesion: 0.15
+Nodes (12): CountryStats, NetworkError, NeverCharted, NoSpotifySession, NotFoundOnSpotify, Ok, Result, SongChartStats (+4 more)
+
+### Community 70 - "Community 70"
+Cohesion: 0.12
+Nodes (21): getBlowfish(), IV, pipeDecrypted(), deezer, dl(), health(), { pipeDecrypted }, providers (+13 more)
+
+### Community 71 - "Community 71"
+Cohesion: 0.08
+Nodes (12): ApproveJoinPayload, ApproveSuggestionPayload, BufferReadyPayload, ChatAckPayload, KickUserPayload, ListenerReportPayload, RejectSuggestionPayload, SuggestTrackPayload (+4 more)
+
+### Community 72 - "Community 72"
+Cohesion: 0.17
+Nodes (4): Listener, Relay, RelayPool, Subscription
+
+### Community 73 - "Community 73"
+Cohesion: 0.17
+Nodes (21): buildSparkles(), buildSphere(), buildStars(), drawEsfera(), EsferaScene, NcsVisualizerScreen(), Sparkle, SpherePoint (+13 more)
+
+### Community 74 - "Community 74"
+Cohesion: 0.15
+Nodes (23): Content, ContentItem, Contents, Continuation, ContinuationCommand, ContinuationContents, ContinuationEndpoint, ContinuationItemRenderer (+15 more)
+
+### Community 75 - "Community 75"
+Cohesion: 0.12
+Nodes (17): GqlOutcome, Ok, PersistedQueryNotFound, SpotifyAlbum, SpotifyArtist, SpotifyExternalIds, SpotifyImage, SpotifyLikedSong (+9 more)
+
+### Community 76 - "Community 76"
+Cohesion: 0.12
+Nodes (18): TogetherGuestPlaybackPlannerTest, Error, Guest, Host, Hosting, HostingOnline, Idle, Joined (+10 more)
+
+### Community 77 - "Community 77"
 Cohesion: 0.18
 Nodes (23): AboutScreen(), BigValue(), BlockLabel(), BoardIcon(), BoardRow(), BrutalBlock(), Chip(), ContributorShimmerExpressive() (+15 more)
 
-### Community 69 - "Community 69"
-Cohesion: 0.17
+### Community 78 - "Community 78"
+Cohesion: 0.14
+Nodes (23): ActivityRow(), AutoQueueSetting(), Buffering, CenteredMessage(), Disconnected, Drift, EmptyBlock(), formatSeconds() (+15 more)
+
+### Community 79 - "Community 79"
+Cohesion: 0.18
+Nodes (20): CommentsSheet(), ComposerRow(), FriendActivityStrip(), MusicFeedScreen(), MusicPostCard(), playVideo(), PostAction(), SectionHeader() (+12 more)
+
+### Community 80 - "Community 80"
+Cohesion: 0.16
 Nodes (5): AuthOutcome, ConfirmEmail, Error, Success, SupabaseAuth
 
-### Community 70 - "Community 70"
+### Community 82 - "Community 82"
 Cohesion: 0.13
 Nodes (8): RoomStateMessage, TogetherParticipant, Connected, Connecting, Guest, Idle, TogetherOnlineHost, TogetherOnlineHostState
 
-### Community 71 - "Community 71"
-Cohesion: 0.14
-Nodes (18): BgChoice, BrandingRow(), downloadCanvasMediaFile(), findAudioFileForMedia(), LyricsSelectionDialog(), ShareBottomSheet(), ShareEntity, ShareIconButton() (+10 more)
+### Community 83 - "Community 83"
+Cohesion: 0.17
+Nodes (4): ArtistAccumulator, CachedArtistList, CachedTrackList, SpotifyProfileCache
 
-### Community 72 - "Community 72"
-Cohesion: 0.18
-Nodes (4): P2PChatStateEntity, P2PFollowRequestEntity, P2PMessageEntity, P2PMessaging
+### Community 84 - "Community 84"
+Cohesion: 0.17
+Nodes (20): AttributedDescription, Content, Contents, ContinuationCommand, ContinuationEndpoint, ContinuationItemRenderer, DateText, ItemSectionRenderer (+12 more)
 
-### Community 74 - "Community 74"
+### Community 85 - "Community 85"
 Cohesion: 0.09
 Nodes (21): Code Style, code:block1 (### Summary), code:block2 (<type>(<optional scope>): <short description>), code:block3 (feat(player): add support for offline playback), code:bash (git clone https://github.com/dezzy-music/Dezzy.git), code:bash (./gradlew build), Commit Messages, Contribution Guide (+13 more)
 
-### Community 75 - "Community 75"
-Cohesion: 0.26
-Nodes (4): LIST, Spotify, SpotifyArtistsResult, SpotifyTracksResult
-
-### Community 76 - "Community 76"
-Cohesion: 0.17
-Nodes (15): Connected, ConnectedRemote, Connecting, ConnectingRemote, Disconnected, Error, HeartbeatPong, Idle (+7 more)
-
-### Community 77 - "Community 77"
+### Community 86 - "Community 86"
 Cohesion: 0.17
 Nodes (5): build(), DjSkipMemory, DjText, Skip, TasteProfile
 
-### Community 79 - "Community 79"
+### Community 88 - "Community 88"
+Cohesion: 0.1
+Nodes (14): ColumnInfo, InternalDatabase, MasterEntry, Migration10To11, Migration11To12, Migration12To13, Migration16To17, Migration18To19 (+6 more)
+
+### Community 89 - "Community 89"
+Cohesion: 0.26
+Nodes (4): LIST, Spotify, SpotifyArtistsResult, SpotifyTracksResult
+
+### Community 90 - "Community 90"
+Cohesion: 0.17
+Nodes (15): Connected, ConnectedRemote, Connecting, ConnectingRemote, Disconnected, Error, HeartbeatPong, Idle (+7 more)
+
+### Community 91 - "Community 91"
+Cohesion: 0.14
+Nodes (17): ChipsGrid(), ThumbnailCornerRadiusModal(), ThumbnailCornerRadiusSelectorButton(), AppearanceSettings(), DarkMode, HomeWallpaperPreview(), LyricsPosition, NavigationTab (+9 more)
+
+### Community 92 - "Community 92"
 Cohesion: 0.25
 Nodes (19): AlbumPage, findAlbumRun(), findDuration(), getArtists(), getContinuationSongRenderers(), getContinuationSongs(), getHeader(), getNextSongContinuation() (+11 more)
 
-### Community 80 - "Community 80"
+### Community 93 - "Community 93"
 Cohesion: 0.18
 Nodes (19): BrowseResponse, Buttons, Contents, ContinuationContents, ContinuationItems, GridContinuation, Header, Microformat (+11 more)
 
-### Community 81 - "Community 81"
-Cohesion: 0.15
-Nodes (3): SyncLikedSongsOrderingTest, likedSongTimestamp(), SyncUtils
-
-### Community 82 - "Community 82"
-Cohesion: 0.14
-Nodes (7): LyricsTranslationEntity, Error, Idle, LyricsTranslationHelper, Success, Translating, TranslationStatus
-
-### Community 85 - "Community 85"
-Cohesion: 0.17
-Nodes (3): MainActivity, onServiceConnected(), PendingDeepLinkSong
-
-### Community 86 - "Community 86"
-Cohesion: 0.18
-Nodes (4): ArtistAccumulator, CachedArtistList, CachedTrackList, SpotifyProfileCache
-
-### Community 87 - "Community 87"
-Cohesion: 0.22
-Nodes (16): SettingsGroupCard(), SettingsProfileHeader(), SettingsRow(), SettingsSearchEmpty(), SettingsUpdateBanner(), IntegrationPill(), SettingsIntegrationsSection(), AdaptiveSettingsLayout() (+8 more)
-
-### Community 88 - "Community 88"
-Cohesion: 0.19
-Nodes (19): AccountsServicesScreen(), InfoRow(), SettingsPermissionBanner(), colors(), DezzyIconTone, dezzyItemShape(), DezzyRowContent(), DezzySettingsAccountCard() (+11 more)
-
-### Community 89 - "Community 89"
+### Community 94 - "Community 94"
 Cohesion: 0.18
 Nodes (7): Done, Failed, Idle, MusicVideoDownloader, Running, State, StreamingOnlyException
 
-### Community 90 - "Community 90"
+### Community 95 - "Community 95"
+Cohesion: 0.14
+Nodes (7): LyricsTranslationEntity, Error, Idle, LyricsTranslationHelper, Success, Translating, TranslationStatus
+
+### Community 97 - "Community 97"
+Cohesion: 0.22
+Nodes (15): DjPreviewPlayer, DjSettings(), rememberDjPreviewPlayer(), sampleLine(), SetupBanner(), BrainStep(), DjVoiceSetup(), KeyField() (+7 more)
+
+### Community 98 - "Community 98"
+Cohesion: 0.23
+Nodes (16): SettingsGroupCard(), SettingsPermissionBanner(), SettingsProfileHeader(), SettingsRow(), SettingsSearchEmpty(), SettingsUpdateBanner(), IntegrationPill(), SettingsIntegrationsSection() (+8 more)
+
+### Community 99 - "Community 99"
+Cohesion: 0.14
+Nodes (12): LibraryFilter, PlaylistContinuationCandidate, playlistContinuationPageFromResponse(), Album, AlbumReleaseType, Artist, filterExplicit(), filterVideo() (+4 more)
+
+### Community 100 - "Community 100"
 Cohesion: 0.2
 Nodes (17): acquireToken(), apiGet(), cooldownUntil, crypto, fetchAppConfig(), fileUrl(), FORMAT_CHAIN, getCached() (+9 more)
 
-### Community 91 - "Community 91"
+### Community 101 - "Community 101"
+Cohesion: 0.18
+Nodes (10): CaptureResult, Error, MusicRecognitionEngine, NoMatch, PermissionDenied, RecognitionCapturePhase, RecognitionOutcome, SignatureFailed (+2 more)
+
+### Community 102 - "Community 102"
+Cohesion: 0.18
+Nodes (15): buildIntegrationActions(), buildInternalItems(), buildQuickActions(), buildSettingsGroups(), SettingsContentState, SettingsGroup, SettingsIntegrationAction, SettingsItem (+7 more)
+
+### Community 103 - "Community 103"
+Cohesion: 0.25
+Nodes (18): DezzyGlassSurfaceButton(), DiscProgressArc(), generateSplats(), InfoAndControls(), MiniDiscPreview(), PhysicalEdge(), PillButton(), RoundIconButton() (+10 more)
+
+### Community 104 - "Community 104"
 Cohesion: 0.15
 Nodes (10): AgentResult, DezzyAgent, LaTeXText(), LaTeXWebView(), ChatBubble(), ChatMessage, DezzyIAScreen(), SongRecommendationCard() (+2 more)
 
-### Community 92 - "Community 92"
-Cohesion: 0.13
-Nodes (7): ExoDownloadService, onDownloadChanged(), onDownloadsPausedChanged(), onIdle(), TerminalStateNotificationHelper, ensureStartedAsForeground(), restorePersistentQueue()
-
-### Community 93 - "Community 93"
-Cohesion: 0.16
-Nodes (7): PlaylistEntity, AddToPlaylistDialog(), NewPlaylistTile(), playlistsForAddToPlaylist(), PlaylistSort, PlaylistTile(), AddToPlaylistDialogFilterTest
-
-### Community 94 - "Community 94"
-Cohesion: 0.2
-Nodes (13): CarouselDotsIndicator(), ColorPalettePicker(), ColorPaletteSelector(), ColorSwatch(), PaletteCard(), PalettePickerScreen(), SelectedPaletteDetails(), ThemePalette (+5 more)
-
-### Community 95 - "Community 95"
-Cohesion: 0.13
-Nodes (4): NextBody, CreateCommentBody, InnerTube, MediaInfo
-
-### Community 96 - "Community 96"
-Cohesion: 0.22
-Nodes (3): EditPlaylistBody, LikeBody, SubscribeBody
-
-### Community 97 - "Community 97"
+### Community 105 - "Community 105"
 Cohesion: 0.15
 Nodes (13): Artist, browse(), chartPlaylistId(), COUNTRIES, fetchCountry(), Json, parseDuration(), playlistSongs() (+5 more)
 
-### Community 98 - "Community 98"
+### Community 106 - "Community 106"
+Cohesion: 0.23
+Nodes (3): newInstance(), SchemaTools, UniversalMigration
+
+### Community 107 - "Community 107"
 Cohesion: 0.12
 Nodes (12): toP2PSong(), FollowState, fromJson(), fromTag(), ListeningVisibility, P2PComment, P2PConversation, P2PMessage (+4 more)
 
-### Community 99 - "Community 99"
+### Community 108 - "Community 108"
+Cohesion: 0.13
+Nodes (4): CastSessionController, LyricsInjectingConverter, onCastSessionAvailable(), ResolvedStream
+
+### Community 109 - "Community 109"
 Cohesion: 0.21
 Nodes (4): CachedMatch, MatchCandidate, SpotifyMatchFileCache, SpotifyYouTubeMapper
 
-### Community 100 - "Community 100"
+### Community 110 - "Community 110"
 Cohesion: 0.18
 Nodes (10): ServerWelcome, AddTrackRequested, Client, ControlRequested, Error, JoinRequested, ParticipantJoined, ParticipantLeft (+2 more)
 
-### Community 101 - "Community 101"
-Cohesion: 0.27
-Nodes (17): DiscProgressArc(), generateSplats(), InfoAndControls(), MiniDiscPreview(), PhysicalEdge(), PillButton(), RoundIconButton(), rpmLabel() (+9 more)
-
-### Community 102 - "Community 102"
+### Community 111 - "Community 111"
 Cohesion: 0.29
 Nodes (17): AlwaysOnDisplayScreen(), AmbientHalo(), AodButton(), AodCommonParams, AodControlButtons(), AodMediaState, AodMetaAndControls(), BackgroundAodLayout() (+9 more)
 
-### Community 103 - "Community 103"
-Cohesion: 0.26
-Nodes (4): AppleCanvasLogger, AppleMusicCanvasProvider, CacheEntry, CanvasArtwork
+### Community 112 - "Community 112"
+Cohesion: 0.18
+Nodes (12): CarouselDotsIndicator(), ColorPalettePicker(), ColorPaletteSelector(), ColorSwatch(), PaletteCard(), SelectedPaletteDetails(), ThemePalette, ThemePalettes (+4 more)
 
-### Community 104 - "Community 104"
-Cohesion: 0.23
-Nodes (13): DjPreviewPlayer, rememberDjPreviewPlayer(), sampleLine(), BrainStep(), DjVoiceSetup(), KeyField(), KeyGuide(), KeyStep() (+5 more)
-
-### Community 105 - "Community 105"
-Cohesion: 0.2
-Nodes (14): buildIntegrationActions(), buildInternalItems(), buildQuickActions(), buildSettingsGroups(), SettingsGroup, SettingsIntegrationAction, SettingsItem, SettingsQuickAction (+6 more)
-
-### Community 106 - "Community 106"
+### Community 113 - "Community 113"
 Cohesion: 0.2
 Nodes (3): OriginReferer, StreamClientUtils, StreamRequestProfile
 
-### Community 108 - "Community 108"
+### Community 114 - "Community 114"
+Cohesion: 0.13
+Nodes (8): AlbumItem, fromMusicTwoRowItemRenderer(), LibraryAlbumsPage, NewReleaseAlbumPage, fromMusicResponsiveListItemRenderer(), fromMusicTwoRowItemRenderer(), RelatedPage, SearchSuggestionPage
+
+### Community 115 - "Community 115"
 Cohesion: 0.18
 Nodes (5): PoTokenException, u8ToBase64(), BotGuardPoTokenGenerator, create(), Runnable
 
-### Community 109 - "Community 109"
-Cohesion: 0.16
-Nodes (6): ChatMessage, Conversation, MessagesRepository, reportException(), ArtistViewModel, ExploreViewModel
-
-### Community 110 - "Community 110"
+### Community 116 - "Community 116"
 Cohesion: 0.24
 Nodes (16): FloatingNavigationToolbar(), FloatingNavigationToolbarItem(), floatingToolbarContainerColor(), FloatingToolbarFabAction(), floatingToolbarFabContainerColor(), floatingToolbarFabContentColor(), floatingToolbarItemContentColor(), floatingToolbarMenuIconContainerColor() (+8 more)
 
-### Community 111 - "Community 111"
-Cohesion: 0.13
-Nodes (8): DebugPanelItem(), Material3SettingsGroup(), Material3SettingsItem, Material3SettingsItemRow(), NewActionButton(), NewMenuSectionHeader(), LoadingScreen(), BackupAndRestore()
-
-### Community 112 - "Community 112"
+### Community 117 - "Community 117"
 Cohesion: 0.18
 Nodes (3): SimilarRecommendation, GenreMix, HomeViewModel
 
-### Community 113 - "Community 113"
-Cohesion: 0.17
-Nodes (10): Album, AlbumItem, AlbumReleaseType, Artist, filterExplicit(), filterVideo(), YTItem, fromMusicTwoRowItemRenderer() (+2 more)
+### Community 119 - "Community 119"
+Cohesion: 0.12
+Nodes (4): AlbumArtistMap, SongAlbumMap, DownloadUtil, onDownloadChanged()
 
-### Community 116 - "Community 116"
+### Community 121 - "Community 121"
 Cohesion: 0.22
 Nodes (3): PlaybackPoTokenController, SessionTokens, WebPoTokenManager
 
-### Community 117 - "Community 117"
-Cohesion: 0.17
-Nodes (7): ArtistSongsViewModel, LibraryAlbumsViewModel, LibraryArtistsViewModel, LibraryMixViewModel, LibraryPlaylistsViewModel, LibrarySongsViewModel, LibraryViewModel
+### Community 123 - "Community 123"
+Cohesion: 0.22
+Nodes (5): BottomSheet(), bottomSheetDraggable(), BottomSheetState, onPreFling(), rememberBottomSheetState()
 
-### Community 118 - "Community 118"
+### Community 124 - "Community 124"
 Cohesion: 0.21
 Nodes (13): CommentedTrackCard(), DezzyTrackCommentsPanel(), formatCount(), formatPosition(), playCommentedTrack(), playVideoId(), RealCommentedTrack, RealCommentsSheet() (+5 more)
 
-### Community 119 - "Community 119"
+### Community 125 - "Community 125"
+Cohesion: 0.17
+Nodes (7): ArtistSongsViewModel, LibraryAlbumsViewModel, LibraryArtistsViewModel, LibraryMixViewModel, LibraryPlaylistsViewModel, LibrarySongsViewModel, LibraryViewModel
+
+### Community 126 - "Community 126"
 Cohesion: 0.19
 Nodes (9): AuthorBadge, AuthorThumbnail, CommentRenderer, Icon, MetadataBadgeRenderer, ReplyCount, Run, TextRuns (+1 more)
 
-### Community 120 - "Community 120"
+### Community 128 - "Community 128"
 Cohesion: 0.21
 Nodes (3): PreloadPlaylist, SpotifyPreloadManager, SelectablePlaylist
 
-### Community 121 - "Community 121"
+### Community 129 - "Community 129"
 Cohesion: 0.15
 Nodes (5): TogetherClock, TogetherClockSnapshot, TogetherCoreTest, ClientHello, ControlRequest
 
-### Community 122 - "Community 122"
-Cohesion: 0.18
-Nodes (7): BigSeekBar(), calcFraction(), Config, drawTrack(), PlayerSliderColors, PlayerSliderTrack(), stepsToTickFractions()
-
-### Community 123 - "Community 123"
-Cohesion: 0.21
-Nodes (5): YouTubeLocale, App, forgetAccount(), ImageDiskCacheConfig, resolveImageDiskCacheConfig()
-
-### Community 124 - "Community 124"
+### Community 130 - "Community 130"
 Cohesion: 0.22
 Nodes (11): DezzyAuthScreen(), ConversationRow(), InboxEmptyState(), InboxTab(), MessagesInboxScreen(), RequestList(), shortAgo(), DezzySearchField() (+3 more)
 
-### Community 125 - "Community 125"
-Cohesion: 0.26
-Nodes (11): bestMatchingFor(), calculateSimilarity(), durationGap(), findBestMatch(), levenshteinDistance(), Line, Lyrics, SearchResponse (+3 more)
-
-### Community 126 - "Community 126"
+### Community 131 - "Community 131"
 Cohesion: 0.29
 Nodes (9): duration(), lastText(), metadataGroups(), playlistAuthor(), SearchPage, SearchResult, toArtists(), watchEndpoint() (+1 more)
 
-### Community 127 - "Community 127"
-Cohesion: 0.17
-Nodes (7): SongItem, ArtistItemsPage, fromMusicResponsiveListItemRenderer(), fromMusicTwoRowItemRenderer(), NextPage, NextResult, SearchSuggestionPage
+### Community 132 - "Community 132"
+Cohesion: 0.18
+Nodes (6): SongItem, ArtistItemsPage, fromMusicResponsiveListItemRenderer(), fromMusicTwoRowItemRenderer(), NextPage, NextResult
 
-### Community 128 - "Community 128"
+### Community 133 - "Community 133"
 Cohesion: 0.25
 Nodes (13): BrowseEndpoint, BrowseEndpointContextMusicConfig, BrowseEndpointContextSupportedConfigs, DefaultServiceEndpoint, Endpoint, QueueAddEndpoint, QueueTarget, SearchEndpoint (+5 more)
 
-### Community 131 - "Community 131"
-Cohesion: 0.26
-Nodes (7): TogetherOnlineApi, TogetherOnlineApiException, TogetherOnlineCreateSessionRequest, TogetherOnlineCreateSessionResponse, TogetherOnlineErrorResponse, TogetherOnlineResolveRequest, TogetherOnlineResolveResponse
-
-### Community 132 - "Community 132"
-Cohesion: 0.23
-Nodes (5): detectMessageFormat(), LogLevel, MessageCodec, MessageFormat, ErrorPayload
-
-### Community 133 - "Community 133"
-Cohesion: 0.2
-Nodes (5): P2PNearbyPerson, onBatchScanResults(), onScanResult(), P2PNearby, Status
-
 ### Community 135 - "Community 135"
-Cohesion: 0.24
-Nodes (7): appendJsonString(), computeId(), fromJson(), Kinds, NostrEvent, rumor(), sign()
+Cohesion: 0.26
+Nodes (11): bestMatchingFor(), calculateSimilarity(), durationGap(), findBestMatch(), levenshteinDistance(), Line, Lyrics, SearchResponse (+3 more)
 
 ### Community 136 - "Community 136"
 Cohesion: 0.26
-Nodes (3): PlaylistSuggestion, PlaylistSuggestionPage, LocalPlaylistViewModel
+Nodes (7): TogetherOnlineApi, TogetherOnlineApiException, TogetherOnlineCreateSessionRequest, TogetherOnlineCreateSessionResponse, TogetherOnlineErrorResponse, TogetherOnlineResolveRequest, TogetherOnlineResolveResponse
+
+### Community 137 - "Community 137"
+Cohesion: 0.23
+Nodes (5): detectMessageFormat(), LogLevel, MessageCodec, MessageFormat, ErrorPayload
 
 ### Community 138 - "Community 138"
-Cohesion: 0.23
-Nodes (3): bottomSheetDraggable(), BottomSheetState, onPreFling()
+Cohesion: 0.24
+Nodes (7): appendJsonString(), computeId(), fromJson(), Kinds, NostrEvent, rumor(), sign()
 
 ### Community 139 - "Community 139"
-Cohesion: 0.29
-Nodes (13): PresetSwatches(), PreviewSectionTitle(), PreviewSegment(), RgbSlider(), SeedChip(), SeedColorEditor(), SeedRole, SeedRolePicker() (+5 more)
+Cohesion: 0.2
+Nodes (5): P2PNearbyPerson, onBatchScanResults(), onScanResult(), P2PNearby, Status
 
 ### Community 142 - "Community 142"
+Cohesion: 0.24
+Nodes (11): buildLoginRoute(), AccountCard(), AccountSettings(), AccountSettingsHeader(), AppVersionFooter(), PlaylistSelectionDialog(), SettingsClickableItem(), SettingsSection() (+3 more)
+
+### Community 145 - "Community 145"
+Cohesion: 0.26
+Nodes (3): PlaylistSuggestion, PlaylistSuggestionPage, LocalPlaylistViewModel
+
+### Community 146 - "Community 146"
 Cohesion: 0.32
 Nodes (4): ParsedLine, ParsedWord, TimingContext, TTMLParser
 
-### Community 143 - "Community 143"
-Cohesion: 0.22
-Nodes (8): ArtistItem, fromMusicResponsiveListItemRenderer(), fromMusicTwoRowItemRenderer(), LibraryPage, parseArtists(), fromMusicResponsiveListItemRenderer(), fromMusicTwoRowItemRenderer(), RelatedPage
-
-### Community 144 - "Community 144"
+### Community 147 - "Community 147"
 Cohesion: 0.26
 Nodes (12): Action, Body, Content, Cue, CueGroup, GetTranscriptResponse, SimpleText, TranscriptBodyRenderer (+4 more)
 
-### Community 146 - "Community 146"
+### Community 149 - "Community 149"
 Cohesion: 0.14
 Nodes (13): 1. Ver qué dispositivos Chromecast tienes en tu red, 2. Proyectar el Dashboard local (servidor web integrado), 3. Proyectar a un Chromecast específico por nombre, 4. Proyectar una URL externa o de tu Home Assistant, 🛠️ Cómo usarlo, ⚙️ Características, 📺 Chromecast Smart Home Dashboard Controller, code:bash (pip install -r requirements.txt) (+5 more)
 
-### Community 147 - "Community 147"
+### Community 150 - "Community 150"
 Cohesion: 0.15
 Nodes (14): Code of Conduct (Contributor Covenant 2.0), PRs target dev branch workflow, Contribution Guide, Crowdin translation config, ArchiveTune API server URL, Fastlane store listing (en-US) - title OpenTune, Fastlane store listing (es-ES) - title OpenTune, Dezzy Maps Logo Preview page (+6 more)
 
-### Community 149 - "Community 149"
-Cohesion: 0.27
-Nodes (3): generate(), NostrKeys, P2PIdentity
-
-### Community 150 - "Community 150"
-Cohesion: 0.24
-Nodes (8): buildSparkles(), buildSphere(), buildStars(), DJVisualizerBox(), Sparkle, SpherePoint, Star, AudioSpectrumEngine
-
 ### Community 151 - "Community 151"
-Cohesion: 0.15
-Nodes (11): toPersistQueue(), toQueue(), LOCAL_ALBUM_RADIO, LocalAlbumRadioData, PersistQueue, QueueData, QueueType, YOUTUBE (+3 more)
-
-### Community 152 - "Community 152"
-Cohesion: 0.26
-Nodes (10): MiniPlayer(), MiniPlayerBackgroundLayer(), MiniPlayerBackgroundStyle, NewMiniPlayer(), MiniPlayerArtwork(), MiniPlayerInfo(), MiniPlayerTransportButton(), MiniPlayerTransportControls() (+2 more)
-
-### Community 153 - "Community 153"
-Cohesion: 0.26
-Nodes (9): AssignTagsDialog(), AssignTagsToPlaylistsDialog(), PlaylistTagChips(), TagChip(), TagsFilterChips(), AddEditTagDialog(), ColorPickerDialog(), EditableTagChip() (+1 more)
-
-### Community 154 - "Community 154"
-Cohesion: 0.29
-Nodes (11): CommentActionsMenu(), commentAgeMinutes(), CommentFilter, CommentItem(), CommentSheet(), findCommentTimestamp(), formatCommentTimestamp(), openCommentOnYouTube() (+3 more)
-
-### Community 155 - "Community 155"
-Cohesion: 0.29
-Nodes (10): DownloadOptionsDialog(), DownloadRequest, LosslessDefaults, LosslessResultRow(), LosslessScreen(), LosslessSearchScreen(), playLosslessStream(), rememberLosslessDefaults() (+2 more)
-
-### Community 156 - "Community 156"
 Cohesion: 0.24
 Nodes (3): CanvasArtworkPlaybackCache, SnapLayoutInfoProvider(), ThumbnailPage
 
+### Community 152 - "Community 152"
+Cohesion: 0.27
+Nodes (3): generate(), NostrKeys, P2PIdentity
+
+### Community 154 - "Community 154"
+Cohesion: 0.15
+Nodes (11): toPersistQueue(), toQueue(), LOCAL_ALBUM_RADIO, LocalAlbumRadioData, PersistQueue, QueueData, QueueType, YOUTUBE (+3 more)
+
+### Community 155 - "Community 155"
+Cohesion: 0.24
+Nodes (8): buildSparkles(), buildSphere(), buildStars(), DJVisualizerBox(), Sparkle, SpherePoint, Star, AudioSpectrumEngine
+
+### Community 156 - "Community 156"
+Cohesion: 0.22
+Nodes (12): BuildChannelInfoDialog(), CommitItem(), Error, formatCommitDate(), Idle, Loading, UpdateAvailable, UpdateAvailableDialog() (+4 more)
+
 ### Community 157 - "Community 157"
+Cohesion: 0.26
+Nodes (9): AssignTagsDialog(), AssignTagsToPlaylistsDialog(), PlaylistTagChips(), TagChip(), TagsFilterChips(), AddEditTagDialog(), ColorPickerDialog(), EditableTagChip() (+1 more)
+
+### Community 158 - "Community 158"
 Cohesion: 0.23
 Nodes (8): AccountInfo, AccountMenuResponse, Action, ActiveAccountHeaderRenderer, Header, MultiPageMenuRenderer, OpenPopupAction, Popup
 
-### Community 158 - "Community 158"
+### Community 159 - "Community 159"
 Cohesion: 0.28
 Nodes (11): AtrUrl, AudioConfig, Format, PlayabilityStatus, PlaybackTracking, PlayerConfig, PlayerResponse, StreamingData (+3 more)
 
-### Community 160 - "Community 160"
+### Community 161 - "Community 161"
 Cohesion: 0.15
 Nodes (12): Cómo obtener el ARL, code:bash (cd resolver), code:bash (cd resolver), Conectar la app, Configuración (variables de entorno), Desplegar en Vercel, Desplegar sin límite de tiempo (recomendado para FLAC grande), Dezzy Lossless Resolver (+4 more)
 
-### Community 161 - "Community 161"
-Cohesion: 0.18
-Nodes (10): AlbumUiState, AlbumViewModel, Content, Empty, Error, Failed, FetchState, Loading (+2 more)
-
-### Community 164 - "Community 164"
-Cohesion: 0.18
-Nodes (4): LyricsInjectingConverter, onCastSessionAvailable(), ResolvedStream, SplashVideoPlayer()
-
-### Community 165 - "Community 165"
-Cohesion: 0.3
-Nodes (3): FeedPost, FeedRepository, Story
-
 ### Community 166 - "Community 166"
-Cohesion: 0.23
-Nodes (11): DarkMode, HomeWallpaperPreview(), LyricsPosition, NavigationTab, PlayerTextAlignment, sliderStyleLabel(), SliderStyleOptionCard(), VideoWallpaperPreviewCard() (+3 more)
+Cohesion: 0.29
+Nodes (10): MiniPlayer(), MiniPlayerBackgroundLayer(), MiniPlayerBackgroundStyle, NewMiniPlayer(), MiniPlayerArtwork(), MiniPlayerInfo(), MiniPlayerTransportButton(), MiniPlayerTransportControls() (+2 more)
 
 ### Community 167 - "Community 167"
-Cohesion: 0.35
-Nodes (11): CommentsSheet(), ComposerRow(), FriendActivityStrip(), MusicFeedScreen(), MusicPostCard(), playVideo(), PostAction(), SectionHeader() (+3 more)
-
-### Community 168 - "Community 168"
-Cohesion: 0.3
-Nodes (9): CountStat(), MusicProfileScreen(), ProfileHeader(), TopRow(), TopSectionHeader(), ArtworkThumb(), FriendActivityRow(), NowPlayingBadge() (+1 more)
-
-### Community 169 - "Community 169"
 Cohesion: 0.3
 Nodes (10): CreatePostSheet(), FeedEmptyState(), FeedScreen(), PostCard(), readScaledJpeg(), relativeTime(), StoriesBar(), ShareSongSheet() (+2 more)
 
-### Community 171 - "Community 171"
-Cohesion: 0.2
-Nodes (6): LibraryFilter, PlaylistContinuationCandidate, playlistContinuationPageFromResponse(), PlaylistItem, fromMusicResponsiveListItemRenderer(), PlaylistPage
+### Community 168 - "Community 168"
+Cohesion: 0.3
+Nodes (3): FeedPost, FeedRepository, Story
 
-### Community 173 - "Community 173"
+### Community 169 - "Community 169"
 Cohesion: 0.18
-Nodes (3): PlaylistTagMap, PlaylistWithTags, TagEntity
+Nodes (10): AlbumUiState, AlbumViewModel, Content, Empty, Error, Failed, FetchState, Loading (+2 more)
 
-### Community 175 - "Community 175"
+### Community 172 - "Community 172"
 Cohesion: 0.27
 Nodes (11): audioPositionForVideo(), createVideoRenderersFactory(), disableVideoMode(), enableVideoMode(), notifySessionStateChanged(), onVideoEnded(), retryVideoMode(), setVideoQuality() (+3 more)
 
-### Community 176 - "Community 176"
-Cohesion: 0.18
-Nodes (7): DateAgo, HistoryViewModel, LastWeek, Other, ThisWeek, Today, Yesterday
-
-### Community 179 - "Community 179"
-Cohesion: 0.35
-Nodes (10): CarouselCard(), CarouselShimmerRow(), EmptyState(), ErrorState(), HeroStat(), M3Carousel(), NewReleaseHero(), NewReleaseScreen() (+2 more)
-
-### Community 181 - "Community 181"
-Cohesion: 0.35
-Nodes (10): AddButton(), FriendsEmptyState(), GoogleConnectBanner(), openChat(), ProfileHeaderCard(), RelationTag(), SectionTitle(), SocialHub() (+2 more)
-
-### Community 182 - "Community 182"
+### Community 174 - "Community 174"
 Cohesion: 0.33
 Nodes (10): Bio, clickableRow(), EditDialog(), EditField, Links, Name, Phone, ProfileRow() (+2 more)
 
-### Community 184 - "Community 184"
-Cohesion: 0.24
-Nodes (3): ChartSection, ChartsPage, ChartType
+### Community 175 - "Community 175"
+Cohesion: 0.35
+Nodes (10): AddButton(), FriendsEmptyState(), GoogleConnectBanner(), openChat(), ProfileHeaderCard(), RelationTag(), SectionTitle(), SocialHub() (+2 more)
 
-### Community 186 - "Community 186"
+### Community 177 - "Community 177"
+Cohesion: 0.18
+Nodes (7): DateAgo, HistoryViewModel, LastWeek, Other, ThisWeek, Today, Yesterday
+
+### Community 180 - "Community 180"
 Cohesion: 0.35
 Nodes (6): Chip, fromChipCloudChipRenderer(), fromMusicCarouselShelfRenderer(), fromMusicTwoRowItemRenderer(), HomePage, Section
 
-### Community 187 - "Community 187"
+### Community 181 - "Community 181"
 Cohesion: 0.24
 Nodes (8): activeProviders(), deezer, deezerConfigured(), plan(), planDeezer(), PLANNERS, qobuz, qobuzConfigured()
 
-### Community 188 - "Community 188"
-Cohesion: 0.31
-Nodes (3): DatabaseCallback, newInstance(), UniversalMigration
-
-### Community 190 - "Community 190"
-Cohesion: 0.2
-Nodes (8): setOffloadEnabled(), canUpdatePresence(), ensurePresenceManager(), ensureScopesActive(), onCreate(), registerBluetoothReceiver(), unregisterBluetoothReceiver(), getPresenceIntervalMillis()
-
-### Community 191 - "Community 191"
+### Community 185 - "Community 185"
 Cohesion: 0.24
 Nodes (4): filterExplicit(), filterVideo(), Queue, Status
 
-### Community 192 - "Community 192"
-Cohesion: 0.29
-Nodes (6): Completed, Error, Idle, PlaylistTranslationManager, Translating, TranslationState
-
-### Community 193 - "Community 193"
+### Community 186 - "Community 186"
 Cohesion: 0.2
 Nodes (9): Cancelled, Completed, Converting, Counting, Error, FetchingPlaylists, Idle, SelectingPlaylists (+1 more)
 
-### Community 196 - "Community 196"
-Cohesion: 0.24
-Nodes (9): DesktopLinkScreen(), Done, DoneCard(), Failed, Idle, LinkUi, StatusLine(), Working (+1 more)
+### Community 188 - "Community 188"
+Cohesion: 0.27
+Nodes (9): DesktopLinkScreen(), Done, DoneCard(), Failed, Idle, InfoRow(), LinkUi, StatusLine() (+1 more)
 
-### Community 201 - "Community 201"
+### Community 190 - "Community 190"
+Cohesion: 0.29
+Nodes (6): Completed, Error, Idle, PlaylistTranslationManager, Translating, TranslationState
+
+### Community 191 - "Community 191"
 Cohesion: 0.31
 Nodes (4): fromMusicCardShelfRenderer(), fromMusicResponsiveListItemRenderer(), SearchSummary, SearchSummaryPage
 
-### Community 202 - "Community 202"
-Cohesion: 0.36
-Nodes (8): ButtonRenderer, Item, Menu, MenuNavigationItemRenderer, MenuRenderer, MenuServiceItemRenderer, ToggleMenuServiceRenderer, TopLevelButton
+### Community 192 - "Community 192"
+Cohesion: 0.33
+Nodes (5): ArtistItem, fromMusicResponsiveListItemRenderer(), fromMusicTwoRowItemRenderer(), LibraryPage, parseArtists()
 
-### Community 203 - "Community 203"
+### Community 193 - "Community 193"
 Cohesion: 0.36
 Nodes (8): Content, FlexColumn, MusicItemThumbnailOverlayRenderer, MusicPlayButtonRenderer, MusicResponsiveListItemFlexColumnRenderer, MusicResponsiveListItemRenderer, Overlay, PlaylistItemData
 
-### Community 204 - "Community 204"
+### Community 194 - "Community 194"
 Cohesion: 0.36
 Nodes (8): Chip, ChipCloudChipRenderer, ChipCloudRenderer, Content, Header, ItemSectionContent, ItemSectionRenderer, SectionListRenderer
 
-### Community 206 - "Community 206"
+### Community 197 - "Community 197"
+Cohesion: 0.2
+Nodes (9): 1. Quién es el usuario y cómo quiere que trabajes, 2. Reglas de sala limpia (lo más importante), 3. Decisiones que ya están tomadas (no las vuelvas a discutir), 4. Cómo trabajar cada fase, 5. Cosas que nunca debes hacer, 6. Skills recomendadas, 7. Datos útiles, 8. Primer mensaje que debes mandar (+1 more)
+
+### Community 198 - "Community 198"
+Cohesion: 0.36
+Nodes (8): ButtonRenderer, Item, Menu, MenuNavigationItemRenderer, MenuRenderer, MenuServiceItemRenderer, ToggleMenuServiceRenderer, TopLevelButton
+
+### Community 199 - "Community 199"
 Cohesion: 0.2
 Nodes (8): extractPalette(), fetchLyrics(), parseLrc(), renderSynced(), showTrack(), LRCLIB lyrics API, Canvas System (Video Backgrounds), Synchronized Lyrics (LRC)
 
-### Community 207 - "Community 207"
-Cohesion: 0.2
-Nodes (8): dezzy_dsp native shared library (C++20), po_token.html BotGuard WebView page, obtainPoToken(), runBotGuard(), DezzyBiquadAudioProcessor (Biquad DSP chain), Media3 ExoPlayer (primary audio + VideoMode), ResolvingDataSource + SimpleCache, YTPlayerUtils / InnerTube client rotation
-
-### Community 208 - "Community 208"
+### Community 201 - "Community 201"
 Cohesion: 0.25
 Nodes (3): DezzyEqManager, EqBand, FilterType
 
-### Community 209 - "Community 209"
+### Community 203 - "Community 203"
 Cohesion: 0.28
 Nodes (3): Block, MusicDatabase, tryOrNull()
 
-### Community 211 - "Community 211"
-Cohesion: 0.33
-Nodes (3): Geohash, P2PMap, P2PMapListener
-
-### Community 212 - "Community 212"
+### Community 204 - "Community 204"
 Cohesion: 0.28
 Nodes (4): NostrFilter, P2PListening, P2PPresence, followCounts()
 
-### Community 213 - "Community 213"
+### Community 205 - "Community 205"
+Cohesion: 0.33
+Nodes (3): Geohash, P2PMap, P2PMapListener
+
+### Community 206 - "Community 206"
 Cohesion: 0.25
 Nodes (3): NetworkModule, NetworkConnectivityObserver, onLost()
 
-### Community 215 - "Community 215"
+### Community 207 - "Community 207"
 Cohesion: 0.39
 Nodes (8): BadWebViewException, base64ToByteArray(), base64ToU8(), descramble(), newUint8Array(), parseChallengeData(), parseIntegrityTokenData(), stringToU8()
 
-### Community 216 - "Community 216"
-Cohesion: 0.36
-Nodes (3): ContactsRepository, ContactSyncResult, DeviceContact
-
-### Community 218 - "Community 218"
-Cohesion: 0.31
-Nodes (6): Empty, Error, Loading, NewReleaseUiState, NewReleaseViewModel, Success
-
-### Community 220 - "Community 220"
-Cohesion: 0.42
-Nodes (8): AuroraBorealisBackground(), AuroraColorPickerRow(), AuroraCurtain, AuroraModeRow(), AuroraPlayer(), AuroraSettingsSheet(), drawAuroraCurtain(), drawAuroraLandscape()
-
-### Community 221 - "Community 221"
+### Community 209 - "Community 209"
 Cohesion: 0.22
 Nodes (8): DownloadQueue, Home, Library, MoodAndGenres, Screens, Search, Social, Together
 
-### Community 225 - "Community 225"
+### Community 210 - "Community 210"
+Cohesion: 0.42
+Nodes (8): AuroraBorealisBackground(), AuroraColorPickerRow(), AuroraCurtain, AuroraModeRow(), AuroraPlayer(), AuroraSettingsSheet(), drawAuroraCurtain(), drawAuroraLandscape()
+
+### Community 214 - "Community 214"
+Cohesion: 0.36
+Nodes (3): ContactsRepository, ContactSyncResult, DeviceContact
+
+### Community 215 - "Community 215"
+Cohesion: 0.31
+Nodes (6): Empty, Error, Loading, NewReleaseUiState, NewReleaseViewModel, Success
+
+### Community 216 - "Community 216"
 Cohesion: 0.28
 Nodes (5): Error, Idle, PoTokenState, PoTokenViewModel, Success
 
-### Community 229 - "Community 229"
+### Community 220 - "Community 220"
 Cohesion: 0.42
 Nodes (4): needsServiceIntegrity(), normalizeAuthValue(), normalizeDataSyncId(), PlaybackAuthState
 
-### Community 230 - "Community 230"
+### Community 221 - "Community 221"
 Cohesion: 0.56
 Nodes (7): ArtistPage, ArtistSection, fromMusicCarouselShelfRenderer(), fromMusicResponsiveListItemRenderer(), fromMusicShelfRenderer(), fromMusicTwoRowItemRenderer(), fromSectionListRendererContent()
 
-### Community 232 - "Community 232"
+### Community 223 - "Community 223"
 Cohesion: 0.28
 Nodes (9): LosslessDownloadManager, Deezer source (ARL, Blowfish stripe decrypt), Resolver endpoints (POST /dl/:provider, GET /stream, /health), HMAC-signed /stream URLs (RESOLVER_SECRET), Multi-source ISRC failover, Qobuz source (self-healing app_id/secret), Dezzy Lossless Resolver, App ResolverClient (+1 more)
 
-### Community 238 - "Community 238"
+### Community 226 - "Community 226"
 Cohesion: 0.36
 Nodes (7): now(), attach_pot(), CacheEntry, current_time_ms(), Java_com_dezzy_music_utils_NativeVideoResolver_resolveVideoNative(), ResolutionResult, resolve_youtube_video()
 
-### Community 242 - "Community 242"
-Cohesion: 0.25
-Nodes (3): ItemsPage, ArtistItemsViewModel, OnlineSearchViewModel
-
-### Community 245 - "Community 245"
+### Community 233 - "Community 233"
 Cohesion: 0.46
 Nodes (7): findCause(), httpStatusCodeOrNull(), invalidPlaybackLoginContextUrl(), loginRecoveryUrl(), PlaybackErrorInfo, PlaybackErrorKind, toPlaybackErrorInfo()
 
-### Community 246 - "Community 246"
+### Community 234 - "Community 234"
 Cohesion: 0.43
 Nodes (7): ExperienceDjCard(), ExperienceLink, ExperiencesScreen(), ExperienceTile, ExperienceTileCard(), ExperienceTone, formatExperienceListenTime()
 
-### Community 249 - "Community 249"
+### Community 237 - "Community 237"
 Cohesion: 0.32
 Nodes (3): GlobalLog, GlobalLogTree, LogEntry
 
-### Community 251 - "Community 251"
+### Community 239 - "Community 239"
+Cohesion: 0.39
+Nodes (3): ChatMessage, Conversation, MessagesRepository
+
+### Community 241 - "Community 241"
+Cohesion: 0.25
+Nodes (3): ItemsPage, ArtistItemsViewModel, OnlineSearchViewModel
+
+### Community 243 - "Community 243"
 Cohesion: 0.43
 Nodes (6): Action, AddPlaylistAction, AddVideoAction, MoveVideoAction, RemoveVideoAction, RenamePlaylistAction
 
-### Community 252 - "Community 252"
-Cohesion: 0.36
-Nodes (4): ContentPlaybackContext, PlaybackContext, PlayerBody, ServiceIntegrityDimensions
-
-### Community 253 - "Community 253"
+### Community 244 - "Community 244"
 Cohesion: 0.32
 Nodes (3): DiscordImage, ExternalImage, RpcImage
 
-### Community 254 - "Community 254"
+### Community 245 - "Community 245"
 Cohesion: 0.25
 Nodes (7): Alcance, Aplicación, Atribución, Código de Conducta, Nuestras Responsabilidades, Nuestro Compromiso, Nuestros Estándares
 
-### Community 255 - "Community 255"
-Cohesion: 0.25
-Nodes (7): Dezzy Cast Receiver (CAF web receiver), wireCast(), cast_service.py (discovery, local server, watchdog), Chromecast Smart Home Dashboard Controller, DJ Dezzy (Gemini AI & Edge TTS), ListenTogether & Discord RPC (Kizzy), MusicService (Foreground Service & MediaSession)
-
-### Community 256 - "Community 256"
+### Community 246 - "Community 246"
 Cohesion: 0.25
 Nodes (3): createFlightArc(), fetchLiveFlightsData(), Three.js tactical globe dashboard
 
-### Community 262 - "Community 262"
+### Community 250 - "Community 250"
 Cohesion: 0.29
 Nodes (4): CodecTest, CreateRoomPayload, JoinRoomPayload, Message
 
-### Community 263 - "Community 263"
+### Community 254 - "Community 254"
 Cohesion: 0.29
-Nodes (4): P2PDatabase, P2PPrivatePostEntity, P2PPrivateReactionEntity, PeerUnread
+Nodes (3): PlaylistTagMap, PlaylistWithTags, TagEntity
 
-### Community 270 - "Community 270"
+### Community 261 - "Community 261"
+Cohesion: 0.38
+Nodes (5): buildNothingColorScheme(), dezzyStyledSurface(), NothingDotMatrixBackground(), NothingLedBadge(), nothingSurface()
+
+### Community 262 - "Community 262"
+Cohesion: 0.52
+Nodes (6): CoverflowPlayerStyleCard(), metaForStyle(), playerDesignStyleLabel(), PlayerStyleCoverflowSelector(), PlayerStyleMeta, TrackArtworkBox()
+
+### Community 263 - "Community 263"
 Cohesion: 0.52
 Nodes (6): MyPostRow(), MyProfileScreen(), playVideo(), ProfileHeaderThreads(), shareProfile(), SuggestionsRow()
 
-### Community 274 - "Community 274"
+### Community 268 - "Community 268"
 Cohesion: 0.43
 Nodes (6): LocalFilter, LocalSearchResult, LocalSearchViewModel, matchRank(), normalize(), rankMatches()
 
-### Community 275 - "Community 275"
+### Community 269 - "Community 269"
 Cohesion: 0.52
 Nodes (4): fromMusicResponsiveListItemRenderer(), fromMusicShelfRenderer(), HistoryPage, HistorySection
 
-### Community 276 - "Community 276"
+### Community 270 - "Community 270"
 Cohesion: 0.48
 Nodes (5): Client, Context, Request, ThirdParty, User
 
-### Community 277 - "Community 277"
+### Community 271 - "Community 271"
 Cohesion: 0.48
 Nodes (5): EditHeader, Header, MusicDetailHeaderRenderer, MusicEditablePlaylistDetailHeaderRenderer, MusicPlaylistEditHeaderRenderer
 
-### Community 278 - "Community 278"
+### Community 272 - "Community 272"
 Cohesion: 0.48
 Nodes (5): clean(), oddElements(), Run, Runs, splitBySeparator()
 
-### Community 279 - "Community 279"
+### Community 273 - "Community 273"
 Cohesion: 0.48
 Nodes (5): Content, Contents, ContinuationContents, MusicShelfContinuation, SearchResponse
 
-### Community 281 - "Community 281"
+### Community 275 - "Community 275"
+Cohesion: 0.33
+Nodes (6): drawRing(), ListeningOrb(), AppThemePreviewMode, AppThemeSelectorCard(), ThemePreviewOption(), NothingDotRing()
+
+### Community 276 - "Community 276"
+Cohesion: 0.38
+Nodes (6): ConnectedButtonShapes, StandardToggleButton(), ToggleColors, SecondaryAction(), SuccessActions(), CurrentSongHeader()
+
+### Community 277 - "Community 277"
 Cohesion: 0.29
 Nodes (7): Coil 3 image pipeline with OfflineArtworkInterceptor, Jetpack Compose presentation layer, Modular Players (Spotify, Vinyl, Deezer, Dezzy, CarMode), Platform Imitation player styles, PlayerConnection (reactive StateFlow bridge), ViewModels (HomeViewModel, DJDezzyViewModel), HomeScreen.kt diff (Dezzy mass rename commit)
 
+### Community 278 - "Community 278"
+Cohesion: 0.29
+Nodes (5): po_token.html BotGuard WebView page, obtainPoToken(), runBotGuard(), ResolvingDataSource + SimpleCache, YTPlayerUtils / InnerTube client rotation
+
 ### Community 285 - "Community 285"
 Cohesion: 0.47
-Nodes (3): CloudUploadState, FilebinService, uploadBackupToCloud()
-
-### Community 286 - "Community 286"
-Cohesion: 0.47
 Nodes (4): AddTrack, Control, TogetherGuestOp, TogetherGuestPlaybackPlanner
+
+### Community 291 - "Community 291"
+Cohesion: 0.47
+Nodes (3): CloudUploadState, FilebinService, uploadBackupToCloud()
 
 ### Community 292 - "Community 292"
 Cohesion: 0.53
@@ -1361,49 +1365,53 @@ Nodes (3): ArtistVideoCanvasProvider, ArtistVideoResponse, CacheEntry
 
 ### Community 296 - "Community 296"
 Cohesion: 0.53
-Nodes (4): Content, Header, MusicCardShelfHeaderBasicRenderer, MusicCardShelfRenderer
+Nodes (4): GridHeaderRenderer, GridRenderer, Header, Item
 
 ### Community 297 - "Community 297"
 Cohesion: 0.53
-Nodes (4): Content, Header, MusicCarouselShelfBasicHeaderRenderer, MusicCarouselShelfRenderer
+Nodes (4): Content, Header, MusicCardShelfHeaderBasicRenderer, MusicCardShelfRenderer
 
 ### Community 298 - "Community 298"
 Cohesion: 0.53
-Nodes (4): Content, Header, MusicQueueHeaderRenderer, MusicQueueRenderer
+Nodes (4): Content, Header, MusicCarouselShelfBasicHeaderRenderer, MusicCarouselShelfRenderer
 
 ### Community 299 - "Community 299"
 Cohesion: 0.53
-Nodes (4): Content, SecondaryContents, SectionListRenderer, TwoColumnBrowseResultsRenderer
-
-### Community 301 - "Community 301"
-Cohesion: 0.67
-Nodes (4): fromMusicNavigationButtonRenderer(), fromSectionListRendererContent(), Item, MoodAndGenres
-
-### Community 302 - "Community 302"
-Cohesion: 0.53
-Nodes (4): Authentication, LastFmError, Session, TokenResponse
-
-### Community 305 - "Community 305"
-Cohesion: 0.53
-Nodes (4): GridHeaderRenderer, GridRenderer, Header, Item
-
-### Community 306 - "Community 306"
-Cohesion: 0.53
 Nodes (4): Content, getContinuation(), getItems(), MusicShelfRenderer
 
-### Community 307 - "Community 307"
+### Community 300 - "Community 300"
 Cohesion: 0.47
 Nodes (3): MusicAnimatedThumbnailRenderer, MusicThumbnailRenderer, ThumbnailRenderer
 
+### Community 301 - "Community 301"
+Cohesion: 0.53
+Nodes (4): Content, SecondaryContents, SectionListRenderer, TwoColumnBrowseResultsRenderer
+
+### Community 303 - "Community 303"
+Cohesion: 0.53
+Nodes (4): ContentPlaybackContext, PlaybackContext, PlayerBody, ServiceIntegrityDimensions
+
+### Community 304 - "Community 304"
+Cohesion: 0.67
+Nodes (4): fromMusicNavigationButtonRenderer(), fromSectionListRendererContent(), Item, MoodAndGenres
+
+### Community 305 - "Community 305"
+Cohesion: 0.53
+Nodes (4): Authentication, LastFmError, Session, TokenResponse
+
 ### Community 308 - "Community 308"
+Cohesion: 0.53
+Nodes (4): Content, Header, MusicQueueHeaderRenderer, MusicQueueRenderer
+
+### Community 309 - "Community 309"
+Cohesion: 0.33
+Nodes (6): dezzy_dsp native shared library (C++20), DJ Dezzy (Gemini AI & Edge TTS), DezzyBiquadAudioProcessor (Biquad DSP chain), Media3 ExoPlayer (primary audio + VideoMode), ListenTogether & Discord RPC (Kizzy), MusicService (Foreground Service & MediaSession)
+
+### Community 310 - "Community 310"
 Cohesion: 0.6
 Nodes (3): initializeSphere(), Java_com_dezzy_music_utils_NativeDspEngine_computeSpherePointsNative(), Java_com_dezzy_music_utils_NativeDspEngine_initSphereNative()
 
-### Community 320 - "Community 320"
-Cohesion: 0.4
-Nodes (5): handleBluetoothAutoStart(), handleDeviceMuteStateChanged(), isDeviceMutedNow(), isTogetherGuestSession(), onReceive()
-
-### Community 327 - "Community 327"
+### Community 328 - "Community 328"
 Cohesion: 0.5
 Nodes (3): currentTogetherRoom(), TogetherCurrentRoom, TogetherRoomMembership
 
@@ -1415,75 +1423,87 @@ Nodes (4): IpodLcdMode, IpodMenuItem, ipodWheelRotation(), ipodWheelRotationUpda
 Cohesion: 0.6
 Nodes (4): ActionPill(), DezzyAction, DezzyActionSlider(), handleAction()
 
-### Community 333 - "Community 333"
+### Community 331 - "Community 331"
+Cohesion: 0.7
+Nodes (3): extractAndFetchToken(), loginWithSpDc(), SpotifyLoginScreen()
+
+### Community 335 - "Community 335"
 Cohesion: 0.4
 Nodes (3): CacheItem, CacheSectionState, CacheType
 
-### Community 334 - "Community 334"
+### Community 336 - "Community 336"
 Cohesion: 0.5
 Nodes (3): Capturable(), CaptureController, rememberCaptureController()
 
-### Community 337 - "Community 337"
+### Community 339 - "Community 339"
 Cohesion: 0.4
 Nodes (4): StatsBucket, StatsListening, bucketListening(), StatsViewModel
 
-### Community 339 - "Community 339"
-Cohesion: 0.6
-Nodes (3): AutomixPlaylistVideoRenderer, AutomixPreviewVideoRenderer, Content
-
-### Community 340 - "Community 340"
-Cohesion: 0.6
-Nodes (3): Continuation, getContinuation(), NextContinuationData
-
 ### Community 341 - "Community 341"
 Cohesion: 0.6
-Nodes (3): ContinuationCommand, ContinuationEndpoint, ContinuationItemRenderer
+Nodes (3): ChartSection, ChartsPage, ChartType
 
 ### Community 342 - "Community 342"
 Cohesion: 0.6
-Nodes (3): IconStyle, MusicNavigationButtonRenderer, Solid
+Nodes (3): AutomixPlaylistVideoRenderer, AutomixPreviewVideoRenderer, Content
 
 ### Community 343 - "Community 343"
 Cohesion: 0.6
-Nodes (3): Button, MusicPlayButtonRenderer, MusicResponsiveHeaderRenderer
+Nodes (3): Continuation, getContinuation(), NextContinuationData
 
 ### Community 344 - "Community 344"
 Cohesion: 0.6
-Nodes (3): Param, ResponseContext, ServiceTrackingParam
+Nodes (3): ContinuationCommand, ContinuationEndpoint, ContinuationItemRenderer
 
 ### Community 345 - "Community 345"
 Cohesion: 0.6
-Nodes (3): Content, SearchSuggestionRenderer, SearchSuggestionsSectionRenderer
+Nodes (3): IconStyle, MusicNavigationButtonRenderer, Solid
+
+### Community 346 - "Community 346"
+Cohesion: 0.6
+Nodes (3): Button, MusicPlayButtonRenderer, MusicResponsiveHeaderRenderer
 
 ### Community 347 - "Community 347"
 Cohesion: 0.6
-Nodes (3): PlaylistTarget, Target, VideoTarget
+Nodes (3): Param, ResponseContext, ServiceTrackingParam
 
-### Community 349 - "Community 349"
+### Community 348 - "Community 348"
 Cohesion: 0.6
-Nodes (3): AddItemYouTubePlaylistResponse, PlaylistEditResult, PlaylistEditVideoAddedResultData
+Nodes (3): Content, SearchSuggestionRenderer, SearchSuggestionsSectionRenderer
 
 ### Community 350 - "Community 350"
 Cohesion: 0.6
-Nodes (3): ContinuationItems, ContinuationResponse, ResponseAction
+Nodes (3): PlaylistTarget, Target, VideoTarget
 
-### Community 351 - "Community 351"
-Cohesion: 0.8
-Nodes (3): Identify, Properties, toIdentifyPayload()
+### Community 352 - "Community 352"
+Cohesion: 0.6
+Nodes (3): AddItemYouTubePlaylistResponse, PlaylistEditResult, PlaylistEditVideoAddedResultData
 
 ### Community 353 - "Community 353"
 Cohesion: 0.6
+Nodes (3): ContinuationItems, ContinuationResponse, ResponseAction
+
+### Community 354 - "Community 354"
+Cohesion: 0.8
+Nodes (3): Identify, Properties, toIdentifyPayload()
+
+### Community 356 - "Community 356"
+Cohesion: 0.6
 Nodes (3): Data, Info, SearchSongResponse
 
-### Community 365 - "Community 365"
+### Community 357 - "Community 357"
+Cohesion: 0.4
+Nodes (4): Dezzy Cast Receiver (CAF web receiver), wireCast(), cast_service.py (discovery, local server, watchdog), Chromecast Smart Home Dashboard Controller
+
+### Community 370 - "Community 370"
 Cohesion: 0.83
 Nodes (3): normalizeCanvasArtistName(), normalizeCanvasSongTitle(), rememberAlbumCanvas()
 
-### Community 366 - "Community 366"
+### Community 372 - "Community 372"
 Cohesion: 0.83
 Nodes (3): md5(), toArtworkBaseUrl(), toArtworkHash()
 
-### Community 392 - "Community 392"
+### Community 397 - "Community 397"
 Cohesion: 0.83
 Nodes (3): drawCountryDots(), drawWorldMapBackground(), MusicMapScreen()
 
@@ -1496,7 +1516,7 @@ Nodes (3): drawCountryDots(), drawWorldMapBackground(), MusicMapScreen()
   cast-receiver/index.html · relation: semantically_similar_to
 
 ## Knowledge Gaps
-- **534 isolated node(s):** `Kind`, `AppIconShape`, `AppIconPalette`, `FilterType`, `Role` (+529 more)
+- **590 isolated node(s):** `Kind`, `AppIconShape`, `AppIconFinish`, `AppIconPalette`, `FilterType` (+585 more)
   These have ≤1 connection - possible missing edges or undocumented components.
 - **250 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -1509,11 +1529,11 @@ _Questions this graph is uniquely positioned to answer:_
   _Edge tagged AMBIGUOUS (relation: references) - confidence is low._
 - **What is the exact relationship between `Canvas System (Video Backgrounds)` and `extractPalette()`?**
   _Edge tagged AMBIGUOUS (relation: semantically_similar_to) - confidence is low._
-- **Why does `remember()` connect `Community 5` to `Community 0`, `Community 1`, `Community 3`, `Community 6`, `Community 8`, `Community 9`, `Community 11`, `Community 12`, `Community 13`, `Community 14`, `Community 15`, `Community 139`, `Community 270`, `Community 18`, `Community 150`, `Community 23`, `Community 408`, `Community 153`, `Community 25`, `Community 411`, `Community 152`, `Community 154`, `Community 24`, `Community 31`, `Community 155`, `Community 32`, `Community 164`, `Community 167`, `Community 168`, `Community 169`, `Community 40`, `Community 44`, `Community 49`, `Community 181`, `Community 182`, `Community 60`, `Community 65`, `Community 66`, `Community 67`, `Community 71`, `Community 334`, `Community 87`, `Community 88`, `Community 91`, `Community 220`, `Community 93`, `Community 94`, `Community 101`, `Community 102`, `Community 105`, `Community 365`, `Community 110`, `Community 111`, `Community 246`, `Community 118`, `Community 124`?**
-  _High betweenness centrality (0.141) - this node is a cross-community bridge._
-- **Why does `reportException()` connect `Community 109` to `Community 5`, `Community 7`, `Community 264`, `Community 265`, `Community 9`, `Community 136`, `Community 266`, `Community 22`, `Community 285`, `Community 161`, `Community 165`, `Community 41`, `Community 45`, `Community 175`, `Community 176`, `Community 51`, `Community 52`, `Community 57`, `Community 190`, `Community 63`, `Community 324`, `Community 69`, `Community 85`, `Community 216`, `Community 218`, `Community 92`, `Community 239`, `Community 112`, `Community 241`, `Community 242`, `Community 117`, `Community 123`?**
-  _High betweenness centrality (0.070) - this node is a cross-community bridge._
-- **Why does `MusicTogetherScreen()` connect `Community 49` to `Community 0`, `Community 64`, `Community 5`?**
-  _High betweenness centrality (0.057) - this node is a cross-community bridge._
+- **Why does `remember()` connect `Community 5` to `Community 0`, `Community 1`, `Community 130`, `Community 3`, `Community 4`, `Community 7`, `Community 263`, `Community 11`, `Community 12`, `Community 13`, `Community 142`, `Community 17`, `Community 18`, `Community 19`, `Community 20`, `Community 275`, `Community 21`, `Community 23`, `Community 24`, `Community 155`, `Community 156`, `Community 29`, `Community 157`, `Community 414`, `Community 416`, `Community 31`, `Community 32`, `Community 166`, `Community 167`, `Community 43`, `Community 174`, `Community 175`, `Community 51`, `Community 53`, `Community 54`, `Community 56`, `Community 63`, `Community 73`, `Community 331`, `Community 332`, `Community 77`, `Community 78`, `Community 79`, `Community 336`, `Community 210`, `Community 91`, `Community 98`, `Community 102`, `Community 103`, `Community 104`, `Community 234`, `Community 111`, `Community 112`, `Community 370`, `Community 116`, `Community 123`, `Community 124`?**
+  _High betweenness centrality (0.125) - this node is a cross-community bridge._
+- **Why does `reportException()` connect `Community 66` to `Community 3`, `Community 5`, `Community 265`, `Community 266`, `Community 267`, `Community 145`, `Community 21`, `Community 22`, `Community 26`, `Community 411`, `Community 291`, `Community 37`, `Community 39`, `Community 168`, `Community 169`, `Community 172`, `Community 177`, `Community 57`, `Community 65`, `Community 68`, `Community 80`, `Community 338`, `Community 214`, `Community 215`, `Community 230`, `Community 239`, `Community 240`, `Community 241`, `Community 117`, `Community 125`?**
+  _High betweenness centrality (0.076) - this node is a cross-community bridge._
+- **Why does `onCreate()` connect `Community 65` to `Community 64`, `Community 66`, `Community 68`, `Community 37`, `Community 230`, `Community 46`, `Community 206`, `Community 120`, `Community 25`, `Community 282`, `Community 414`?**
+  _High betweenness centrality (0.049) - this node is a cross-community bridge._
 - **Are the 309 inferred relationships involving `remember()` (e.g. with `.onCreate()` and `ArtistSeparatorsDialog()`) actually correct?**
   _`remember()` has 309 INFERRED edges - model-reasoned connections that need verification._

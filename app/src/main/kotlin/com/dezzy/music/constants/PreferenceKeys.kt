@@ -114,6 +114,8 @@ val BlurRadiusKey = floatPreferencesKey("blurRadius")
 
 val MiniPlayerLastAnchorKey = intPreferencesKey("miniPlayerLastAnchor")
 
+val UseUnifiedDockKey = booleanPreferencesKey("useUnifiedDock")
+
 val MiniPlayerStyleKey = stringPreferencesKey("miniPlayerStyle")
 
 
@@ -369,6 +371,15 @@ val SkipSilenceKey = booleanPreferencesKey("skipSilence")
 
 val AudioNormalizationKey = booleanPreferencesKey("audioNormalization")
 
+val AudioNormalizationLoudnessKey = stringPreferencesKey("audioNormalizationLoudness")
+
+enum class LoudnessLevel(val targetLufs: Float) {
+    AGGRESSIVE(-7f),
+    HIGH(-11f),
+    BALANCED(-14f),
+    LOW(-19f),
+}
+
 val AudioOffload = booleanPreferencesKey("audioOffload")
 
 val AudioCrossfadeDurationKey = intPreferencesKey("audioCrossfadeDuration")
@@ -400,6 +411,38 @@ val ShowHomeCategoryChipsKey = booleanPreferencesKey("showHomeCategoryChips")
 val ShowTagsInLibraryKey = booleanPreferencesKey("showTagsInLibrary")
 
 val LiquidGlassNavBarKey = booleanPreferencesKey("liquid_glass_nav_bar")
+
+/** Global interface theme: Normal (Material 3) vs Apple Pure Liquid Glass. */
+enum class AppInterfaceTheme {
+    NORMAL,
+    LIQUID_GLASS,
+    NOTHING,
+}
+
+val AppInterfaceThemeKey = stringPreferencesKey("appInterfaceTheme")
+
+/** Intensity preset for the Liquid Glass optical blur, refraction, and rim highlight. */
+enum class LiquidGlassIntensity(
+    val blurDp: Float,
+    val refractionDp: Float,
+    val surfaceAlpha: Float,
+    val rimAlpha: Float,
+) {
+    SUBTLE(blurDp = 14f, refractionDp = 8f, surfaceAlpha = 0.22f, rimAlpha = 0.28f),
+    PURE(blurDp = 22f, refractionDp = 14f, surfaceAlpha = 0.30f, rimAlpha = 0.44f),
+    INTENSE(blurDp = 32f, refractionDp = 20f, surfaceAlpha = 0.40f, rimAlpha = 0.62f),
+}
+
+val LiquidGlassIntensityKey = stringPreferencesKey("liquidGlassIntensity")
+
+/** How the floating Dynamic Island pill handles phones that already ship a native system island. */
+enum class BubbleIslandMode {
+    AUTO,
+    ALWAYS_ISLAND,
+    SYSTEM_ONLY,
+}
+
+val BubbleIslandModeKey = stringPreferencesKey("bubbleIslandMode")
 
 
 
@@ -988,6 +1031,15 @@ val VisualizerStyleKey = stringPreferencesKey("visualizerStyle")
 /** Deslizar a izquierda/derecha en la pantalla del visualizador cambia de estilo. */
 val VisualizerSwipeKey = booleanPreferencesKey("visualizerSwipe")
 
+/** Sensibilidad de reacción al audio del visualizador (0.5f .. 2.5f). */
+val VisualizerSensitivityKey = floatPreferencesKey("visualizerSensitivity")
+
+/** Factor de suavizado / fluidez temporal del visualizador (0f .. 1f). */
+val VisualizerSmoothingKey = floatPreferencesKey("visualizerSmoothing")
+
+/** Paleta de color del visualizador (DYNAMIC, CYBERPUNK, AURORA, SOLAR, PURE). */
+val VisualizerColorModeKey = stringPreferencesKey("visualizerColorMode")
+
 val AuroraColor1Key = intPreferencesKey("auroraColor1")
 val AuroraColor2Key = intPreferencesKey("auroraColor2")
 val AuroraColor3Key = intPreferencesKey("auroraColor3")
@@ -1406,6 +1458,8 @@ val RemindAfterKey = intPreferencesKey("remind_after")
 
 val HasShownWelcomeLoginKey = booleanPreferencesKey("hasShownWelcomeLogin")
 
+val HasShownPlatformExpansionWelcomeKey = booleanPreferencesKey("hasShownPlatformExpansionWelcome")
+
 
 
 // Update settings
@@ -1665,6 +1719,15 @@ val WelcomeCardDismissedKey = booleanPreferencesKey("welcomeCardDismissed")
 
 val EnableBubbleKey = booleanPreferencesKey("enableBubble")
 
+/** Source of audio used by the background floating music recognition bubble. */
+enum class RecognitionAudioSource {
+    MICROPHONE,
+    INTERNAL_AUDIO,
+}
+
+val EnableRecognitionBubbleKey = booleanPreferencesKey("enableRecognitionBubble")
+val RecognitionAudioSourceKey = stringPreferencesKey("recognitionAudioSource")
+
 
 
 // Sleep timer & crossfade
@@ -1805,3 +1868,9 @@ val DjNameKey = stringPreferencesKey("djName")
 val UsernameKey = stringPreferencesKey("username")
 
 val DjLanguageKey = stringPreferencesKey("djLanguage")
+
+/** Cifrado Keystore AES-256-GCM con sesiones externas (Deezer, SoundCloud, Apple Music, Tidal). */
+val ExternalPlatformTokensJsonKey = stringPreferencesKey("external_platform_tokens_enc")
+
+/** Metadatos públicos (sin cookies/tokens) de cuentas externas conectadas. */
+val ExternalPlatformProfilesJsonKey = stringPreferencesKey("external_platform_profiles")

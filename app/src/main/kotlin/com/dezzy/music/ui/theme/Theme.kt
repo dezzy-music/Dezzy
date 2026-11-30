@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.SaverScope
@@ -27,8 +28,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
-import com.dezzy.music.utils.rememberPreference
+import com.dezzy.music.constants.AppInterfaceTheme
+import com.dezzy.music.constants.DisableBlurKey
 import com.dezzy.music.constants.FontFamilyKey
+import com.dezzy.music.constants.LiquidGlassIntensity
+import com.dezzy.music.utils.rememberPreference
 import androidx.palette.graphics.Palette
 import com.kyant.m3color.hct.Hct
 import com.kyant.m3color.scheme.SchemeMonochrome
@@ -59,6 +63,9 @@ fun DezzyTheme(
     themeColor: Color = DefaultThemeColor,
     seedPalette: ThemeSeedPalette? = null,
     useSystemFont: Boolean = false,
+    interfaceTheme: AppInterfaceTheme = AppInterfaceTheme.NORMAL,
+    liquidGlassIntensity: LiquidGlassIntensity = LiquidGlassIntensity.PURE,
+    disableBlur: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -80,23 +87,24 @@ fun DezzyTheme(
     )
     val isWallpaperActive = enableWallpaperTheme || enableVideoWallpaper
 
-    val typography = remember(fontFamilyVal, useSystemFont) {
-        if (useSystemFont) {
-            SystemTypography
-        } else {
-            getTypography(fontFamilyVal)
+    val isNothing = interfaceTheme == AppInterfaceTheme.NOTHING
+    val typography = remember(fontFamilyVal, useSystemFont, isNothing) {
+        when {
+            isNothing && !useSystemFont -> NothingTypography
+            useSystemFont -> SystemTypography
+            else -> getTypography(fontFamilyVal)
         }
     }
 
     val appColorScheme =
-        remember(seedPalette, themeColor, darkTheme) {
-            if (seedPalette != null) {
-                exactPaletteColorScheme(
+        remember(seedPalette, themeColor, darkTheme, isNothing) {
+            when {
+                isNothing -> buildNothingColorScheme(darkTheme = darkTheme)
+                seedPalette != null -> exactPaletteColorScheme(
                     palette = seedPalette,
                     isDark = darkTheme,
                 )
-            } else {
-                m3DynamicColorScheme(
+                else -> m3DynamicColorScheme(
                     seedPalette = null,
                     keyColor = themeColor,
                     isDark = darkTheme,
@@ -105,25 +113,31 @@ fun DezzyTheme(
         }
 
     val baseColorScheme =
-        if (useSystemDynamicColor) {
+        if (useSystemDynamicColor && !isNothing) {
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         } else {
             appColorScheme
         }
 
-    val colorScheme = remember(baseColorScheme, pureBlack, darkTheme) {
-        if (darkTheme && pureBlack) baseColorScheme.pureBlack(true) else baseColorScheme
+    val colorScheme = remember(baseColorScheme, pureBlack, darkTheme, isNothing) {
+        if (darkTheme && (pureBlack || isNothing)) baseColorScheme.pureBlack(true) else baseColorScheme
     }
 
     val animatedColorScheme = animateColorScheme(colorScheme)
 
     // Material 3 estándar (sin el tema Expressive): más ligero en equipos de
     // gama baja. Los componentes siguen leyendo colores y tipografía de aquí.
-    MaterialTheme(
-        colorScheme = animatedColorScheme,
-        typography = typography,
-        content = content,
-    )
+    CompositionLocalProvider(
+        LocalAppInterfaceTheme provides interfaceTheme,
+        LocalLiquidGlassIntensity provides liquidGlassIntensity,
+        LocalDisableBlur provides disableBlur,
+    ) {
+        MaterialTheme(
+            colorScheme = animatedColorScheme,
+            typography = typography,
+            content = content,
+        )
+    }
 }
 
 @Composable

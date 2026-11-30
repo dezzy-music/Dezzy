@@ -34,13 +34,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import com.dezzy.music.ui.component.glass.DezzyButton as Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.dezzy.music.ui.component.glass.DezzyTextButton as TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
@@ -155,7 +155,13 @@ fun AppIconScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         DezzyAppIcon(
                             Modifier.size(22.dp),
-                            AppIconStyle(style.shape, AppIcon.PALETTES[style.nearestPalette].bg, AppIcon.PALETTES[style.nearestPalette].fg, AppIcon.PALETTES[style.nearestPalette].ac),
+                            AppIconStyle(
+                                style.shape,
+                                AppIcon.PALETTES[style.nearestPalette].bg,
+                                AppIcon.PALETTES[style.nearestPalette].fg,
+                                AppIcon.PALETTES[style.nearestPalette].ac,
+                                AppIcon.PALETTES[style.nearestPalette].finish,
+                            ),
                             corner = 0.5f,
                         )
                         Spacer(Modifier.width(6.dp))
@@ -187,7 +193,7 @@ fun AppIconScreen(
                         Row(Modifier.fillMaxWidth()) {
                             row.forEach { i ->
                                 val p = AppIcon.PALETTES[i]
-                                val cell = AppIconStyle(shape, p.bg, p.fg, p.ac)
+                                val cell = AppIconStyle(shape, p.bg, p.fg, p.ac, p.finish)
                                 val selected = style == cell
                                 Column(
                                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -211,6 +217,9 @@ fun AppIconScreen(
                                         color = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }
+                            }
+                            repeat(4 - row.size) {
+                                Spacer(Modifier.weight(1f))
                             }
                         }
                     }
@@ -244,9 +253,9 @@ fun AppIconScreen(
                 AnimatedVisibility(customOpen) {
                     Column {
                         val isD = style.shape == AppIconShape.D_PLAY
-                        ColorEditor("Fondo", style.bg) { update(style.copy(bg = it)) }
-                        ColorEditor(if (isD) "Letra" else "Estrella", style.fg) { update(style.copy(fg = it)) }
-                        ColorEditor(if (isD) "Play" else "Centro", style.ac) { update(style.copy(ac = it)) }
+                        ColorEditor("Fondo", style.bg) { update(style.copy(bg = it, finish = com.dezzy.music.appicon.AppIconFinish.SOLID)) }
+                        ColorEditor(if (isD) "Letra" else "Estrella", style.fg) { update(style.copy(fg = it, finish = com.dezzy.music.appicon.AppIconFinish.SOLID)) }
+                        ColorEditor(if (isD) "Play" else "Centro", style.ac) { update(style.copy(ac = it, finish = com.dezzy.music.appicon.AppIconFinish.SOLID)) }
                         Spacer(Modifier.height(8.dp))
                         Text(
                             "En el launcher se usará la paleta más parecida. Dentro de Dezzy, tus colores exactos.",
@@ -283,7 +292,7 @@ fun AppIconScreen(
         AlertDialog(
             onDismissRequest = { confirmApply = false },
             icon = {
-                DezzyAppIcon(Modifier.size(56.dp), AppIconStyle(style.shape, p.bg, p.fg, p.ac), corner = 0.5f)
+                DezzyAppIcon(Modifier.size(56.dp), AppIconStyle(style.shape, p.bg, p.fg, p.ac, p.finish), corner = 0.5f)
             },
             title = { Text("¿Cambiar el icono del launcher?") },
             text = {

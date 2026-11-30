@@ -19,7 +19,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
+import androidx.compose.ui.graphics.Color
+import com.dezzy.music.ui.theme.isCustomStyledTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -83,7 +86,7 @@ fun IntegrationScreen(
         )
         PreferenceEntry(
             title = { Text("Spotify") },
-            icon = { Icon(painterResource(R.drawable.login), null) },
+            icon = { Icon(painterResource(R.drawable.ic_brand_spotify), null) },
             onClick = {
                 navController.navigate("settings/spotify")
             },
@@ -94,7 +97,7 @@ fun IntegrationScreen(
 
         PreferenceEntry(
             title = { Text(stringResource(R.string.lastfm_integration)) },
-            icon = { Icon(painterResource(R.drawable.token), null) },
+            icon = { Icon(painterResource(R.drawable.ic_brand_lastfm), null) },
             onClick = {
                 navController.navigate("settings/lastfm")
             },
@@ -102,19 +105,27 @@ fun IntegrationScreen(
         SwitchPreference(
             title = { Text(stringResource(R.string.listenbrainz_scrobbling)) },
             description = stringResource(R.string.listenbrainz_scrobbling_description),
-            icon = { Icon(painterResource(R.drawable.token), null) },
+            icon = { Icon(painterResource(R.drawable.ic_brand_listenbrainz), null) },
             checked = listenBrainzEnabled,
             onCheckedChange = onListenBrainzEnabledChange,
         )
         PreferenceEntry(
             title = { Text(if (listenBrainzToken.isBlank()) stringResource(R.string.set_listenbrainz_token) else stringResource(R.string.edit_listenbrainz_token)) },
-            icon = { Icon(painterResource(R.drawable.token), null) },
+            icon = { Icon(painterResource(R.drawable.ic_brand_listenbrainz), null) },
             onClick = { showListenBrainzTokenEditor.value = true },
         )
     }
 
     TopAppBar(
         title = { Text(stringResource(R.string.integration)) },
+        colors = if (isCustomStyledTheme()) {
+            TopAppBarDefaults.topAppBarColors(
+                containerColor = Color.Transparent,
+                scrolledContainerColor = Color.Transparent,
+            )
+        } else {
+            TopAppBarDefaults.topAppBarColors()
+        },
         navigationIcon = {
             IconButton(
                 onClick = navController::navigateUp,
