@@ -128,6 +128,7 @@ private val Acid = Color(0xFFE4FF3A)
 private val Sky = Color(0xFF9FD3FF)
 private val Blush = Color(0xFFE9C9CD)
 private val Paper = Color(0xFFF3EFE6)
+private val PayPalBlue = Color(0xFF0070BA)
 
 private val BlockGap = 10.dp
 private val EdgeWidth = 3.dp
@@ -159,6 +160,7 @@ private const val UrlInstagram = "https://www.instagram.com/dezzy_9n9_/?utm_sour
 private const val UrlFacebook = "https://www.facebook.com/share/18nog3EfkG/"
 private const val UrlWebsite = "https://dezzy.space"
 private const val UrlLicense = "https://github.com/dezzy-music/Dezzy/blob/master/LICENSE"
+private const val UrlPayPal = "https://www.paypal.com/qrcodes/p2pqrc/JQ6C8QSNRJE62"
 
 // ── Pantalla ────────────────────────────────────────────────────────────────
 
@@ -399,6 +401,31 @@ fun AboutScreen(
                 LinkSquare("GH", "GITHUB", surface, edge, span(2)) { uriHandler.openUri(UrlGitHub) }
                 LinkSquare("IG", "INSTAGRAM", Ink, Color.White, span(2)) { uriHandler.openUri(UrlInstagram) }
                 LinkSquare("FB", "FACEBOOK", Sky, Ink, span(2)) { uriHandler.openUri(UrlFacebook) }
+            }
+
+            // ── PayPal ────────────────────────────────────────────────────────
+            BrutalBlock(
+                modifier = Modifier.fillMaxWidth(),
+                fill = PayPalBlue,
+                content = Color.White,
+                onClick = { uriHandler.openUri(UrlPayPal) },
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    BoardIcon(R.drawable.paypal, "PayPal", 26.dp)
+                    Spacer(Modifier.size(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        BlockLabel("APOYAR EL PROYECTO")
+                        Text(
+                            "PayPal",
+                            fontFamily = DisplayFont,
+                            fontWeight = FontWeight.Black,
+                            fontSize = 19.sp,
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text("Jhonny Hernández · Donar", style = mono(10.sp))
+                    }
+                    BoardIcon(R.drawable.about_arrow, null, 22.dp)
+                }
             }
 
             // ── Web ───────────────────────────────────────────────────────────

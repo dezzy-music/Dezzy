@@ -542,4 +542,17 @@ class DezzyDspEngineTest {
         val endRms = rmsLeft(transition, startFrame = 3000)
         assertTrue("Clear 1.5 kHz signal should fully recover after fade-out ($endRms)", endRms > 0.22)
     }
+
+    @Test
+    fun `normalizePlaybackParameters snaps drift near 1x to unity and preserves intentional changes`() {
+        val drifted = androidx.media3.common.PlaybackParameters(1.003f, 0.997f)
+        val normalized = normalizePlaybackParameters(drifted)
+        assertEquals(1f, normalized.speed, 0.0001f)
+        assertEquals(1f, normalized.pitch, 0.0001f)
+
+        val intentional = androidx.media3.common.PlaybackParameters(1.25f, 0.95f)
+        val preserved = normalizePlaybackParameters(intentional)
+        assertEquals(1.25f, preserved.speed, 0.0001f)
+        assertEquals(0.95f, preserved.pitch, 0.0001f)
+    }
 }

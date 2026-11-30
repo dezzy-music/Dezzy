@@ -1269,12 +1269,50 @@ class MainActivity : AppCompatActivity() {
 
                     var shouldShowTopBar by rememberSaveable { mutableStateOf(false) }
 
-                    LaunchedEffect(navBackStackEntry) {
+                    LaunchedEffect(navBackStackEntry, active) {
+                        val route = navBackStackEntry?.destination?.route
                         shouldShowTopBar =
-                            !active && navBackStackEntry?.destination?.route in topLevelScreens && navBackStackEntry?.destination?.route != "settings" && navBackStackEntry?.destination?.route != Screens.Home.route
+                            !active &&
+                                route in topLevelScreens &&
+                                route != "settings" &&
+                                route != Screens.Home.route &&
+                                route != Screens.Search.route
                     }
 
                     val coroutineScope = rememberCoroutineScope()
+
+                    fun handleTopLevelTabClick(
+                        screen: Screens,
+                        isSelected: Boolean,
+                        collapseExpandedPlayer: Boolean = false,
+                    ) {
+                        val wasPlayerActive = collapseExpandedPlayer && playerBottomSheetState.isExpanded
+                        if (wasPlayerActive) {
+                            playerBottomSheetState.collapse(spring())
+                        }
+                        if (active) {
+                            onActiveChange(false)
+                        }
+                        if (isSelected) {
+                            if (wasPlayerActive) return
+                            if (screen.route == Screens.Search.route) {
+                                onActiveChange(true)
+                            } else {
+                                navController.currentBackStackEntry?.savedStateHandle?.set("scrollToTop", true)
+                                coroutineScope.launch {
+                                    searchBarScrollBehavior.state.resetHeightOffset()
+                                }
+                            }
+                            return
+                        }
+                        navController.navigate(screen.route) {
+                            popUpTo(navController.graph.startDestinationId) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    }
                     var sharedSong: SongItem? by remember {
                         mutableStateOf(null)
                     }
@@ -1380,30 +1418,11 @@ class MainActivity : AppCompatActivity() {
 
                                             },
                                             onClick = {
-                                                val wasPlayerActive = playerBottomSheetState.isExpanded
-
-                                                if(wasPlayerActive) {
-                                                    playerBottomSheetState.collapse(spring())
-                                                }
-
-                                                if (screen.route == Screens.Search.route) {
-                                                    onActiveChange(true)
-                                                } else if (isSelected) {
-                                                    if(wasPlayerActive) return@NavigationRailItem
-
-                                                    navController.currentBackStackEntry?.savedStateHandle?.set("scrollToTop", true)
-                                                    coroutineScope.launch {
-                                                        searchBarScrollBehavior.state.resetHeightOffset()
-                                                    }
-                                                } else {
-                                                    navController.navigate(screen.route) {
-                                                        popUpTo(navController.graph.startDestinationId) {
-                                                            saveState = true
-                                                        }
-                                                        launchSingleTop = true
-                                                        restoreState = true
-                                                    }
-                                                }
+                                                handleTopLevelTabClick(
+                                                    screen = screen,
+                                                    isSelected = isSelected,
+                                                    collapseExpandedPlayer = true,
+                                                )
                                             },
                                         )
                                     }
@@ -1854,25 +1873,7 @@ class MainActivity : AppCompatActivity() {
                                                         navBackStackEntry?.destination?.hierarchy?.any { it.route == screen.route } == true
                                                     },
                                                     onItemClick = { screen, isSelected ->
-                                                        if (screen.route == Screens.Search.route) {
-                                                            onActiveChange(true)
-                                                        } else if (isSelected) {
-                                                            navController.currentBackStackEntry?.savedStateHandle?.set(
-                                                                "scrollToTop",
-                                                                true,
-                                                            )
-                                                            coroutineScope.launch {
-                                                                searchBarScrollBehavior.state.resetHeightOffset()
-                                                            }
-                                                        } else {
-                                                            navController.navigate(screen.route) {
-                                                                popUpTo(navController.graph.startDestinationId) {
-                                                                    saveState = true
-                                                                }
-                                                                launchSingleTop = true
-                                                                restoreState = true
-                                                            }
-                                                        }
+                                                        handleTopLevelTabClick(screen = screen, isSelected = isSelected)
                                                     },
                                                     onExpandPlayer = { playerBottomSheetState.expandSoft() },
                                                 )
@@ -1927,25 +1928,7 @@ class MainActivity : AppCompatActivity() {
                                                                 true
                                                     },
                                                     onItemClick = { screen, isSelected ->
-                                                        if (screen.route == Screens.Search.route) {
-                                                            onActiveChange(true)
-                                                        } else if (isSelected) {
-                                                            navController.currentBackStackEntry?.savedStateHandle?.set(
-                                                                "scrollToTop",
-                                                                true
-                                                            )
-                                                            coroutineScope.launch {
-                                                                searchBarScrollBehavior.state.resetHeightOffset()
-                                                            }
-                                                        } else {
-                                                            navController.navigate(screen.route) {
-                                                                popUpTo(navController.graph.startDestinationId) {
-                                                                    saveState = true
-                                                                }
-                                                                launchSingleTop = true
-                                                                restoreState = true
-                                                            }
-                                                        }
+                                                        handleTopLevelTabClick(screen = screen, isSelected = isSelected)
                                                     },
                                                 )
                                             } else
@@ -2033,25 +2016,7 @@ class MainActivity : AppCompatActivity() {
                                                             true
                                                 },
                                                 onItemClick = { screen, isSelected ->
-                                                    if (screen.route == Screens.Search.route) {
-                                                        onActiveChange(true)
-                                                    } else if (isSelected) {
-                                                        navController.currentBackStackEntry?.savedStateHandle?.set(
-                                                            "scrollToTop",
-                                                            true
-                                                        )
-                                                        coroutineScope.launch {
-                                                            searchBarScrollBehavior.state.resetHeightOffset()
-                                                        }
-                                                    } else {
-                                                        navController.navigate(screen.route) {
-                                                            popUpTo(navController.graph.startDestinationId) {
-                                                                saveState = true
-                                                            }
-                                                            launchSingleTop = true
-                                                            restoreState = true
-                                                        }
-                                                    }
+                                                    handleTopLevelTabClick(screen = screen, isSelected = isSelected)
                                                 },
                                             )
                                         }

@@ -200,7 +200,9 @@ fun BottomSheetPlayer(
     pureBlack: Boolean,
     hideCollapsedBar: Boolean = false,
 ) {
-    timber.log.Timber.tag("BottomSheetPlayerDiag").d("Composing BottomSheetPlayer")
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        timber.log.Timber.tag("BottomSheetPlayerDiag").d("Mounted BottomSheetPlayer")
+    }
     val context = LocalContext.current
     val clipboardManager = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     val menuState = LocalMenuState.current

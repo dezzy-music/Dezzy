@@ -1,0 +1,696 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dezzy · Rediseño de Ajustes de Letra (4 Bocetos + Ideas)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;800&family=Roboto+Flex:opsz,wght@8..144,400..900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,300..600,0..1,0&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="reproductor-estilos-base.css">
+<style>
+  .ly-phone {
+    background: #141010;
+    position: relative;
+  }
+  .ly-backdrop {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background:
+      radial-gradient(circle at 55% 24%, rgba(168, 126, 98, .28), transparent 62%),
+      linear-gradient(180deg, rgba(28, 22, 20, .82) 0%, rgba(12, 10, 10, .96) 100%);
+    overflow: hidden;
+  }
+  .ly-topbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 12px 6px;
+    color: rgba(255,255,255,.88);
+    font-size: 12px;
+  }
+  .ly-topbar .center {
+    flex: 1;
+    text-align: center;
+    line-height: 1.25;
+  }
+  .ly-topbar .center b { display: block; font-size: 13px; }
+  .ly-topbar .center span { font-size: 11.5px; color: rgba(255,255,255,.65); }
+  .ly-preview {
+    padding: 8px 20px 10px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    opacity: .85;
+  }
+  .ly-preview .dim {
+    font-size: 14px;
+    font-weight: 700;
+    color: rgba(255,255,255,.45);
+    line-height: 1.2;
+  }
+  .ly-preview .active {
+    font-size: 17px;
+    font-weight: 800;
+    color: #fff;
+    line-height: 1.25;
+  }
+  .ly-preview .active em {
+    font-style: normal;
+    color: #E7C29C;
+  }
+  .ly-preview .tr {
+    font-size: 12px;
+    color: rgba(255,255,255,.58);
+  }
+
+  /* Sheet base */
+  .sheet {
+    margin-top: auto;
+    border-radius: 26px 26px 0 0;
+    padding: 10px 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    position: relative;
+    z-index: 3;
+  }
+  .handle {
+    width: 38px;
+    height: 4px;
+    border-radius: 99px;
+    background: rgba(255,255,255,.28);
+    margin: 0 auto 2px;
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    background: rgba(255,255,255,.09);
+    color: rgba(255,255,255,.88);
+    border: 1px solid rgba(255,255,255,.08);
+  }
+  .pill.on {
+    background: rgba(231, 194, 156, .22);
+    color: #FFE0C2;
+    border-color: rgba(231, 194, 156, .35);
+  }
+  .sec-lbl {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: .7px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,.52);
+    margin-top: 2px;
+  }
+
+  /* Boceto A: Liquid Glass Studio */
+  .sheet-a {
+    background: linear-gradient(180deg, rgba(36, 30, 30, .92), rgba(16, 13, 14, .98));
+    border-top: 1px solid rgba(255,255,255,.15);
+    backdrop-filter: blur(20px);
+    box-shadow: 0 -16px 36px rgba(0,0,0,.6);
+  }
+  .grid-2x2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .btn-glass {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    background: rgba(255,255,255,.08);
+    border: 1px solid rgba(255,255,255,.1);
+    border-radius: 16px;
+    padding: 10px 11px;
+    color: #fff;
+  }
+  .btn-glass.accent {
+    background: linear-gradient(135deg, rgba(231,194,156,.22), rgba(196,120,130,.18));
+    border-color: rgba(231,194,156,.34);
+  }
+  .btn-glass .ic {
+    width: 32px; height: 32px; border-radius: 10px;
+    background: rgba(255,255,255,.1);
+    display: grid; place-items: center; flex: none;
+  }
+  .btn-glass .tx b { display: block; font-size: 12.5px; font-weight: 700; line-height: 1.15; }
+  .btn-glass .tx span { display: block; font-size: 10.5px; color: rgba(255,255,255,.64); }
+
+  .sync-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 4px;
+    background: rgba(255,255,255,.06);
+    border-radius: 14px;
+    padding: 6px 8px;
+  }
+  .sync-btn {
+    padding: 5px 8px; border-radius: 9px; font-size: 11px; font-weight: 700;
+    background: rgba(255,255,255,.09); color: #fff;
+  }
+  .sync-val { font-size: 12px; font-weight: 800; color: #E7C29C; }
+
+  .ctrl-row {
+    display: flex; align-items: center; gap: 8px;
+  }
+  .seg-box {
+    display: flex; background: rgba(255,255,255,.07); border-radius: 12px; padding: 3px; flex: 1;
+  }
+  .seg-box span {
+    flex: 1; text-align: center; padding: 5px 0; font-size: 11px; font-weight: 600;
+    border-radius: 9px; color: rgba(255,255,255,.72);
+  }
+  .seg-box span.on { background: rgba(255,255,255,.16); color: #fff; }
+
+  /* Boceto B: M3 Expressive Dashboard */
+  .sheet-b {
+    background: #181415;
+    border-top: 1px solid rgba(255,255,255,.09);
+  }
+  .m3-card {
+    background: #241E1F;
+    border-radius: 18px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .m3-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 4px 0;
+  }
+  .m3-row .l { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .m3-row .l b { display: block; font-size: 13px; color: #F5ECEC; }
+  .m3-row .l span { display: block; font-size: 11px; color: #BBA9AA; }
+  .chip-scroll {
+    display: flex; gap: 6px; overflow: hidden; flex-wrap: wrap;
+  }
+  .mini-slider {
+    display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: #E7C29C;
+  }
+  .mini-slider .track {
+    flex: 1; height: 5px; border-radius: 99px; background: rgba(255,255,255,.14); position: relative;
+  }
+  .mini-slider .fill {
+    width: 62%; height: 100%; border-radius: 99px; background: #E7C29C;
+  }
+  .mini-slider .thumb {
+    position: absolute; left: 60%; top: -4px; width: 13px; height: 13px;
+    border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.5);
+  }
+
+  /* Boceto C: Compact Tabbed Deck */
+  .sheet-c {
+    background: #111216;
+    border-top: 1px solid rgba(255,255,255,.12);
+  }
+  .tabs-c {
+    display: flex; gap: 6px; background: #1B1D24; border-radius: 14px; padding: 4px;
+  }
+  .tabs-c span {
+    flex: 1; text-align: center; padding: 7px 6px; font-size: 11.5px; font-weight: 700;
+    border-radius: 10px; color: rgba(255,255,255,.6);
+  }
+  .tabs-c span.on {
+    background: #E7C29C; color: #1C140C;
+  }
+  .list-c { display: flex; flex-direction: column; gap: 6px; }
+  .item-c {
+    display: flex; align-items: center; gap: 10px;
+    background: #1B1D24; border-radius: 14px; padding: 9px 11px;
+  }
+  .item-c .tx { flex: 1; }
+  .item-c .tx b { display: block; font-size: 12.5px; color: #fff; }
+  .item-c .tx span { display: block; font-size: 11px; color: rgba(255,255,255,.58); }
+  .badge-src {
+    font-size: 10px; font-weight: 700; padding: 3px 7px; border-radius: 8px;
+    background: rgba(94, 224, 180, .16); color: #5EE0B4;
+  }
+
+  /* Boceto D: Creator + Sing-Along */
+  .sheet-d {
+    background: linear-gradient(180deg, #1F181D 0%, #100E12 100%);
+    border-top: 1px solid rgba(255,255,255,.12);
+  }
+  .hero-pair {
+    display: grid; grid-template-columns: 1.25fr 1fr; gap: 8px;
+  }
+  .hero-card {
+    border-radius: 18px; padding: 11px 12px; display: flex; flex-direction: column; gap: 6px;
+    background: linear-gradient(135deg, #52343D, #2D1F25);
+    border: 1px solid rgba(255,255,255,.14);
+  }
+  .hero-card.sing {
+    background: linear-gradient(135deg, #1E4D48, #142B2A);
+  }
+  .hero-card b { font-size: 13px; color: #fff; }
+  .hero-card span { font-size: 10.5px; color: rgba(255,255,255,.76); line-height: 1.25; }
+  .grid-3-clean {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px;
+  }
+  .tile-clean {
+    background: rgba(255,255,255,.07);
+    border: 1px solid rgba(255,255,255,.07);
+    border-radius: 14px;
+    padding: 9px 6px;
+    text-align: center;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+  }
+  .tile-clean b { font-size: 11px; color: #fff; line-height: 1.15; }
+  .tile-clean span { font-size: 9.5px; color: rgba(255,255,255,.55); }
+
+  /* Ideas grid at bottom */
+  .ideas-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px;
+    margin-top: 22px;
+  }
+  .idea-card {
+    background: #fff;
+    border: 1px solid var(--outline-variant);
+    border-radius: 18px;
+    padding: 16px 18px;
+  }
+  .idea-card h4 { font-size: 15px; margin-bottom: 8px; color: var(--primary-doc); }
+  .idea-card ul { padding-left: 18px; font-size: 13.5px; }
+  .idea-card li { margin: 6px 0; }
+  .tag-ok {
+    display: inline-block; font-size: 10.5px; font-weight: 700;
+    padding: 1px 6px; border-radius: 6px; background: #E3F4E7; color: #215D32;
+  }
+  .tag-new {
+    display: inline-block; font-size: 10.5px; font-weight: 700;
+    padding: 1px 6px; border-radius: 6px; background: #F8EBEB; color: #9C3F48;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <nav class="styles">
+      <a class="on" href="#a">Boceto A · Estudio Glass</a>
+      <a href="#b">Boceto B · M3 Categorizado</a>
+      <a href="#c">Boceto C · Deck con Pestañas</a>
+      <a href="#d">Boceto D · Creador &amp; Sing-Along</a>
+      <a href="#ideas">Ideas para agregar</a>
+    </nav>
+    <h1>Rediseño del recuadro de Ajustes de Letra</h1>
+    <p class="lead">
+      El panel actual (<code>LyricsMenu.kt</code>) muestra 5 cuadros marrones casi idénticos donde textos largos se cortan
+      (<em>«buscar 1»</em>, <em>«por IA 1»</em>), deja la mitad inferior negra vacía y no expone los controles de sincronía,
+      fuente, tamaño, blur ni romanización que Dezzy ya tiene en su motor. Aquí tienes 4 propuestas listas para elegir o combinar.
+    </p>
+  </header>
+
+  <!-- BOCETO A -->
+  <section class="sketch" id="a">
+    <div class="sk-head">
+      <span class="sk-tag">BOCETO A</span>
+      <h3>Estudio Rápido · Glass Adaptativo</h3>
+      <p>Panel translúcido teñido con la carátula: mantiene la letra visible arriba, corrige los textos cortados en botones 2×2 y añade sincronía y tipografía en vivo sin salir de la canción.</p>
+    </div>
+    <div class="sk-body">
+      <div class="phone ly-phone">
+        <div class="statusbar"><span>1:48</span><span class="ic"><span class="ms s16">wifi</span><span class="ms s16">signal_cellular_alt</span><span class="ms s16">battery_5_bar</span></span></div>
+        <div class="ly-backdrop">
+          <div class="ly-topbar">
+            <span class="ms s20">keyboard_arrow_down</span>
+            <div class="center"><b>Reproduciendo ahora</b><span>Box Turtle · Magnificent Isn't...</span></div>
+            <span class="ms s20">auto_awesome</span>
+            <span class="ms s20">more_horiz</span>
+          </div>
+          <div class="ly-preview">
+            <div class="dim">yeah. Take off your clothes.</div>
+            <div class="active">I'll believe it, o well, <em>o well,</em></div>
+            <div class="tr">Lo creeré, o bueno, bueno,</div>
+          </div>
+
+          <div class="sheet sheet-a">
+            <div class="handle"></div>
+            <div class="row" style="justify-content:space-between;gap:6px">
+              <span class="pill on"><span class="ms s14">graphic_eq</span> LRCLIB · Sincronizada</span>
+              <span class="pill"><span class="ms s14">content_copy</span> Copiar / Tarjeta</span>
+            </div>
+
+            <div class="grid-2x2">
+              <div class="btn-glass">
+                <div class="ic"><span class="ms s18">edit</span></div>
+                <div class="tx"><b>Editar letra</b><span>Texto y tiempos</span></div>
+              </div>
+              <div class="btn-glass">
+                <div class="ic"><span class="ms s18">refresh</span></div>
+                <div class="tx"><b>Rebuscar letra</b><span>Cambiar fuente</span></div>
+              </div>
+              <div class="btn-glass">
+                <div class="ic"><span class="ms s18">search</span></div>
+                <div class="tx"><b>Buscar manual</b><span>Por título/artista</span></div>
+              </div>
+              <div class="btn-glass accent">
+                <div class="ic"><span class="ms s18">auto_awesome</span></div>
+                <div class="tx"><b>Traducir con IA</b><span>Automática · ES</span></div>
+              </div>
+            </div>
+
+            <div class="sec-lbl">Sincronía en vivo</div>
+            <div class="sync-bar">
+              <span class="sync-btn">-0.5s</span>
+              <span class="sync-btn">-0.1s</span>
+              <span class="sync-val">+0.0 s</span>
+              <span class="sync-btn">+0.1s</span>
+              <span class="sync-btn">+0.5s</span>
+            </div>
+
+            <div class="sec-lbl">Vista y lectura</div>
+            <div class="ctrl-row">
+              <div class="seg-box">
+                <span>A-</span>
+                <span class="on">20sp</span>
+                <span>A+</span>
+              </div>
+              <div class="seg-box">
+                <span>Izq</span>
+                <span class="on">Centro</span>
+                <span>Der</span>
+              </div>
+            </div>
+
+            <div class="chip-scroll">
+              <span class="pill on"><span class="ms s14">translate</span> Traducción offline</span>
+              <span class="pill"><span class="ms s14">blur_on</span> Desenfoque</span>
+              <span class="pill"><span class="ms s14">language_japanese_kana</span> Romanizar</span>
+            </div>
+          </div>
+        </div>
+        <div class="gesture"><i></i></div>
+      </div>
+
+      <div class="notes">
+        <h4>Lo que resuelve respecto al diseño actual</h4>
+        <ol class="chg">
+          <li><b>Adiós etiquetas truncadas:</b> pasa de 3 columnas estrechas a tarjetas 2×2 con título y subtítulo legibles.</li>
+          <li><b>Barra de desfase en vivo:</b> permite adelantar o atrasar <code>LyricsSyncOffsetKey</code> (±0.1s / ±0.5s) escuchando la canción sin abrir Ajustes.</li>
+          <li><b>Fuente visible arriba:</b> muestra el proveedor activo (LRCLIB / BetterLyrics / SimpMusic) para saber por qué falló o cambió.</li>
+          <li><b>Estética integrada:</b> usa el tinte y desenfoque de Dezzy Liquid Glass / paleta de carátula en lugar de negro plano.</li>
+        </ol>
+        <h4>Ideal si...</h4>
+        <p>Quieres el equilibrio más parecido al estilo visual actual de Dezzy (tarjetas suaves y acceso inmediato a todo en una vista sin pestañas).</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- BOCETO B -->
+  <section class="sketch" id="b">
+    <div class="sk-head">
+      <span class="sk-tag">BOCETO B</span>
+      <h3>M3 Expressive · Panel Categorizado</h3>
+      <p>Organiza el sheet como los menús nuevos de Dezzy (<code>MenuSurfaceSection</code>): bloques por intención (Traducción, Estilo visual, Fuente/Edición) con controles táctiles claros.</p>
+    </div>
+    <div class="sk-body">
+      <div class="phone ly-phone">
+        <div class="statusbar"><span>1:48</span><span class="ic"><span class="ms s16">wifi</span><span class="ms s16">signal_cellular_alt</span><span class="ms s16">battery_5_bar</span></span></div>
+        <div class="ly-backdrop">
+          <div class="ly-topbar">
+            <span class="ms s20">keyboard_arrow_down</span>
+            <div class="center"><b>I'll believe it, o well...</b><span>Vista previa en vivo al ajustar</span></div>
+            <span class="ms s20">tune</span>
+          </div>
+          <div class="ly-preview" style="padding-top:2px;padding-bottom:6px">
+            <div class="active">I'll believe it, o well, <em>o well,</em></div>
+            <div class="tr">Lo creeré, o bueno, bueno,</div>
+          </div>
+
+          <div class="sheet sheet-b">
+            <div class="handle"></div>
+
+            <div class="m3-card">
+              <div class="m3-row">
+                <div class="l">
+                  <span class="ms s20" style="color:#E7C29C">translate</span>
+                  <div><b>Traducción e idioma</b><span>Motor IA o diccionario offline</span></div>
+                </div>
+                <span class="pill on">Español ▾</span>
+              </div>
+              <div class="chip-scroll">
+                <span class="pill on"><span class="ms s14">auto_awesome</span> Traducir con IA</span>
+                <span class="pill"><span class="ms s14">offline_bolt</span> Offline</span>
+                <span class="pill"><span class="ms s14">abc</span> Romanizar JP/KR</span>
+              </div>
+            </div>
+
+            <div class="m3-card">
+              <div class="m3-row">
+                <div class="l">
+                  <span class="ms s20" style="color:#E7C29C">format_size</span>
+                  <div><b>Estilo y lectura</b><span>Cambia tamaño y animación en vivo</span></div>
+                </div>
+                <span class="pill">20 sp</span>
+              </div>
+              <div class="mini-slider">
+                <span>A</span>
+                <div class="track"><div class="fill"></div><div class="thumb"></div></div>
+                <span style="font-size:15px;font-weight:800">A</span>
+              </div>
+              <div class="chip-scroll">
+                <span class="pill on">Apple Glow</span>
+                <span class="pill">Karaoke</span>
+                <span class="pill">Estándar</span>
+                <span class="pill">Blur activo</span>
+              </div>
+            </div>
+
+            <div class="m3-card">
+              <div class="m3-row">
+                <div class="l"><span class="ms s18">manage_search</span><div><b>Fuente de letra</b><span>BetterLyrics · Cambiar o rebuscar</span></div></div>
+                <span class="ms s18" style="color:#BBA9AA">refresh</span>
+              </div>
+              <div class="m3-row">
+                <div class="l"><span class="ms s18">edit_note</span><div><b>Editar / Ajustar desfase</b><span>+0.0s · Corregir tiempos o texto</span></div></div>
+                <span class="ms s18" style="color:#BBA9AA">chevron_right</span>
+              </div>
+              <div class="m3-row">
+                <div class="l"><span class="ms s18">share</span><div><b>Compartir tarjeta de letra</b><span>Imagen para historias o copiar texto</span></div></div>
+                <span class="ms s18" style="color:#BBA9AA">chevron_right</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="gesture"><i></i></div>
+      </div>
+
+      <div class="notes">
+        <h4>Arquitectura de tarjetas</h4>
+        <ol class="chg">
+          <li><b>Cero ambigüedad:</b> cada ajuste vive en una sección temática igual que en <code>SongMenu</code> y <code>StorageSettings</code>.</li>
+          <li><b>Slider de tamaño real:</b> conecta directo con <code>LyricsTextSizeKey</code> y muestra el efecto arriba mientras deslizas.</li>
+          <li><b>Selector rápido de idioma:</b> el chip <code>Español ▾</code> abre el selector sin tapar todo con un diálogo gigante aparte.</li>
+          <li><b>Lista inferior extensible:</b> permite añadir nuevas utilidades (ej. exportar <code>.lrc</code> o explicar verso con IA) sin apretar botones.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- BOCETO C -->
+  <section class="sketch" id="c">
+    <div class="sk-head">
+      <span class="sk-tag">BOCETO C</span>
+      <h3>Deck Compacto con 3 Pestañas · Cero Scroll</h3>
+      <p>Ocupa menos de la mitad de la pantalla para nunca ocultar la letra que estás leyendo. Todo organizado en 3 pestañas rápidas: <b>Acciones</b>, <b>Sincronía</b> y <b>Visual</b>.</p>
+    </div>
+    <div class="sk-body">
+      <div class="phone ly-phone">
+        <div class="statusbar"><span>1:48</span><span class="ic"><span class="ms s16">wifi</span><span class="ms s16">signal_cellular_alt</span><span class="ms s16">battery_5_bar</span></span></div>
+        <div class="ly-backdrop">
+          <div class="ly-topbar">
+            <span class="ms s20">keyboard_arrow_down</span>
+            <div class="center"><b>Reproduciendo ahora</b><span>Box Turtle</span></div>
+            <span class="ms s20">more_horiz</span>
+          </div>
+          <div class="ly-preview" style="padding:18px 20px">
+            <div class="dim">yeah. Take off your clothes.</div>
+            <div class="tr" style="margin-bottom:4px">sí. Quítate la ropa.</div>
+            <div class="active">I'll believe it, o well, <em>o well,</em></div>
+            <div class="tr">Lo creeré, o bueno, bueno,</div>
+            <div class="dim" style="margin-top:6px">I'll believe it, o well...</div>
+          </div>
+
+          <div class="sheet sheet-c">
+            <div class="handle"></div>
+            <div class="tabs-c">
+              <span class="on">Acciones</span>
+              <span>Sincronía</span>
+              <span>Visual y IA</span>
+            </div>
+
+            <div class="list-c">
+              <div class="item-c">
+                <span class="ms s20" style="color:#E7C29C">auto_awesome</span>
+                <div class="tx"><b>Traducir letra (IA · ES)</b><span>Traducción natural por contexto</span></div>
+                <span class="pill on" style="padding:3px 8px">Activo</span>
+              </div>
+              <div class="item-c">
+                <span class="ms s20">translate</span>
+                <div class="tx"><b>Traductor sin conexión</b><span>Cambiar idioma o traducir sin red</span></div>
+                <span class="ms s18" style="color:rgba(255,255,255,.5)">chevron_right</span>
+              </div>
+              <div class="item-c">
+                <span class="ms s20">sync</span>
+                <div class="tx"><b>Cambiar proveedor de letra</b><span>Probando fuente alternativa</span></div>
+                <span class="badge-src">LRCLIB ✓</span>
+              </div>
+              <div class="item-c">
+                <span class="ms s20">edit</span>
+                <div class="tx"><b>Editar texto / Buscar otra versión</b><span>Edición local o búsqueda web</span></div>
+                <span class="ms s18" style="color:rgba(255,255,255,.5)">search</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="gesture"><i></i></div>
+      </div>
+
+      <div class="notes">
+        <h4>Pensado para usarse mientras escuchas</h4>
+        <ol class="chg">
+          <li><b>Sheet bajo (~38–42% de altura):</b> mantiene visible la estrofa anterior, actual y siguiente sin estorbar.</li>
+          <li><b>Pestaña «Sincronía»:</b> desfase ±ms, elegir proveedor (BetterLyrics / SimpMusic / LRCLIB / KuGou / YouTube), tap-to-seek y autoscroll.</li>
+          <li><b>Pestaña «Visual y IA»:</b> tamaño, espaciado, estilo Apple/Karaoke, blur progresivo, romanización y modo "Explicar letra con IA".</li>
+          <li><b>Cero espacio muerto:</b> no sobran huecos vacíos ni botones huérfanos en filas impares.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- BOCETO D -->
+  <section class="sketch" id="d">
+    <div class="sk-head">
+      <span class="sk-tag">BOCETO D</span>
+      <h3>Edición Creador &amp; Sing-Along</h3>
+      <p>Pensado para destacar funciones diferenciales de Dezzy: tarjetas compartibles de versos, modo karaoke en vivo, IA y exportación limpia.</p>
+    </div>
+    <div class="sk-body">
+      <div class="phone ly-phone">
+        <div class="statusbar"><span>1:48</span><span class="ic"><span class="ms s16">wifi</span><span class="ms s16">signal_cellular_alt</span><span class="ms s16">battery_5_bar</span></span></div>
+        <div class="ly-backdrop">
+          <div class="ly-topbar">
+            <span class="ms s20">keyboard_arrow_down</span>
+            <div class="center"><b>Reproduciendo ahora</b><span>Box Turtle, Magnificent Isn't...</span></div>
+            <span class="ms s20">auto_awesome</span>
+          </div>
+          <div class="ly-preview">
+            <div class="dim">yeah. Take off your clothes.</div>
+            <div class="active">I'll believe it, o well, <em>o well,</em></div>
+            <div class="tr">Lo creeré, o bueno, bueno,</div>
+          </div>
+
+          <div class="sheet sheet-d">
+            <div class="handle"></div>
+
+            <div class="hero-pair">
+              <div class="hero-card">
+                <div class="row" style="justify-content:space-between">
+                  <span class="ms s22" style="color:#FFB6C6">style</span>
+                  <span class="pill" style="padding:2px 7px;font-size:9.5px">NUEVO</span>
+                </div>
+                <b>Tarjeta de letra</b>
+                <span>Elige versos y compártelos con la portada</span>
+              </div>
+              <div class="hero-card sing">
+                <div class="row" style="justify-content:space-between">
+                  <span class="ms s22" style="color:#6FF0D0">mic</span>
+                  <span class="pill on" style="padding:2px 7px;font-size:9.5px">OFF</span>
+                </div>
+                <b>Modo Canto</b>
+                <span>Texto grande, seguimiento palabra a palabra</span>
+              </div>
+            </div>
+
+            <div class="grid-3-clean">
+              <div class="tile-clean"><span class="ms s20" style="color:#E7C29C">auto_awesome</span><b>Traducir IA</b><span>Idioma: ES</span></div>
+              <div class="tile-clean"><span class="ms s20">translate</span><b>Offline</b><span>Diccionario</span></div>
+              <div class="tile-clean"><span class="ms s20">av_timer</span><b>Sincronía</b><span>+0.0s</span></div>
+              <div class="tile-clean"><span class="ms s20">refresh</span><b>Rebuscar</b><span>Auto</span></div>
+              <div class="tile-clean"><span class="ms s20">search</span><b>Buscar</b><span>Manual / Web</span></div>
+              <div class="tile-clean"><span class="ms s20">edit</span><b>Editar</b><span>LRC / Texto</span></div>
+            </div>
+
+            <div class="chip-scroll">
+              <span class="pill"><span class="ms s14">download</span> Exportar .lrc</span>
+              <span class="pill"><span class="ms s14">psychology</span> Significado IA</span>
+              <span class="pill"><span class="ms s14">format_size</span> 20sp</span>
+            </div>
+          </div>
+        </div>
+        <div class="gesture"><i></i></div>
+      </div>
+
+      <div class="notes">
+        <h4>Por qué enamora al usuario</h4>
+        <ol class="chg">
+          <li><b>Dos acciones estrella arriba:</b> «Tarjeta de letra» (estilo Spotify/Apple Stories) y «Modo Canto» dan identidad propia.</li>
+          <li><b>Grid 3×2 limpio y simétrico:</b> siempre 6 fichas equilibradas (con subtítulo corto debajo), nunca 5 con un hueco vacío.</li>
+          <li><b>Tira de extras útiles:</b> Exportar <code>.lrc</code>, pedir a la IA el significado de la canción, o cambiar tamaño en un toque.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- IDEAS PARA AGREGAR -->
+  <section class="sketch" id="ideas">
+    <div class="sk-head">
+      <span class="sk-tag">IDEAS</span>
+      <h3>Qué podemos agregar al recuadro (ordenadas por impacto)</h3>
+      <p>Marcado con <span class="tag-ok">YA EN EL CÓDIGO</span> lo que ya existe en <code>PreferenceKeys.kt</code> o helpers del proyecto y solo hay que exponer en <code>LyricsMenu</code>, y con <span class="tag-new">NUEVO</span> las funciones nuevas.</p>
+    </div>
+
+    <div class="ideas-grid">
+      <div class="idea-card">
+        <h4>1. Sincronía y Fuente de Letra</h4>
+        <ul>
+          <li><span class="tag-ok">YA EN EL CÓDIGO</span> <b>Desfase en vivo (±0.1s / ±0.5s):</b> usar <code>LyricsSyncOffsetKey</code> para corregir letras adelantadas o atrasadas sin salir del tema.</li>
+          <li><span class="tag-ok">YA EN EL CÓDIGO</span> <b>Cambiar proveedor al vuelo:</b> ver qué fuente cargó la letra (BetterLyrics, SimpMusic, LRCLIB, KuGou, YouTube) y probar otra si está incompleta.</li>
+          <li><span class="tag-new">NUEVO</span> <b>Limpiar caché de esta canción:</b> borrar solo el registro guardado en Room si se guardó una letra errónea y descargar de cero.</li>
+        </ul>
+      </div>
+
+      <div class="idea-card">
+        <h4>2. Traducción e IA Inteligente</h4>
+        <ul>
+          <li><span class="tag-ok">YA EN EL CÓDIGO</span> <b>Selector directo de idioma destino:</b> chip visible (ej. <i>EN → ES</i>) junto a Traducir / Traducir con IA.</li>
+          <li><span class="tag-ok">YA EN EL CÓDIGO</span> <b>Romanización rápida (JP / KR):</b> toggle inmediato para Romaji o romanización coreana.</li>
+          <li><span class="tag-new">NUEVO</span> <b>Explicar estrofa con IA (Genius Mode):</b> explicar jerga, doble sentido o historia del verso actual.</li>
+          <li><span class="tag-new">NUEVO</span> <b>Modo de lectura bilingüe:</b> elegir en 1 toque entre <i>Solo original</i>, <i>Original + traducción</i> o <i>Solo traducción</i>.</li>
+        </ul>
+      </div>
+
+      <div class="idea-card">
+        <h4>3. Apariencia y Lectura en Vivo</h4>
+        <ul>
+          <li><span class="tag-ok">YA EN EL CÓDIGO</span> <b>Tamaño e interlineado:</b> botones <code>A- / A+</code> o slider usando <code>LyricsTextSizeKey</code> y <code>LyricsLineSpacingKey</code>.</li>
+          <li><span class="tag-ok">YA EN EL CÓDIGO</span> <b>Alineación y desenfoque:</b> alternar Izquierda / Centro / Derecha y activar o desactivar el blur de líneas inactivas.</li>
+          <li><span class="tag-ok">YA EN EL CÓDIGO</span> <b>Estilo rápido:</b> pasar entre Estándar, Apple Glow o Karaoke palabra por palabra.</li>
+          <li><span class="tag-ok">YA EN EL CÓDIGO</span> <b>Tocar para saltar / Autoscroll:</b> toggles rápidos para leer sin que la letra brinque sola.</li>
+        </ul>
+      </div>
+
+      <div class="idea-card">
+        <h4>4. Compartir, Canto y Exportar</h4>
+        <ul>
+          <li><span class="tag-new">NUEVO</span> <b>Tarjeta de letra para Stories/WhatsApp:</b> seleccionar de 1 a 4 líneas y generar tarjeta estética con la carátula y colores de la canción.</li>
+          <li><span class="tag-new">NUEVO</span> <b>Copiar versos o exportar <code>.lrc</code>:</b> copiar todo o los versos seleccionados al portapapeles, o guardar el archivo <code>.lrc</code> sincronizado.</li>
+          <li><span class="tag-new">NUEVO</span> <b>Modo Canto / Pantalla limpia:</b> ocultar barras superiores para usar el móvil como teleprompter o karaoke.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</div>
+</body>
+</html>

@@ -37,6 +37,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import com.dezzy.music.ui.component.glass.DezzyButton as Button
+import androidx.compose.material3.AssistChipDefaults
 import com.dezzy.music.ui.component.glass.DezzyAssistChip as AssistChip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -438,7 +439,12 @@ fun ColumnScope.PlayerMenu(
                             DownloadService.sendRemoveDownload(context, ExoDownloadService::class.java, mediaMetadata.id, false)
                         },
                         label = { Text(stringResource(R.string.remove_download)) },
-                        leadingIcon = { Icon(painterResource(R.drawable.offline), null, Modifier.size(18.dp)) },
+                        leadingIcon = { Icon(painterResource(R.drawable.delete), null, Modifier.size(18.dp)) },
+                        colors = AssistChipDefaults.assistChipColors(
+                            containerColor = MaterialTheme.colorScheme.errorContainer,
+                            labelColor = MaterialTheme.colorScheme.onErrorContainer,
+                            leadingIconContentColor = MaterialTheme.colorScheme.onErrorContainer,
+                        ),
                     )
                     Download.STATE_QUEUED, Download.STATE_DOWNLOADING -> AssistChip(
                         onClick = {

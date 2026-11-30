@@ -200,6 +200,7 @@ fun LyricsV2(
     val (lyricsClick) = rememberPreference(LyricsClickKey, defaultValue = true)
     val (lyricsScroll) = rememberPreference(LyricsScrollKey, defaultValue = true)
     val (lyricsTextSize) = rememberPreference(LyricsTextSizeKey, defaultValue = 26f)
+    val (lyricsSyncOffset) = rememberPreference(com.dezzy.music.constants.LyricsSyncOffsetKey, defaultValue = 0)
     val (lyricsLineSpacing) = rememberPreference(LyricsLineSpacingKey, defaultValue = 1.3f)
     val (romanizeJapanese) = rememberPreference(LyricsRomanizeJapaneseKey, defaultValue = true)
     val (romanizeKorean) = rememberPreference(LyricsRomanizeKoreanKey, defaultValue = true)
@@ -405,7 +406,7 @@ fun LyricsV2(
 
             // Add a visual tuning offset so animations feel instantly responsive and perfectly land on beat
             val visualTuningOffsetMs = 150L
-            currentPositionMs = pos + leadMs + visualTuningOffsetMs
+            currentPositionMs = (pos + leadMs + visualTuningOffsetMs + lyricsSyncOffset.toLong()).coerceAtLeast(0L)
 
             currentLineIndex = findCurrentLineIndex(entriesWithWords, currentPositionMs, 0L)
             delay(16L) // ~60fps polling

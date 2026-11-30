@@ -273,6 +273,23 @@ fun buildSettingsGroups(
                     )
                     add(
                         SettingsItem(
+                            icon = painterResource(R.drawable.paypal),
+                            title = "PayPal",
+                            subtitle = "Apoya el desarrollo de Dezzy",
+                            accentColor = Color(0xFF0070BA),
+                            keywords = listOf("donate", "donar", "apoyar", "paypal", "support"),
+                            onClick = {
+                                resetSearch()
+                                runCatching {
+                                    context.startActivity(
+                                        Intent(Intent.ACTION_VIEW, Uri.parse("https://www.paypal.com/qrcodes/p2pqrc/JQ6C8QSNRJE62"))
+                                    )
+                                }
+                            },
+                        ),
+                    )
+                    add(
+                        SettingsItem(
                             icon = painterResource(R.drawable.info),
                             title = stringResource(R.string.about),
                             subtitle = "Dezzy",

@@ -683,6 +683,17 @@ interface DatabaseDao {
     fun songsByThumbnailUrlBlocking(thumbnailUrl: String): List<Song>
 
     @Transaction
+    @Query(
+        """
+        SELECT * FROM song
+        WHERE isLocal = 0
+          AND (thumbnailUrl = :exactUrl OR (:basePrefix != '' AND thumbnailUrl LIKE :basePrefix || '%'))
+        LIMIT 10
+        """
+    )
+    fun songsByThumbnailUrlOrPrefixBlocking(exactUrl: String, basePrefix: String): List<Song>
+
+    @Transaction
     @Query("SELECT * FROM song WHERE id IN (:songIds)")
     suspend fun getSongsByIds(songIds: List<String>): List<Song>
 

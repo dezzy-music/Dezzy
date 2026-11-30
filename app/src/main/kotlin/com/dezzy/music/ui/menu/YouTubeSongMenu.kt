@@ -85,6 +85,7 @@ import com.dezzy.music.ui.component.ListDialog
 import com.dezzy.music.ui.component.LocalBottomSheetPageState
 import com.dezzy.music.ui.component.NewAction
 import com.dezzy.music.ui.component.NewActionGrid
+import com.dezzy.music.ui.component.ProminentRemoveDownloadCard
 import com.dezzy.music.ui.utils.ShowMediaInfo
 import com.dezzy.music.utils.joinByBullet
 import com.dezzy.music.utils.makeTimeString
@@ -279,7 +280,7 @@ fun YouTubeSongMenu(
     val bottomSheetPageState = LocalBottomSheetPageState.current
 
     LazyColumn(
-        userScrollEnabled = !isPortrait,
+        userScrollEnabled = true,
         contentPadding = PaddingValues(
             start = 0.dp,
             top = 0.dp,
@@ -304,10 +305,79 @@ fun YouTubeSongMenu(
                     onDismiss = { showShareDialog = false; onDismiss() }
                 )
             }
-            // Row for "Play next", "Add to playlist", and "Share" buttons with grid-like background
-            // Enhanced Action Grid using NewMenuComponents
+            val downloadAction = when (download?.state) {
+                Download.STATE_COMPLETED -> NewAction(
+                    icon = {
+                        Icon(
+                            painter = painterResource(R.drawable.delete),
+                            contentDescription = null,
+                            modifier = Modifier.size(28.dp),
+                            tint = MaterialTheme.colorScheme.onErrorContainer,
+                        )
+                    },
+                    text = stringResource(R.string.remove_download),
+                    backgroundColor = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                    onClick = {
+                        DownloadService.sendRemoveDownload(
+                            context,
+                            ExoDownloadService::class.java,
+                            song.id,
+                            false,
+                        )
+                    },
+                )
+                Download.STATE_QUEUED, Download.STATE_DOWNLOADING -> NewAction(
+                    icon = {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(24.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                    text = stringResource(R.string.downloading),
+                    onClick = {
+                        DownloadService.sendRemoveDownload(
+                            context,
+                            ExoDownloadService::class.java,
+                            song.id,
+                            false,
+                        )
+                    },
+                )
+                else -> NewAction(
+                    icon = {
+                        Icon(
+                            painter = painterResource(R.drawable.download),
+                            contentDescription = null,
+                            modifier = Modifier.size(28.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                    text = stringResource(R.string.action_download),
+                    onClick = {
+                        database.transaction {
+                            insert(song.toMediaMetadata())
+                        }
+                        val downloadRequest = DownloadRequest
+                            .Builder(song.id, song.id.toUri())
+                            .setCustomCacheKey(song.id)
+                            .setData(song.title.toByteArray())
+                            .build()
+                        DownloadService.sendAddDownload(
+                            context,
+                            ExoDownloadService::class.java,
+                            downloadRequest,
+                            false,
+                        )
+                    },
+                )
+            }
+            // Row for "Play next", "Add to playlist", "Share", and "Download / Remove download"
             NewActionGrid(
+                columns = 4,
                 actions = listOf(
+                    downloadAction,
                     NewAction(
                         icon = {
                             Icon(
@@ -354,6 +424,20 @@ fun YouTubeSongMenu(
                 ),
                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 16.dp)
             )
+        }
+        if (download?.state == Download.STATE_COMPLETED) {
+            item {
+                ProminentRemoveDownloadCard(
+                    onRemoveClick = {
+                        DownloadService.sendRemoveDownload(
+                            context,
+                            ExoDownloadService::class.java,
+                            song.id,
+                            false,
+                        )
+                    },
+                )
+            }
         }
         item {
             ListItem(
@@ -409,80 +493,6 @@ fun YouTubeSongMenu(
                     }
                 }
             )
-        }
-        item {
-            when (download?.state) {
-                Download.STATE_COMPLETED -> {
-                    ListItem(
-                        headlineContent = { 
-                            Text(
-                                text = stringResource(R.string.remove_download),
-                                color = MaterialTheme.colorScheme.error
-                            )
-                        },
-                        leadingContent = {
-                            Icon(
-                                painter = painterResource(R.drawable.offline),
-                                contentDescription = null,
-                            )
-                        },
-                        modifier = Modifier.clickable {
-                            DownloadService.sendRemoveDownload(
-                                context,
-                                ExoDownloadService::class.java,
-                                song.id,
-                                false,
-                            )
-                        }
-                    )
-                }
-                Download.STATE_QUEUED, Download.STATE_DOWNLOADING -> {
-                    ListItem(
-                        headlineContent = { Text(text = stringResource(R.string.downloading)) },
-                        leadingContent = {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(24.dp),
-                                strokeWidth = 2.dp
-                            )
-                        },
-                        modifier = Modifier.clickable {
-                            DownloadService.sendRemoveDownload(
-                                context,
-                                ExoDownloadService::class.java,
-                                song.id,
-                                false,
-                            )
-                        }
-                    )
-                }
-                else -> {
-                    ListItem(
-                        headlineContent = { Text(text = stringResource(R.string.action_download)) },
-                        leadingContent = {
-                            Icon(
-                                painter = painterResource(R.drawable.download),
-                                contentDescription = null,
-                            )
-                        },
-                        modifier = Modifier.clickable {
-                            database.transaction {
-                                insert(song.toMediaMetadata())
-                            }
-                            val downloadRequest = DownloadRequest
-                                .Builder(song.id, song.id.toUri())
-                                .setCustomCacheKey(song.id)
-                                .setData(song.title.toByteArray())
-                                .build()
-                            DownloadService.sendAddDownload(
-                                context,
-                                ExoDownloadService::class.java,
-                                downloadRequest,
-                                false,
-                            )
-                        }
-                    )
-                }
-            }
         }
         if (splitArtists.isNotEmpty()) {
             item {

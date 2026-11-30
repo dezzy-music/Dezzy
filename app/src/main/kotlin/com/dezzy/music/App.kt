@@ -380,7 +380,7 @@ class App : Application(), SingletonImageLoader.Factory {
     private fun migrateOfflineArtworks() {
         applicationScope.launch(Dispatchers.IO) {
             try {
-                val artworkDir = java.io.File(filesDir, "artwork")
+                val artworkDir = com.dezzy.music.utils.OfflineArtworkCache.artworkDir(this@App)
                 if (!artworkDir.exists()) return@launch
 
                 val database = EntryPointAccessors.fromApplication(

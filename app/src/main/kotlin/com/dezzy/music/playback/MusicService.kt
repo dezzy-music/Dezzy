@@ -6941,13 +6941,7 @@ class MusicService :
                 .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
                 .setAudioProcessorChain(
                     if (enableFloatOutput) com.dezzy.music.audio.HiResAudioProcessorChain()
-                    else DefaultAudioSink.DefaultAudioProcessorChain(
-                        arrayOf<androidx.media3.common.audio.AudioProcessor>(
-                            com.dezzy.music.audio.DezzyBiquadAudioProcessor(),
-                        ),
-                        SilenceSkippingAudioProcessor(),
-                        SonicAudioProcessor(),
-                    ),
+                    else com.dezzy.music.audio.StandardAudioProcessorChain(),
                 ).build()
         }.setEnableAudioFloatOutput(hiResEngine)
     }
@@ -6977,34 +6971,68 @@ class MusicService :
         )
         scope.launch(Dispatchers.IO) {
             try {
-                database.songsByThumbnailUrlBlocking(brokenUrl).forEach { song ->
-                    val fresh = YouTube.queue(listOf(song.id)).getOrNull()?.firstOrNull()
-                        ?: return@forEach
-                    val metadata = fresh.toMediaMetadata()
-                    val newUrl = metadata.thumbnailUrl
-                    if (newUrl.isNullOrBlank() || newUrl == brokenUrl) return@forEach
-                    database.query { update(song, metadata) }
+                val basePrefix = brokenUrl.substringBefore("=")
+                    .takeIf { it.length > 32 && brokenUrl.contains("=") && !it.endsWith("/") }
+                    ?: ""
+                val dbSongs = database.songsByThumbnailUrlOrPrefixBlocking(brokenUrl, basePrefix)
+                val dbSongsById = dbSongs.associateBy { it.id }
+
+                val queueMatchedIds = withContext(Dispatchers.Main) {
+                    buildList {
+                        for (i in 0 until player.mediaItemCount) {
+                            val item = player.getMediaItemAt(i)
+                            val art = item.mediaMetadata.artworkUri?.toString()
+                            if (art == brokenUrl || (basePrefix.isNotEmpty() && art?.startsWith(basePrefix) == true)) {
+                                add(item.mediaId)
+                            }
+                        }
+                    }
+                }
+                val candidateIds = (dbSongsById.keys + queueMatchedIds).distinct()
+
+                for (songId in candidateIds) {
+                    val fresh = YouTube.queue(listOf(songId)).getOrNull()?.firstOrNull()
+                    val metadata = fresh?.toMediaMetadata()
+                    val freshUrl = metadata?.thumbnailUrl
+                    val ytimgFallback = "https://i.ytimg.com/vi/$songId/hqdefault.jpg"
+                    val newUrl = when {
+                        !freshUrl.isNullOrBlank() && freshUrl != brokenUrl -> freshUrl
+                        else -> ytimgFallback
+                    }
+
+                    val existingSong = dbSongsById[songId] ?: database.getSongByIdBlocking(songId)
+                    if (existingSong != null) {
+                        if (metadata != null && newUrl == freshUrl) {
+                            database.query { update(existingSong, metadata) }
+                        } else {
+                            database.query { update(existingSong.song.copy(thumbnailUrl = newUrl)) }
+                        }
+                    }
+
                     com.dezzy.music.utils.GlobalLog.notificationArtwork(
                         com.dezzy.music.utils.GlobalLog.LEVEL_INFO,
                         "RepairArtwork",
-                        "Replaced notification artwork for songId=${song.id} -> ${com.dezzy.music.utils.GlobalLog.summarizeUrl(newUrl)}",
+                        "Replaced notification artwork for songId=$songId -> ${com.dezzy.music.utils.GlobalLog.summarizeUrl(newUrl)}",
                     )
                     withContext(Dispatchers.Main) {
                         for (i in 0 until player.mediaItemCount) {
                             val item = player.getMediaItemAt(i)
-                            if (item.mediaId == song.id &&
-                                item.mediaMetadata.artworkUri?.toString() == brokenUrl
-                            ) {
-                                player.replaceMediaItem(
-                                    i,
-                                    item.buildUpon()
-                                        .setMediaMetadata(
-                                            item.mediaMetadata.buildUpon()
-                                                .setArtworkUri(newUrl.toUri())
-                                                .build(),
-                                        )
-                                        .build(),
-                                )
+                            if (item.mediaId == songId) {
+                                val currentArt = item.mediaMetadata.artworkUri?.toString()
+                                if (currentArt == brokenUrl ||
+                                    (basePrefix.isNotEmpty() && currentArt?.startsWith(basePrefix) == true)
+                                ) {
+                                    player.replaceMediaItem(
+                                        i,
+                                        item.buildUpon()
+                                            .setMediaMetadata(
+                                                item.mediaMetadata.buildUpon()
+                                                    .setArtworkUri(newUrl.toUri())
+                                                    .build(),
+                                            )
+                                            .build(),
+                                    )
+                                }
                             }
                         }
                     }

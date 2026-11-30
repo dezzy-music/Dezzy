@@ -9,11 +9,19 @@
 package com.dezzy.music.ui.menu
 
 import android.app.SearchManager
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.widget.Toast
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -31,6 +39,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.*
@@ -45,8 +54,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -58,25 +70,41 @@ import com.dezzy.music.utils.TranslatorLang
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.dezzy.music.LocalDatabase
 import com.dezzy.music.R
+import com.dezzy.music.constants.AppleMusicLyricsBlurKey
+import com.dezzy.music.constants.LyricsRomanizeJapaneseKey
+import com.dezzy.music.constants.LyricsRomanizeKoreanKey
+import com.dezzy.music.constants.LyricsStandardBlurKey
+import com.dezzy.music.constants.LyricsSyncOffsetKey
+import com.dezzy.music.constants.LyricsTextPositionKey
+import com.dezzy.music.constants.LyricsTextSizeKey
+import com.dezzy.music.constants.PreferredLyricsProvider
+import com.dezzy.music.constants.PreferredLyricsProviderKey
+import com.dezzy.music.constants.TranslateLanguageKey
 import com.dezzy.music.db.entities.LyricsEntity
+import com.dezzy.music.lyrics.LyricsSelectionState
 import com.dezzy.music.lyrics.LyricsUtils.isTtml
 import com.dezzy.music.lyrics.LyricsUtils.parseLyrics
 import com.dezzy.music.lyrics.LyricsUtils.parseTtml
 import com.dezzy.music.models.MediaMetadata
 import com.dezzy.music.ui.component.DefaultDialog
 import com.dezzy.music.ui.component.ListDialog
-import com.dezzy.music.ui.component.NewAction
-import com.dezzy.music.ui.component.NewActionGrid
 import com.dezzy.music.ui.component.TextFieldDialog
+import com.dezzy.music.ui.screens.settings.LyricsPosition
+import com.dezzy.music.utils.rememberEnumPreference
+import com.dezzy.music.utils.rememberPreference
 import com.dezzy.music.viewmodels.LyricsMenuViewModel
+import java.util.Locale
 import java.util.UUID
+import kotlin.math.abs
 
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -555,88 +583,591 @@ fun LyricsMenu(
         }
 
 
+    val (preferredProvider, onPreferredProviderChange) = rememberEnumPreference(
+        key = PreferredLyricsProviderKey,
+        defaultValue = PreferredLyricsProvider.LRCLIB,
+    )
+    var lyricsSyncOffset by rememberPreference(LyricsSyncOffsetKey, defaultValue = 0)
+    var lyricsTextSize by rememberPreference(LyricsTextSizeKey, defaultValue = 26f)
+    var lyricsTextPosition by rememberEnumPreference(LyricsTextPositionKey, LyricsPosition.CENTER)
+    var appleBlur by rememberPreference(AppleMusicLyricsBlurKey, defaultValue = true)
+    var standardBlur by rememberPreference(LyricsStandardBlurKey, defaultValue = true)
+    var romanizeJp by rememberPreference(LyricsRomanizeJapaneseKey, defaultValue = true)
+    var romanizeKr by rememberPreference(LyricsRomanizeKoreanKey, defaultValue = true)
+    val (translateLang) = rememberPreference(TranslateLanguageKey, defaultValue = "es")
+
+    val currentLyrics = lyricsProvider()
+    val hasLyrics = !currentLyrics?.lyrics.isNullOrBlank()
+    val isSyncedLyrics = remember(currentLyrics?.lyrics) {
+        val raw = currentLyrics?.lyrics.orEmpty()
+        raw.contains(Regex("\\[\\d+:\\d+")) || isTtml(raw)
+    }
+
     LazyColumn(
-        userScrollEnabled = !isPortrait,
+        userScrollEnabled = true,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = PaddingValues(
-            start = 0.dp,
-            top = 0.dp,
-            end = 0.dp,
-            bottom = 8.dp + WindowInsets.systemBars.asPaddingValues().calculateBottomPadding(),
+            start = 14.dp,
+            top = 6.dp,
+            end = 14.dp,
+            bottom = 12.dp + WindowInsets.systemBars.asPaddingValues().calculateBottomPadding(),
         ),
     ) {
         item {
-            // Enhanced Action Grid using NewMenuComponents
-            NewActionGrid(
-                actions = listOf(
-                    NewAction(
-                        icon = {
-                            Icon(
-                                painter = painterResource(R.drawable.edit),
-                                contentDescription = null,
-                                modifier = Modifier.size(28.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        },
-                        text = stringResource(R.string.edit),
-                        onClick = { showEditDialog = true }
-                    ),
-                    NewAction(
-                        icon = {
-                            Icon(
-                                painter = painterResource(R.drawable.cached),
-                                contentDescription = null,
-                                modifier = Modifier.size(28.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        },
-                        text = stringResource(R.string.refetch),
-                        onClick = {
-                            viewModel.refetchLyrics(mediaMetadataProvider(), lyricsProvider())
-                            onDismiss()
-                        }
-                    ),
-                    NewAction(
-                        icon = {
-                            Icon(
-                                painter = painterResource(R.drawable.translate),
-                                contentDescription = null,
-                                modifier = Modifier.size(28.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        },
-                        text = stringResource(R.string.translate),
-                        onClick = { showTranslateDialog = true }
-                    ),
-                    NewAction(
-                        icon = {
-                            Icon(
-                                painter = painterResource(R.drawable.translate),
-                                contentDescription = null,
-                                modifier = Modifier.size(28.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        },
-                        text = stringResource(R.string.ai_translate),
-                        onClick = {
-                            com.dezzy.music.lyrics.LyricsTranslationHelper.triggerManualTranslation()
-                            onDismiss()
-                        }
-                    ),
-                    NewAction(
-                        icon = {
-                            Icon(
-                                painter = painterResource(R.drawable.search),
-                                contentDescription = null,
-                                modifier = Modifier.size(28.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        },
-                        text = stringResource(R.string.search),
-                        onClick = { showSearchDialog = true }
-                    )
-                ),
-                modifier = Modifier.padding(horizontal = 4.dp, vertical = 16.dp)
+            LyricsStudioHeaderRow(
+                preferredProvider = preferredProvider,
+                hasLyrics = hasLyrics,
+                isSyncedLyrics = isSyncedLyrics,
+                onSelectProvider = { provider ->
+                    onPreferredProviderChange(provider)
+                    viewModel.refetchLyrics(mediaMetadataProvider(), currentLyrics)
+                    Toast.makeText(
+                        context,
+                        "Buscando letra en ${provider.displayLabel()}…",
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                },
+                onOpenShareCard = {
+                    if (hasLyrics) {
+                        LyricsSelectionState.isSelectingForShare = true
+                        onDismiss()
+                    } else {
+                        Toast.makeText(context, "No hay letra disponible para compartir", Toast.LENGTH_SHORT).show()
+                    }
+                },
             )
         }
+
+        item {
+            LyricsStudioPrimaryGrid(
+                translateLang = translateLang,
+                onEdit = { showEditDialog = true },
+                onRefetch = {
+                    viewModel.refetchLyrics(mediaMetadataProvider(), currentLyrics)
+                    onDismiss()
+                },
+                onSearchManual = { showSearchDialog = true },
+                onAiTranslate = {
+                    com.dezzy.music.lyrics.LyricsTranslationHelper.triggerManualTranslation()
+                    onDismiss()
+                },
+            )
+        }
+
+        item {
+            LyricsStudioSyncBar(
+                offsetMs = lyricsSyncOffset,
+                onOffsetChange = { lyricsSyncOffset = it },
+            )
+        }
+
+        item {
+            LyricsStudioViewControls(
+                textSize = lyricsTextSize,
+                textPosition = lyricsTextPosition,
+                onTextSizeChange = { lyricsTextSize = it },
+                onTextPositionChange = { lyricsTextPosition = it },
+            )
+        }
+
+        item {
+            val blurEnabled = appleBlur || standardBlur
+            val romanizeEnabled = romanizeJp || romanizeKr
+            LyricsStudioQuickChips(
+                blurEnabled = blurEnabled,
+                romanizeEnabled = romanizeEnabled,
+                hasLyrics = hasLyrics,
+                onOfflineTranslate = { showTranslateDialog = true },
+                onToggleBlur = {
+                    val next = !blurEnabled
+                    appleBlur = next
+                    standardBlur = next
+                },
+                onToggleRomanize = {
+                    val next = !romanizeEnabled
+                    romanizeJp = next
+                    romanizeKr = next
+                },
+                onCopyLyrics = {
+                    val raw = currentLyrics?.lyrics.orEmpty()
+                    val clean = when {
+                        isTtml(raw) -> parseTtml(raw).joinToString("\n") { it.text }.trim()
+                        raw.trim().startsWith("[") -> parseLyrics(raw).joinToString("\n") { it.text }.trim()
+                        else -> raw.trim()
+                    }
+                    if (clean.isNotBlank()) {
+                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        cm.setPrimaryClip(ClipData.newPlainText(mediaMetadataProvider().title, clean))
+                        Toast.makeText(context, "Letra copiada", Toast.LENGTH_SHORT).show()
+                        onDismiss()
+                    }
+                },
+                onClearCache = {
+                    viewModel.clearAndRefetchLyrics(mediaMetadataProvider(), currentLyrics)
+                    Toast.makeText(context, "Caché de letra limpiado", Toast.LENGTH_SHORT).show()
+                    onDismiss()
+                },
+            )
+        }
+    }
+}
+
+private fun PreferredLyricsProvider.displayLabel(): String = when (this) {
+    PreferredLyricsProvider.LRCLIB -> "LRCLIB"
+    PreferredLyricsProvider.KUGOU -> "KuGou"
+    PreferredLyricsProvider.BETTER_LYRICS -> "BetterLyrics"
+    PreferredLyricsProvider.SIMPMUSIC -> "SimpMusic"
+}
+
+private fun formatSyncOffset(offsetMs: Int): String {
+    val sec = offsetMs / 1000f
+    val sign = if (offsetMs >= 0) "+" else "-"
+    return String.format(Locale.US, "%s%.1f s", sign, abs(sec))
+}
+
+@Composable
+private fun LyricsStudioSectionLabel(text: String) {
+    Text(
+        text = text.uppercase(Locale.getDefault()),
+        style = MaterialTheme.typography.labelSmall,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = 0.8.sp,
+        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+        modifier = Modifier.padding(start = 2.dp, bottom = 6.dp),
+    )
+}
+
+@Composable
+private fun LyricsStudioPill(
+    @DrawableRes iconRes: Int,
+    text: String,
+    active: Boolean = false,
+    destructive: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val containerColor = when {
+        destructive -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.88f)
+        active -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.9f)
+        else -> MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f)
+    }
+    val contentColor = when {
+        destructive -> MaterialTheme.colorScheme.onErrorContainer
+        active -> MaterialTheme.colorScheme.onPrimaryContainer
+        else -> MaterialTheme.colorScheme.onSurface
+    }
+    val borderColor = when {
+        destructive -> MaterialTheme.colorScheme.error.copy(alpha = 0.4f)
+        active -> MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
+        else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+    }
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier
+            .clip(RoundedCornerShape(999.dp))
+            .background(containerColor)
+            .border(1.dp, borderColor, RoundedCornerShape(999.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 7.dp),
+    ) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            tint = contentColor,
+            modifier = Modifier.size(15.dp),
+        )
+        Text(
+            text = text,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = contentColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun LyricsStudioHeaderRow(
+    preferredProvider: PreferredLyricsProvider,
+    hasLyrics: Boolean,
+    isSyncedLyrics: Boolean,
+    onSelectProvider: (PreferredLyricsProvider) -> Unit,
+    onOpenShareCard: () -> Unit,
+) {
+    var providerMenuExpanded by remember { mutableStateOf(false) }
+    val statusText = when {
+        !hasLyrics -> "${preferredProvider.displayLabel()} · Sin letra"
+        isSyncedLyrics -> "${preferredProvider.displayLabel()} · Sincronizada"
+        else -> "${preferredProvider.displayLabel()} · Plana"
+    }
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Box {
+            LyricsStudioPill(
+                iconRes = R.drawable.lyrics,
+                text = statusText,
+                active = hasLyrics,
+                onClick = { providerMenuExpanded = true },
+            )
+            DropdownMenu(
+                expanded = providerMenuExpanded,
+                onDismissRequest = { providerMenuExpanded = false },
+            ) {
+                PreferredLyricsProvider.entries.forEach { provider ->
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = provider.displayLabel(),
+                                fontWeight = if (provider == preferredProvider) FontWeight.Bold else FontWeight.Normal,
+                            )
+                        },
+                        onClick = {
+                            providerMenuExpanded = false
+                            onSelectProvider(provider)
+                        },
+                    )
+                }
+            }
+        }
+
+        LyricsStudioPill(
+            iconRes = R.drawable.style,
+            text = "Tarjeta de letra",
+            onClick = onOpenShareCard,
+        )
+    }
+}
+
+@Composable
+private fun LyricsStudioActionTile(
+    @DrawableRes iconRes: Int,
+    title: String,
+    subtitle: String,
+    accented: Boolean = false,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(16.dp)
+    val baseBg = if (accented) {
+        Brush.linearGradient(
+            listOf(
+                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f),
+                MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.72f),
+            )
+        )
+    } else {
+        Brush.linearGradient(
+            listOf(
+                MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.92f),
+                MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.92f),
+            )
+        )
+    }
+    val borderColor = if (accented) {
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.42f)
+    } else {
+        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)
+    }
+    val fgColor = if (accented) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = modifier
+            .clip(shape)
+            .background(baseBg)
+            .border(1.dp, borderColor, shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 11.dp),
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(34.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(fgColor.copy(alpha = 0.11f)),
+        ) {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = null,
+                tint = fgColor,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                color = fgColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = subtitle,
+                fontSize = 11.sp,
+                color = fgColor.copy(alpha = 0.7f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun LyricsStudioPrimaryGrid(
+    translateLang: String,
+    onEdit: () -> Unit,
+    onRefetch: () -> Unit,
+    onSearchManual: () -> Unit,
+    onAiTranslate: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            LyricsStudioActionTile(
+                iconRes = R.drawable.edit,
+                title = "Editar letra",
+                subtitle = "Texto y tiempos",
+                modifier = Modifier.weight(1f),
+                onClick = onEdit,
+            )
+            LyricsStudioActionTile(
+                iconRes = R.drawable.cached,
+                title = "Rebuscar letra",
+                subtitle = "Nueva descarga",
+                modifier = Modifier.weight(1f),
+                onClick = onRefetch,
+            )
+        }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            LyricsStudioActionTile(
+                iconRes = R.drawable.search,
+                title = "Buscar manual",
+                subtitle = "Título o artista",
+                modifier = Modifier.weight(1f),
+                onClick = onSearchManual,
+            )
+            LyricsStudioActionTile(
+                iconRes = R.drawable.auto_awesome,
+                title = "Traducir con IA",
+                subtitle = "Automática · ${translateLang.uppercase(Locale.US)}",
+                accented = true,
+                modifier = Modifier.weight(1f),
+                onClick = onAiTranslate,
+            )
+        }
+    }
+}
+
+@Composable
+private fun LyricsStudioSyncBar(
+    offsetMs: Int,
+    onOffsetChange: (Int) -> Unit,
+) {
+    Column {
+        LyricsStudioSectionLabel("Sincronía en vivo")
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.8f))
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+        ) {
+            val steps = listOf(-500 to "-0.5s", -100 to "-0.1s")
+            steps.forEach { (delta, label) ->
+                SyncStepButton(label = label) { onOffsetChange((offsetMs + delta).coerceIn(-10_000, 10_000)) }
+            }
+            Text(
+                text = formatSyncOffset(offsetMs),
+                fontSize = 13.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(9.dp))
+                    .clickable { onOffsetChange(0) }
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
+            )
+            listOf(100 to "+0.1s", 500 to "+0.5s").forEach { (delta, label) ->
+                SyncStepButton(label = label) { onOffsetChange((offsetMs + delta).coerceIn(-10_000, 10_000)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SyncStepButton(label: String, onClick: () -> Unit) {
+    Text(
+        text = label,
+        fontSize = 11.5.sp,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier
+            .clip(RoundedCornerShape(9.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.9f))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+    )
+}
+
+@Composable
+private fun LyricsStudioViewControls(
+    textSize: Float,
+    textPosition: LyricsPosition,
+    onTextSizeChange: (Float) -> Unit,
+    onTextPositionChange: (LyricsPosition) -> Unit,
+) {
+    Column {
+        LyricsStudioSectionLabel("Vista y lectura")
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            LyricsSegmentedGroup(modifier = Modifier.weight(1f)) {
+                SegmentedChip(
+                    label = "A-",
+                    selected = false,
+                    modifier = Modifier.weight(1f),
+                    onClick = { onTextSizeChange((textSize - 2f).coerceAtLeast(14f)) },
+                )
+                SegmentedChip(
+                    label = "${textSize.toInt()}sp",
+                    selected = true,
+                    modifier = Modifier.weight(1.1f),
+                    onClick = { onTextSizeChange(26f) },
+                )
+                SegmentedChip(
+                    label = "A+",
+                    selected = false,
+                    modifier = Modifier.weight(1f),
+                    onClick = { onTextSizeChange((textSize + 2f).coerceAtMost(38f)) },
+                )
+            }
+
+            LyricsSegmentedGroup(modifier = Modifier.weight(1.1f)) {
+                val positions = listOf(
+                    LyricsPosition.LEFT to "Izq",
+                    LyricsPosition.CENTER to "Centro",
+                    LyricsPosition.RIGHT to "Der",
+                )
+                positions.forEach { (pos, label) ->
+                    SegmentedChip(
+                        label = label,
+                        selected = textPosition == pos,
+                        modifier = Modifier.weight(1f),
+                        onClick = { onTextPositionChange(pos) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LyricsSegmentedGroup(
+    modifier: Modifier = Modifier,
+    content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.8f))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
+            .padding(3.dp),
+        content = content,
+    )
+}
+
+@Composable
+private fun SegmentedChip(
+    label: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Text(
+        text = label,
+        fontSize = 11.5.sp,
+        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+        textAlign = TextAlign.Center,
+        maxLines = 1,
+        color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier
+            .clip(RoundedCornerShape(9.dp))
+            .background(
+                if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.88f)
+                else Color.Transparent
+            )
+            .clickable(onClick = onClick)
+            .padding(vertical = 6.dp),
+    )
+}
+
+@Composable
+private fun LyricsStudioQuickChips(
+    blurEnabled: Boolean,
+    romanizeEnabled: Boolean,
+    hasLyrics: Boolean,
+    onOfflineTranslate: () -> Unit,
+    onToggleBlur: () -> Unit,
+    onToggleRomanize: () -> Unit,
+    onCopyLyrics: () -> Unit,
+    onClearCache: () -> Unit,
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+    ) {
+        LyricsStudioPill(
+            iconRes = R.drawable.translate,
+            text = "Traducción offline",
+            onClick = onOfflineTranslate,
+        )
+        LyricsStudioPill(
+            iconRes = R.drawable.tune,
+            text = "Desenfoque",
+            active = blurEnabled,
+            onClick = onToggleBlur,
+        )
+        LyricsStudioPill(
+            iconRes = R.drawable.language,
+            text = "Romanizar",
+            active = romanizeEnabled,
+            onClick = onToggleRomanize,
+        )
+        if (hasLyrics) {
+            LyricsStudioPill(
+                iconRes = R.drawable.content_copy,
+                text = "Copiar",
+                onClick = onCopyLyrics,
+            )
+        }
+        LyricsStudioPill(
+            iconRes = R.drawable.delete,
+            text = "Limpiar caché",
+            destructive = true,
+            onClick = onClearCache,
+        )
     }
 }

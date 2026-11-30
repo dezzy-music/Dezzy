@@ -28,6 +28,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
@@ -206,7 +207,9 @@ fun LyricsCardByLayout(
         LyricsLayoutStyle.Centered       -> CenteredLayout(lyricText, mediaMetadata, config, modifier)
         LyricsLayoutStyle.BlurWash       -> BlurWashLayout(lyricText, mediaMetadata, config, modifier)
         LyricsLayoutStyle.StreamingModern -> StreamingModernLayout(lyricText, mediaMetadata, config, modifier)
-        LyricsLayoutStyle.DezzyShare     -> DezzyShareLayout(lyricText, mediaMetadata, config, modifier)
+        LyricsLayoutStyle.SpotifyLyrics   -> SpotifyLyricsLayout(lyricText, mediaMetadata, config, modifier)
+        LyricsLayoutStyle.AppleStories    -> AppleStoriesLayout(lyricText, mediaMetadata, config, modifier)
+        LyricsLayoutStyle.DezzyShare      -> DezzyShareLayout(lyricText, mediaMetadata, config, modifier)
         LyricsLayoutStyle.PaperPolaroid  -> PaperPolaroidLayout(mediaMetadata, modifier)
         // EntityCard es exclusivo del share de artista/playlist: no es una tarjeta de
         // letra, así que en el carrusel de letras cae al estilo por defecto.
@@ -1308,6 +1311,380 @@ fun StreamingModernLayout(
 
                 if (config.showBranding) {
                     LyricsBrandingRow(secondaryColor, isDark = true)
+                }
+            }
+        }
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Layout 9 — Spotify Lyrics Card
+// Tarjeta sólida vibrante con portada cuadrada, letra bold izquierda y código wave
+// ─────────────────────────────────────────────────────────────────────────────
+
+@SuppressLint("UnusedBoxWithConstraintsScope")
+@Composable
+fun SpotifyLyricsLayout(
+    lyricText: String,
+    mediaMetadata: MediaMetadata,
+    config: LyricsCardConfig,
+    modifier: Modifier = Modifier,
+) {
+    val density = LocalDensity.current
+    val fontFamily = rememberLyricsFontFamily(config.fontName)
+    val artworkPainter = rememberArtworkPainter(mediaMetadata.thumbnailUrl)
+
+    val bgColor = if (config.customBgColor == Color.Black || config.customBgColor.alpha == 0f) {
+        Color(0xFF8F3E37)
+    } else {
+        config.customBgColor.copy(alpha = 1f)
+    }
+    val isLightBg = bgColor.luminance() > 0.55f
+    val mainTextColor = if (isLightBg) Color(0xFF121212) else Color.White
+    val secondaryColor = mainTextColor.copy(alpha = 0.78f)
+    val waveHeights = remember { listOf(6.dp, 13.dp, 9.dp, 17.dp, 11.dp, 15.dp, 7.dp, 12.dp, 6.dp) }
+
+    Box(
+        modifier = modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(LyricsCardSize)
+                .clip(RoundedCornerShape(18.dp))
+                .background(bgColor),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(config.cardPadding),
+                verticalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    if (config.showCoverArt) {
+                        Image(
+                            painter = artworkPainter,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(46.dp)
+                                .clip(RoundedCornerShape(6.dp)),
+                        )
+                        Spacer(Modifier.width(12.dp))
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        if (config.showTitle) {
+                            Text(
+                                text = mediaMetadata.title,
+                                color = mainTextColor,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                letterSpacing = (-0.02).em,
+                            )
+                        }
+                        if (config.showArtist) {
+                            Text(
+                                text = mediaMetadata.artists.joinToString { it.name },
+                                color = secondaryColor,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+
+                BoxWithConstraints(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(vertical = 12.dp),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    val effectiveAlign = if (config.textAlign == TextAlign.Center) {
+                        TextAlign.Start
+                    } else {
+                        config.textAlign
+                    }
+                    val textStyle = TextStyle(
+                        color = mainTextColor,
+                        fontWeight = FontWeight.Black,
+                        textAlign = effectiveAlign,
+                        fontFamily = fontFamily,
+                        letterSpacing = (-0.03).em,
+                    )
+                    val initialSize = when {
+                        lyricText.length < 45 -> 26.sp
+                        lyricText.length < 95 -> 22.sp
+                        lyricText.length < 180 -> 18.sp
+                        else -> 14.sp
+                    }
+                    val dynamicFontSize = rememberAdjustedFontSize(
+                        text = lyricText,
+                        maxWidth = maxWidth - 4.dp,
+                        maxHeight = maxHeight - 4.dp,
+                        density = density,
+                        initialFontSize = (initialSize.value * config.textSizeMultiplier).sp,
+                        minFontSize = 11.sp,
+                        style = textStyle,
+                        textMeasurer = rememberTextMeasurer(),
+                    )
+                    Text(
+                        text = lyricText,
+                        style = textStyle.copy(
+                            fontSize = dynamicFontSize,
+                            lineHeight = dynamicFontSize.value.sp * 1.24f,
+                        ),
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = effectiveAlign,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+
+                if (config.showBranding) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier
+                                    .size(22.dp)
+                                    .clip(CircleShape)
+                                    .background(mainTextColor),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                com.dezzy.music.appicon.DezzyLogoMark(
+                                    modifier = Modifier.size(14.dp),
+                                    tint = bgColor,
+                                )
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = LocalContext.current.getString(R.string.app_name),
+                                color = mainTextColor,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                            )
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.5.dp),
+                        ) {
+                            waveHeights.forEach { barHeight ->
+                                Box(
+                                    modifier = Modifier
+                                        .width(2.5.dp)
+                                        .height(barHeight)
+                                        .clip(RoundedCornerShape(2.dp))
+                                        .background(mainTextColor.copy(alpha = 0.9f)),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Layout 10 — Apple Music Stories Card
+// Fondo atmosférico difuminado + tarjeta flotante de cristal con bisel luminoso
+// ─────────────────────────────────────────────────────────────────────────────
+
+@SuppressLint("UnusedBoxWithConstraintsScope")
+@Composable
+fun AppleStoriesLayout(
+    lyricText: String,
+    mediaMetadata: MediaMetadata,
+    config: LyricsCardConfig,
+    modifier: Modifier = Modifier,
+) {
+    val density = LocalDensity.current
+    val fontFamily = rememberLyricsFontFamily(config.fontName)
+    val artworkPainter = rememberArtworkPainter(mediaMetadata.thumbnailUrl)
+    val glassStyle = config.glassStyle
+    val tintAccent = if (glassStyle.surfaceTint.alpha > 0.05f) glassStyle.surfaceTint.copy(alpha = 1f) else Color(0xFF4F2B30)
+
+    Box(
+        modifier = modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(LyricsCardSize)
+                .clip(RoundedCornerShape(LyricsCardCorner)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(
+                painter = artworkPainter,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .cloudy(radius = maxOf(glassStyle.cloudyRadius, 28)),
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                tintAccent.copy(alpha = 0.52f),
+                                Color(0xFF151018).copy(alpha = 0.72f),
+                                Color(0xFF0B090E).copy(alpha = 0.88f),
+                            )
+                        )
+                    )
+            )
+
+            Column(
+                modifier = Modifier
+                    .padding(18.dp)
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(26.dp))
+                    .background(Color(0xA81C161A))
+                    .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(26.dp))
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    if (config.showCoverArt) {
+                        Image(
+                            painter = artworkPainter,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(50.dp)
+                                .clip(RoundedCornerShape(11.dp))
+                                .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(11.dp)),
+                        )
+                        Spacer(Modifier.width(12.dp))
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        if (config.showTitle) {
+                            Text(
+                                text = mediaMetadata.title,
+                                color = Color.White,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        if (config.showArtist) {
+                            Text(
+                                text = mediaMetadata.artists.joinToString { it.name },
+                                color = Color.White.copy(alpha = 0.70f),
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+
+                BoxWithConstraints(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(vertical = 10.dp),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    val effectiveAlign = if (config.textAlign == TextAlign.Center) {
+                        TextAlign.Start
+                    } else {
+                        config.textAlign
+                    }
+                    val textStyle = TextStyle(
+                        color = Color.White,
+                        fontWeight = FontWeight.ExtraBold,
+                        textAlign = effectiveAlign,
+                        fontFamily = fontFamily,
+                        letterSpacing = (-0.025).em,
+                    )
+                    val initialSize = when {
+                        lyricText.length < 45 -> 24.sp
+                        lyricText.length < 95 -> 20.sp
+                        lyricText.length < 180 -> 17.sp
+                        else -> 13.sp
+                    }
+                    val dynamicFontSize = rememberAdjustedFontSize(
+                        text = lyricText,
+                        maxWidth = maxWidth - 4.dp,
+                        maxHeight = maxHeight - 4.dp,
+                        density = density,
+                        initialFontSize = (initialSize.value * config.textSizeMultiplier).sp,
+                        minFontSize = 11.sp,
+                        style = textStyle,
+                        textMeasurer = rememberTextMeasurer(),
+                    )
+                    Text(
+                        text = lyricText,
+                        style = textStyle.copy(
+                            fontSize = dynamicFontSize,
+                            lineHeight = dynamicFontSize.value.sp * 1.26f,
+                        ),
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = effectiveAlign,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+
+                if (config.showBranding) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(1.dp)
+                                .background(Color.White.copy(alpha = 0.12f))
+                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(Color.White.copy(alpha = 0.14f))
+                                    .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(999.dp))
+                                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                            ) {
+                                com.dezzy.music.appicon.DezzyLogoMark(
+                                    modifier = Modifier.size(14.dp),
+                                    tint = Color.White,
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = LocalContext.current.getString(R.string.app_name),
+                                    color = Color.White,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            }
+                            Text(
+                                text = "LETRAS",
+                                color = Color.White.copy(alpha = 0.58f),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                letterSpacing = 0.08.em,
+                            )
+                        }
+                    }
                 }
             }
         }

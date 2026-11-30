@@ -43,6 +43,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import com.dezzy.music.R
 
 // Enhanced Action Button - Material 3 Expressive Design
 @Composable
@@ -292,13 +295,57 @@ fun NewMenuContainer(
 @Composable
 fun MenuSurfaceSection(
     modifier: Modifier = Modifier,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Surface(
         shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = containerColor,
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(content = content)
+    }
+}
+
+@Composable
+fun ProminentRemoveDownloadCard(
+    onRemoveClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    MenuSurfaceSection(
+        containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f),
+        modifier = modifier.padding(vertical = 6.dp),
+    ) {
+        ListItem(
+            headlineContent = {
+                Text(
+                    text = stringResource(R.string.remove_download),
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            },
+            supportingContent = {
+                Text(
+                    text = stringResource(R.string.remove_download_from_device),
+                    color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.85f),
+                )
+            },
+            leadingContent = {
+                Icon(
+                    painter = painterResource(R.drawable.delete),
+                    tint = MaterialTheme.colorScheme.error,
+                    contentDescription = null,
+                )
+            },
+            trailingContent = {
+                Icon(
+                    painter = painterResource(R.drawable.offline),
+                    tint = MaterialTheme.colorScheme.error,
+                    contentDescription = null,
+                )
+            },
+            modifier = Modifier.clickable(onClick = onRemoveClick),
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        )
     }
 }

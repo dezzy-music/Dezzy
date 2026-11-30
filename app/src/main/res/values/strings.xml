@@ -99,6 +99,7 @@
     <string name="exo_download_pause">Pause</string>
     <string name="exo_download_resume">Resume</string>
     <string name="remove_download">Remove download</string>
+    <string name="remove_download_from_device">Remove from device</string>
     <string name="import_playlist">Import playlist</string>
     <string name="import_failed">Import failed</string>
     <string name="social_network">Social</string>

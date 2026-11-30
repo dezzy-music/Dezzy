@@ -98,6 +98,7 @@ import com.dezzy.music.ui.component.LocalBottomSheetPageState
 import com.dezzy.music.ui.component.MenuSurfaceSection
 import com.dezzy.music.ui.component.NewAction
 import com.dezzy.music.ui.component.NewActionGrid
+import com.dezzy.music.ui.component.ProminentRemoveDownloadCard
 import com.dezzy.music.ui.component.SongListItem
 import com.dezzy.music.ui.component.TextFieldDialog
 import com.dezzy.music.models.ItemMetadata
@@ -516,6 +517,12 @@ fun SongMenu(
     val shareFailedText = "No se pudo compartir"
     val communityNeedsAccountText = "Activa tu cuenta en la pestaña Social para compartir"
     val editText = stringResource(R.string.edit)
+    val downloadText = stringResource(R.string.action_download)
+    val downloadingText = stringResource(R.string.downloading)
+    val removeDownloadText = stringResource(R.string.remove_download)
+    val errorContainerColor = MaterialTheme.colorScheme.errorContainer
+    val onErrorContainerColor = MaterialTheme.colorScheme.onErrorContainer
+    val defaultActionContentColor = MaterialTheme.colorScheme.onSurfaceVariant
 
     // Cambiar la carátula de canciones locales importadas (música IA)
     val artworkPickerLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
@@ -537,16 +544,90 @@ fun SongMenu(
 
     val primaryActions = remember(
         song,
+        downloadState,
         startRadioText,
         playNextText,
         addToQueueText,
         addToPlaylistText,
         shareText,
         editText,
+        downloadText,
+        downloadingText,
+        removeDownloadText,
+        errorContainerColor,
+        onErrorContainerColor,
+        defaultActionContentColor,
         onDismiss,
         playerConnection,
     ) {
+        val downloadAction = when (downloadState) {
+            Download.STATE_COMPLETED -> NewAction(
+                icon = {
+                    Icon(
+                        painter = painterResource(R.drawable.delete),
+                        contentDescription = null,
+                        modifier = Modifier.size(28.dp),
+                        tint = onErrorContainerColor,
+                    )
+                },
+                text = removeDownloadText,
+                backgroundColor = errorContainerColor,
+                contentColor = onErrorContainerColor,
+                onClick = {
+                    DownloadService.sendRemoveDownload(
+                        context,
+                        ExoDownloadService::class.java,
+                        song.id,
+                        false,
+                    )
+                },
+            )
+            Download.STATE_QUEUED, Download.STATE_DOWNLOADING -> NewAction(
+                icon = {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                        strokeWidth = 2.dp,
+                        color = defaultActionContentColor,
+                    )
+                },
+                text = downloadingText,
+                onClick = {
+                    DownloadService.sendRemoveDownload(
+                        context,
+                        ExoDownloadService::class.java,
+                        song.id,
+                        false,
+                    )
+                },
+            )
+            else -> NewAction(
+                icon = {
+                    Icon(
+                        painter = painterResource(R.drawable.download),
+                        contentDescription = null,
+                        modifier = Modifier.size(28.dp),
+                        tint = defaultActionContentColor,
+                    )
+                },
+                text = downloadText,
+                onClick = {
+                    val downloadRequest =
+                        DownloadRequest
+                            .Builder(song.id, song.id.toUri())
+                            .setCustomCacheKey(song.id)
+                            .setData(song.song.title.toByteArray())
+                            .build()
+                    DownloadService.sendAddDownload(
+                        context,
+                        ExoDownloadService::class.java,
+                        downloadRequest,
+                        false,
+                    )
+                },
+            )
+        }
         listOf(
+            downloadAction,
             NewAction(
                 icon = {
                     Icon(
@@ -704,7 +785,7 @@ fun SongMenu(
     }
 
     LazyColumn(
-        userScrollEnabled = !isPortrait,
+        userScrollEnabled = true,
         contentPadding = PaddingValues(
             start = 0.dp,
             top = 0.dp,
@@ -721,6 +802,22 @@ fun SongMenu(
                 NewActionGrid(
                     actions = primaryActions,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+                )
+            }
+        }
+
+        if (downloadState == Download.STATE_COMPLETED) {
+            item {
+                Spacer(modifier = Modifier.height(8.dp))
+                ProminentRemoveDownloadCard(
+                    onRemoveClick = {
+                        DownloadService.sendRemoveDownload(
+                            context,
+                            ExoDownloadService::class.java,
+                            song.id,
+                            false,
+                        )
+                    },
                 )
             }
         }
@@ -915,88 +1012,13 @@ fun SongMenu(
                         )
                     }
 
-                    when (downloadState) {
-                        Download.STATE_COMPLETED -> {
-                            ListItem(
-                                headlineContent = {
-                                    Text(
-                                        text = stringResource(R.string.remove_download),
-                                        color = MaterialTheme.colorScheme.error,
-                                    )
-                                },
-                                leadingContent = {
-                                    Icon(
-                                        painter = painterResource(R.drawable.offline),
-                                        tint = MaterialTheme.colorScheme.error,
-                                        contentDescription = null,
-                                    )
-                                },
-                                modifier =
-                                    Modifier.clickable {
-                                        DownloadService.sendRemoveDownload(
-                                            context,
-                                            ExoDownloadService::class.java,
-                                            song.id,
-                                            false,
-                                        )
-                                    },
-                                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                            )
-                        }
-                        Download.STATE_QUEUED, Download.STATE_DOWNLOADING -> {
-                            ListItem(
-                                headlineContent = { Text(text = stringResource(R.string.downloading)) },
-                                leadingContent = {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(24.dp),
-                                        strokeWidth = 2.dp,
-                                    )
-                                },
-                                modifier =
-                                    Modifier.clickable {
-                                        DownloadService.sendRemoveDownload(
-                                            context,
-                                            ExoDownloadService::class.java,
-                                            song.id,
-                                            false,
-                                        )
-                                    },
-                                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                            )
-                        }
-                        else -> {
-                            ListItem(
-                                headlineContent = { Text(text = stringResource(R.string.action_download)) },
-                                leadingContent = {
-                                    Icon(
-                                        painter = painterResource(R.drawable.download),
-                                        contentDescription = null,
-                                    )
-                                },
-                                modifier =
-                                    Modifier.clickable {
-                                        val downloadRequest =
-                                            DownloadRequest
-                                                .Builder(song.id, song.id.toUri())
-                                                .setCustomCacheKey(song.id)
-                                                .setData(song.song.title.toByteArray())
-                                                .build()
-                                        DownloadService.sendAddDownload(
-                                            context,
-                                            ExoDownloadService::class.java,
-                                            downloadRequest,
-                                            false,
-                                        )
-                                    },
-                                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                            )
-                        }
-                    }
                     if (externalDownloaderEnabled) {
-                        HorizontalDivider(
-                            modifier = Modifier.padding(start = 56.dp),
-                            color = MaterialTheme.colorScheme.outlineVariant,
-                        )
+                        if (event != null || playlistSong != null || isFromCache) {
+                            HorizontalDivider(
+                                modifier = Modifier.padding(start = 56.dp),
+                                color = MaterialTheme.colorScheme.outlineVariant,
+                            )
+                        }
                         ListItem(
                             headlineContent = { Text(text = stringResource(R.string.open_with_downloader)) },
                             leadingContent = {

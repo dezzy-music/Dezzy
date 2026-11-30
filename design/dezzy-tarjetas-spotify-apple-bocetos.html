@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dezzy · Tarjetas Spotify y Apple Stories (Bocetos)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,300..600,0..1,0&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="reproductor-estilos-base.css">
+<style>
+  .cards-row {
+    display: flex;
+    gap: 28px;
+    flex-wrap: wrap;
+    margin-top: 24px;
+    align-items: flex-start;
+  }
+
+  /* Simulador de Stories / Lienzo 9:16 dentro del teléfono */
+  .story-phone {
+    background: #0d0d0f;
+  }
+  .story-canvas {
+    flex: 1;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 16px 18px;
+    overflow: hidden;
+  }
+  .story-canvas.spotify-bg {
+    background: linear-gradient(180deg, #271E1D 0%, #0F0D0D 100%);
+  }
+  .story-canvas.apple-bg {
+    background:
+      radial-gradient(circle at 20% 20%, rgba(212, 118, 92, .65), transparent 55%),
+      radial-gradient(circle at 82% 76%, rgba(114, 78, 126, .62), transparent 56%),
+      linear-gradient(160deg, #3D2421 0%, #19131B 55%, #0D0B10 100%);
+  }
+
+  /* ── TARJETA 1: SPOTIFY LYRICS SHARE CARD ── */
+  .sp-card {
+    width: 100%;
+    border-radius: 18px;
+    padding: 20px 20px 18px;
+    background: #8F3E37;
+    color: #FFFFFF;
+    box-shadow: 0 22px 44px rgba(0, 0, 0, .52);
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    font-family: Inter, Roboto, sans-serif;
+  }
+  .sp-card-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .sp-cover {
+    width: 46px;
+    height: 46px;
+    border-radius: 6px;
+    object-fit: cover;
+    background: linear-gradient(135deg, #2c2423, #6d554f);
+    box-shadow: 0 4px 12px rgba(0,0,0,.35);
+    flex: none;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    position: relative;
+  }
+  .sp-cover::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(circle at 50% 38%, rgba(235, 198, 174, .65), transparent 52%),
+      linear-gradient(160deg, #4b3936, #1a1414);
+  }
+  .sp-meta {
+    min-width: 0;
+    flex: 1;
+  }
+  .sp-meta b {
+    display: block;
+    font-size: 14.5px;
+    font-weight: 800;
+    letter-spacing: -.2px;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .sp-meta span {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: rgba(255,255,255,.78);
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .sp-lyrics {
+    font-size: 20.5px;
+    font-weight: 900;
+    line-height: 1.24;
+    letter-spacing: -.45px;
+    color: #FFFFFF;
+    text-align: left;
+  }
+  .sp-lyrics p + p {
+    margin-top: 4px;
+  }
+  .sp-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 4px;
+  }
+  .sp-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: -.2px;
+    color: #fff;
+  }
+  .sp-brand-dot {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #fff;
+    color: #8F3E37;
+    display: grid;
+    place-items: center;
+  }
+  .sp-wave {
+    display: inline-flex;
+    align-items: center;
+    gap: 2.5px;
+    height: 18px;
+    opacity: .9;
+  }
+  .sp-wave i {
+    display: block;
+    width: 2.5px;
+    border-radius: 2px;
+    background: #fff;
+  }
+  .sp-variants {
+    display: flex;
+    gap: 8px;
+    margin-top: 14px;
+    justify-content: center;
+  }
+  .sp-swatch {
+    width: 24px; height: 24px; border-radius: 50%; border: 2px solid rgba(255,255,255,.75);
+  }
+
+  /* ── TARJETA 2: APPLE MUSIC STORIES LYRICS CARD ── */
+  .am-story-card {
+    width: 100%;
+    border-radius: 26px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 18% 18%, rgba(235, 146, 122, .45), transparent 52%),
+      radial-gradient(circle at 86% 82%, rgba(164, 118, 212, .38), transparent 56%),
+      rgba(28, 22, 26, .66);
+    border: 1px solid rgba(255, 255, 255, .20);
+    backdrop-filter: blur(28px) saturate(1.4);
+    box-shadow:
+      0 26px 52px rgba(0, 0, 0, .55),
+      inset 0 1px 0 rgba(255, 255, 255, .24);
+    color: #FFFFFF;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    font-family: Inter, -apple-system, Roboto, sans-serif;
+  }
+  .am-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .am-cover {
+    width: 52px;
+    height: 52px;
+    border-radius: 11px;
+    box-shadow: 0 8px 20px rgba(0,0,0,.42);
+    border: 1px solid rgba(255,255,255,.16);
+    background:
+      radial-gradient(circle at 50% 35%, rgba(242, 200, 176, .75), transparent 50%),
+      linear-gradient(155deg, #5a423e, #181314);
+    flex: none;
+  }
+  .am-meta {
+    min-width: 0;
+    flex: 1;
+  }
+  .am-meta b {
+    display: block;
+    font-size: 14.5px;
+    font-weight: 700;
+    letter-spacing: -.15px;
+    color: #FFFFFF;
+  }
+  .am-meta span {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: rgba(255, 255, 255, .68);
+    margin-top: 2px;
+  }
+  .am-lyrics {
+    text-align: left;
+    font-size: 22px;
+    font-weight: 800;
+    line-height: 1.24;
+    letter-spacing: -.45px;
+    color: #FFFFFF;
+    text-shadow: 0 2px 18px rgba(255, 255, 255, .14);
+    padding: 4px 0 6px;
+  }
+  .am-lyrics .dim {
+    color: rgba(255, 255, 255, .56);
+    font-weight: 700;
+    font-size: 16px;
+    margin-top: 8px;
+  }
+  .am-lyrics p + p {
+    margin-top: 6px;
+  }
+  .am-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 4px;
+    border-top: 1px solid rgba(255,255,255,.10);
+  }
+  .am-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px 5px 7px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .14);
+    border: 1px solid rgba(255, 255, 255, .18);
+    font-size: 12px;
+    font-weight: 700;
+    color: #fff;
+  }
+  .am-quote {
+    font-size: 11px;
+    font-weight: 600;
+    color: rgba(255,255,255,.60);
+    letter-spacing: .3px;
+    text-transform: uppercase;
+  }
+
+  /* ── VISTA EN EL CARRUSEL DE DEZZY (LyricsShareCarouselSheet) ── */
+  .sheet-mini {
+    margin-top: auto;
+    width: 100%;
+    background: #1B191B;
+    border-radius: 24px 24px 0 0;
+    padding: 12px 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .thumbs-row {
+    display: flex;
+    gap: 8px;
+    overflow: hidden;
+  }
+  .th-item {
+    width: 72px;
+    flex: none;
+    text-align: center;
+    font-size: 10px;
+    color: rgba(255,255,255,.72);
+  }
+  .th-box {
+    width: 72px;
+    height: 72px;
+    border-radius: 12px;
+    margin-bottom: 4px;
+    border: 2px solid transparent;
+    display: grid;
+    place-items: center;
+    font-size: 9px;
+    font-weight: 800;
+    color: #fff;
+    padding: 6px;
+  }
+  .th-box.sel { border-color: #FFB4AB; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <nav class="styles">
+      <a class="on" href="#spotify">1 · Estilo Spotify</a>
+      <a href="#apple">2 · Estilo Apple Stories</a>
+      <a href="#integracion">3 · En el Carrusel de Dezzy</a>
+    </nav>
+    <h1>Tarjetas compartibles estilo Spotify y Apple Stories</h1>
+    <p class="lead">
+      Así quedarían los dos nuevos estilos dentro de <code>LyricsShareCarouselSheet</code> y en el renderizador de exportación
+      (<code>ComposeToImage</code>), respetando tu fuente elegida en Ajustes, colores extraídos de la carátula y soporte de
+      Original / Traducción / Ambas.
+    </p>
+  </header>
+
+  <!-- SPOTIFY -->
+  <section class="sketch" id="spotify">
+    <div class="sk-head">
+      <span class="sk-tag">ESTILO SPOTIFY</span>
+      <h3>Spotify Lyrics Card · Color sólido vibrante + tipografía bold</h3>
+      <p>Fiel al formato de tarjetas de letras de Spotify: bloque de color sólido extraído de la portada (o elegido en la paleta), carátula cuadrada arriba con título y artista, versos gruesos alineados a la izquierda y pie con marca + código visual Dezzy.</p>
+    </div>
+
+    <div class="sk-body">
+      <div class="phone story-phone">
+        <div class="statusbar"><span>1:48</span><span class="ic"><span class="ms s16">wifi</span><span class="ms s16">battery_5_bar</span></span></div>
+        <div class="story-canvas spotify-bg">
+          <div class="sp-card">
+            <div class="sp-card-head">
+              <div class="sp-cover"></div>
+              <div class="sp-meta">
+                <b>Magnificent Isn't It</b>
+                <span>Box Turtle</span>
+              </div>
+            </div>
+
+            <div class="sp-lyrics">
+              <p>yeah. Take off your clothes.</p>
+              <p>I'll believe it, o well, o well,</p>
+            </div>
+
+            <div class="sp-foot">
+              <div class="sp-brand">
+                <span class="sp-brand-dot"><span class="ms s14">graphic_eq</span></span>
+                <span>Dezzy</span>
+              </div>
+              <div class="sp-wave" aria-hidden="true">
+                <i style="height:6px"></i><i style="height:13px"></i><i style="height:9px"></i>
+                <i style="height:17px"></i><i style="height:11px"></i><i style="height:15px"></i>
+                <i style="height:7px"></i><i style="height:12px"></i><i style="height:6px"></i>
+              </div>
+            </div>
+          </div>
+
+          <div class="sp-variants" title="Paletas dinámicas de la carátula">
+            <span class="sp-swatch" style="background:#8F3E37"></span>
+            <span class="sp-swatch" style="background:#1F3A52"></span>
+            <span class="sp-swatch" style="background:#EED294"></span>
+            <span class="sp-swatch" style="background:#191919"></span>
+            <span class="sp-swatch" style="background:#2A5C43"></span>
+          </div>
+        </div>
+        <div class="gesture"><i></i></div>
+      </div>
+
+      <div class="notes">
+        <h4>Detalles exactos estilo Spotify</h4>
+        <ol class="chg">
+          <li><b>Color sólido de alto contraste:</b> usa el color dominante/vibrante de la portada (o el color de fondo seleccionado) con cálculo automático de contraste: blanco <code>#FFFFFF</code> sobre fondos oscuros/saturados y negro <code>#121212</code> sobre tonos claros (como crema/amarillo).</li>
+          <li><b>Cabecera compacta:</b> miniatura cuadrada de esquina suave (<code>6dp</code>) + título en negrita y artista debajo, sin bordes ni recargamiento.</li>
+          <li><b>Tipografía protagonista a la izquierda:</b> peso <code>ExtraBold/Black</code>, interlineado cerrado (<code>1.22</code>) y tamaño adaptativo según el largo de los versos (1 a 4 líneas se ven enormes).</li>
+          <li><b>Pie minimalista:</b> logotipo + nombre de la app a la izquierda y mini-onda decorativa estilo Spotify Code a la derecha (ocultable con el switch <i>Mostrar marca</i>).</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- APPLE STORIES -->
+  <section class="sketch" id="apple">
+    <div class="sk-head">
+      <span class="sk-tag">APPLE STORIES</span>
+      <h3>Apple Music Lyrics · Vidrio ahumado + degradado difuminado de portada</h3>
+      <p>Idéntica al formato para Instagram Stories / WhatsApp de Apple Music: lienzo con la portada ultra difuminada y saturada de fondo, tarjeta translúcida de cristal líquido con brillo sutil arriba, texto luminoso y pie limpio.</p>
+    </div>
+
+    <div class="sk-body">
+      <div class="phone story-phone">
+        <div class="statusbar"><span>1:48</span><span class="ic"><span class="ms s16">wifi</span><span class="ms s16">battery_5_bar</span></span></div>
+        <div class="story-canvas apple-bg">
+          <div class="am-story-card">
+            <div class="am-head">
+              <div class="am-cover"></div>
+              <div class="am-meta">
+                <b>Magnificent Isn't It</b>
+                <span>Box Turtle</span>
+              </div>
+            </div>
+
+            <div class="am-lyrics">
+              <p>yeah. Take off your clothes.</p>
+              <p>I'll believe it, o well, o well,</p>
+              <p class="dim">Lo creeré, o bueno, bueno,</p>
+            </div>
+
+            <div class="am-foot">
+              <span class="am-pill">
+                <span class="ms s14">music_note</span> Dezzy
+              </span>
+              <span class="am-quote">Letras</span>
+            </div>
+          </div>
+        </div>
+        <div class="gesture"><i></i></div>
+      </div>
+
+      <div class="notes">
+        <h4>Detalles exactos estilo Apple Stories</h4>
+        <ol class="chg">
+          <li><b>Lienzo atmosférico de portada:</b> al exportar la imagen (y en la vista previa), la carátula se dibuja detrás con desenfoque fuerte, tinte saturado y viñeta oscura suave como en iOS.</li>
+          <li><b>Tarjeta Liquid Glass con bisel:</b> esquinas amplias (<code>26dp</code>), borde superior luminoso (<code>rgba(255,255,255,0.22)</code>) y transparencia calibrada para mantener máxima legibilidad.</li>
+          <li><b>Versos luminosos + traducción sutil:</b> en modo bilingüe (<i>Ambas</i>) pinta el verso original brillante en blanco y la traducción debajo más tenue, igual que Apple Music.</li>
+          <li><b>Píldora inferior tipo iOS:</b> insignia translúcida en cápsula con icono y nombre, más etiqueta discreta a la derecha.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- INTEGRACIÓN -->
+  <section class="sketch" id="integracion">
+    <div class="sk-head">
+      <span class="sk-tag">INTEGRACIÓN</span>
+      <h3>Cómo convive con tu sistema actual de tarjetas y Boceto A</h3>
+      <p>No reemplaza tus estilos actuales (<code>Glass Card</code>, <code>Minimal</code>, <code>Polaroid</code>, <code>Dezzy Style</code>...): los agrega al mismo carrusel de <code>LyricsShareCarouselSheet</code> y conecta todo al botón rápido del Boceto A en <code>LyricsMenu</code>.</p>
+    </div>
+
+    <div class="sk-body">
+      <div class="phone story-phone">
+        <div class="statusbar"><span>1:48</span><span class="ic"><span class="ms s16">wifi</span><span class="ms s16">battery_5_bar</span></span></div>
+        <div class="story-canvas apple-bg" style="padding:0;justify-content:flex-end">
+          <div style="padding:18px;width:100%">
+            <div class="sp-card" style="transform:scale(.82);margin:-10px auto 0">
+              <div class="sp-card-head">
+                <div class="sp-cover" style="width:36px;height:36px"></div>
+                <div class="sp-meta"><b>Magnificent Isn't It</b><span>Box Turtle</span></div>
+              </div>
+              <div class="sp-lyrics" style="font-size:17px">I'll believe it, o well, o well,</div>
+              <div class="sp-foot"><div class="sp-brand"><span class="sp-brand-dot" style="width:18px;height:18px">♪</span><span>Dezzy</span></div></div>
+            </div>
+          </div>
+
+          <div class="sheet-mini">
+            <div class="handle"></div>
+            <div class="sec-lbl">Diseño en el carrusel</div>
+            <div class="thumbs-row">
+              <div class="th-item">
+                <div class="th-box sel" style="background:#8F3E37">Aa<br>Spotify</div>
+                <b style="color:#FFB4AB">Spotify</b>
+              </div>
+              <div class="th-item">
+                <div class="th-box" style="background:linear-gradient(135deg,#614045,#261E2B);border-color:rgba(255,255,255,.35)">Aa<br>Apple</div>
+                Apple Stories
+              </div>
+              <div class="th-item">
+                <div class="th-box" style="background:#2A2628">Aa</div>
+                Glass Card
+              </div>
+              <div class="th-item">
+                <div class="th-box" style="background:#171717">Aa</div>
+                Minimal
+              </div>
+            </div>
+            <div class="row" style="gap:8px">
+              <div class="pill" style="flex:1;justify-content:center">Original / Trad. / Ambas</div>
+              <div class="pill on" style="flex:1;justify-content:center">Compartir / Guardar</div>
+            </div>
+          </div>
+        </div>
+        <div class="gesture"><i></i></div>
+      </div>
+
+      <div class="notes">
+        <h4>Cambios técnicos que haremos al implementar</h4>
+        <ul>
+          <li><code>LyricsCardConfig.kt</code>: añadir <code>SpotifyLyrics</code> y <code>AppleStories</code> a <code>LyricsLayoutStyle</code>.</li>
+          <li><code>LyricsCardLayouts.kt</code>: composables de vista previa y selección 1:1 para ambos estilos (con contraste automático, carátula, traducción tenue y marca/onda).</li>
+          <li><code>ComposeToImage.kt</code>: renderizado Canvas de alta resolución 1:1 con la vista previa para que al compartir por Instagram/WhatsApp salga idéntico.</li>
+          <li><code>LyricsMenu.kt</code> (<b>Boceto A</b>): nuevo botón <b>«Tarjeta de letra»</b> para abrir el carrusel directo desde el menú de letra + chip <b>«Limpiar caché»</b> para borrar la letra de esa canción y volverla a descargar limpia + controles de sincronía, tamaño, alineación, blur y romanización.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</div>
+</body>
+</html>

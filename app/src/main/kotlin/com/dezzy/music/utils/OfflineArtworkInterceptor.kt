@@ -2,12 +2,13 @@ package com.dezzy.music.utils
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.net.Uri
-import coil3.size.Dimension
+import coil3.imageLoader
 import coil3.intercept.Interceptor
-import coil3.request.ImageRequest
+import coil3.request.ErrorResult
 import coil3.request.ImageResult
+import coil3.request.SuccessResult
+import coil3.size.Dimension
 import coil3.toBitmap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -15,32 +16,20 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import okhttp3.HttpUrl
 import java.io.File
-import java.io.FileOutputStream
-import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Universal Offline Artwork Interceptor & Anti-Gray Image Resolver.
- * 
- * 1. Checks local persistent cache (File(context.filesDir, "artwork/$hash.jpg")) before network.
- * 2. On network success: auto-persists high-quality bitmaps to disk asynchronously.
- * 3. On network failure or offline mode: falls back to base URL hash, video ID artwork, or local downloads.
- * 4. Intercepts YouTube 120x90 gray error placeholders and transparently redirects to hqdefault.jpg.
+ *
+ * 1. Checks validated local persistent cache (`filesDir/artwork/$hash.jpg`) before network,
+ *    automatically evicting corrupted/truncated entries and falling back to network.
+ * 2. On network success: persists original encoded bytes from Coil's disk cache (or safely
+ *    converts software/hardware bitmaps to JPEG) atomically with per-hash locking.
+ * 3. On network failure or offline mode: falls back to base URL hash or video ID artwork.
+ * 4. Intercepts YouTube 120x90 gray error placeholders and transparently redirects to hq/mq/default.
  */
 class OfflineArtworkInterceptor(private val context: Context) : Interceptor {
 
     private val persistenceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val artworkDir by lazy {
-        File(context.filesDir, "artwork").apply { if (!exists()) mkdirs() }
-    }
-
-    /** Lado mayor (px) de cada portada guardada, para no leer el archivo en cada carga. */
-    private val savedSizes = ConcurrentHashMap<String, Int>()
-
-    private fun savedSize(file: File): Int = savedSizes.getOrPut(file.path) {
-        val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        runCatching { BitmapFactory.decodeFile(file.path, opts) }
-        maxOf(opts.outWidth, opts.outHeight).coerceAtLeast(0)
-    }
 
     override suspend fun intercept(chain: Interceptor.Chain): ImageResult {
         val request = chain.request
@@ -55,8 +44,8 @@ class OfflineArtworkInterceptor(private val context: Context) : Interceptor {
 
         // 0. Las miniaturas de YouTube Music suelen venir a 60-226 px. Se piden al
         // tamaño en que se van a pintar (mínimo 544 px) para que no se vean borrosas.
-        val wantedPx = chain.size.let { maxOf(it.width.px(), it.height.px()) }
-            .coerceIn(MIN_ARTWORK_PX, MAX_ARTWORK_PX)
+        val requestedMaxPx = chain.size.let { maxOf(it.width.px(), it.height.px()) }
+        val wantedPx = requestedMaxPx.coerceIn(MIN_ARTWORK_PX, MAX_ARTWORK_PX)
         val urlString = rawUrl?.let { upgradeGoogleArtwork(it, wantedPx) }
         val upgradedRequest = if (urlString != null && urlString != rawUrl) {
             request.newBuilder().data(urlString).build()
@@ -64,61 +53,78 @@ class OfflineArtworkInterceptor(private val context: Context) : Interceptor {
             request
         }
 
-        // 1. Fast-path: portada guardada en disco. La clave no lleva el tamaño, así que
-        // una copia pequeña sólo se usa si no hay red; con red se baja la buena.
+        // 1. Fast-path: portada guardada en disco (validada y atómica). Si falla la lectura
+        // o decodificación (archivo corrupto heredado), se invalida y se descarga de red.
         var smallLocal: File? = null
         if (urlString != null && urlString.startsWith("http")) {
-            val cachedFile = File(artworkDir, "${urlString.toArtworkHash()}.jpg")
-            if (cachedFile.exists() && cachedFile.length() > 0) {
-                val diskPx = savedSize(cachedFile)
-                if (diskPx >= minOf(wantedPx, GOOD_ENOUGH_PX)) {
-                    GlobalLog.artwork(
-                        GlobalLog.LEVEL_DEBUG,
-                        "ArtworkLoader",
-                        "Disk cache hit (${diskPx}px) -> ${GlobalLog.summarizeUrl(urlString)}",
-                    )
-                    val localRequest = chain.request.newBuilder()
-                        .data(cachedFile)
-                        .build()
-                    return chain.withRequest(localRequest).proceed()
+            val hash = urlString.toArtworkHash()
+            val minRequiredPx = minOf(wantedPx, GOOD_ENOUGH_PX)
+            val cachedFile = OfflineArtworkCache.getValidFile(context, hash, minRequiredPx)
+            if (cachedFile != null) {
+                val diskPx = OfflineArtworkCache.cachedSizePx(cachedFile)
+                GlobalLog.artwork(
+                    GlobalLog.LEVEL_DEBUG,
+                    "ArtworkLoader",
+                    "Disk cache hit (${diskPx}px) -> ${GlobalLog.summarizeUrl(urlString)}",
+                )
+                val localRequest = chain.request.newBuilder()
+                    .data(cachedFile)
+                    .build()
+                val localResult = chain.withRequest(localRequest).proceed()
+                if (localResult is SuccessResult &&
+                    !ImagePayloadValidator.isGrayPlaceholder(localResult.image.width, localResult.image.height)
+                ) {
+                    return localResult
                 }
-                smallLocal = cachedFile
+                GlobalLog.artwork(
+                    GlobalLog.LEVEL_WARN,
+                    "ArtworkLoader",
+                    "Evicting unreadable cached artwork for ${GlobalLog.summarizeUrl(urlString)}",
+                )
+                OfflineArtworkCache.invalidate(context, hash)
+            } else {
+                smallLocal = OfflineArtworkCache.getValidFile(context, hash, 1)
             }
         }
 
         // 2. Proceed with normal pipeline (memory cache, disk cache, network)
-        val result = chain.withRequest(upgradedRequest).proceed()
-        if (result is coil3.request.ErrorResult) {
+        var result = chain.withRequest(upgradedRequest).proceed()
+        if (result is ErrorResult && rawUrl != null && urlString != null && urlString != rawUrl) {
+            val rawResult = chain.withRequest(request).proceed()
+            if (rawResult is SuccessResult) {
+                result = rawResult
+            }
+        }
+        if (result is ErrorResult) {
             GlobalLog.artwork(
                 GlobalLog.LEVEL_WARN,
                 "ArtworkLoader",
                 "Network/decode error for ${GlobalLog.summarizeUrl(urlString)}: ${result.throwable::class.java.simpleName}: ${result.throwable.message}",
             )
-            if (smallLocal != null) {
+            if (smallLocal != null && smallLocal.exists()) {
                 GlobalLog.artwork(
                     GlobalLog.LEVEL_INFO,
                     "ArtworkLoader",
                     "Using cached small fallback for ${GlobalLog.summarizeUrl(urlString)}",
                 )
-                return chain.withRequest(chain.request.newBuilder().data(smallLocal).build()).proceed()
+                val fallbackRes = chain.withRequest(chain.request.newBuilder().data(smallLocal).build()).proceed()
+                if (fallbackRes is SuccessResult) return fallbackRes
+                urlString?.let { OfflineArtworkCache.invalidate(context, it.toArtworkHash()) }
             }
         }
 
         // 3. YouTube gray-placeholder / missing-thumbnail fallback chain.
-        // maxresdefault.jpg returns a 120x90 GREY placeholder when the video has
-        // no max-res thumbnail (very common). hqdefault can also be missing for
-        // old/private videos. Walk maxres -> hq -> mq -> default until a real
-        // image loads; a grey/error result at ANY step keeps falling back instead
-        // of returning the grey image. A grey image is never persisted.
         fun isGrayOrError(r: ImageResult): Boolean {
-            if (r is coil3.request.ErrorResult) return true
-            if (r is coil3.request.SuccessResult) {
-                return r.image.width <= 121 || r.image.height <= 91
+            if (r is ErrorResult) return true
+            if (r is SuccessResult) {
+                return ImagePayloadValidator.isGrayPlaceholder(r.image.width, r.image.height)
             }
             return false
         }
 
-        if (result is coil3.request.SuccessResult && (result.image.width <= 121 || result.image.height <= 91)) {
+        if (result is SuccessResult &&
+            ImagePayloadValidator.isGrayPlaceholder(result.image.width, result.image.height)
+        ) {
             GlobalLog.artwork(
                 GlobalLog.LEVEL_WARN,
                 "ArtworkLoader",
@@ -130,7 +136,10 @@ class OfflineArtworkInterceptor(private val context: Context) : Interceptor {
             (urlString.contains("default.jpg") || urlString.contains("default1.jpg") ||
                 urlString.contains("default2.jpg") || urlString.contains("default3.jpg") ||
                 urlString.contains("1.jpg") || urlString.contains("2.jpg") || urlString.contains("3.jpg"))
-        if (urlString != null && (isYtimgThumb || urlString.contains("maxresdefault.jpg") || urlString.contains("sddefault.jpg")) && isGrayOrError(result)) {
+        if (urlString != null &&
+            (isYtimgThumb || urlString.contains("maxresdefault.jpg") || urlString.contains("sddefault.jpg")) &&
+            isGrayOrError(result)
+        ) {
             val fallbacks = listOf("hqdefault.jpg", "mqdefault.jpg", "default.jpg")
             var currentUrl: String = urlString
             for (token in fallbacks) {
@@ -151,8 +160,8 @@ class OfflineArtworkInterceptor(private val context: Context) : Interceptor {
                         "ArtworkLoader",
                         "Fallback $token succeeded for ${GlobalLog.summarizeUrl(urlString)}",
                     )
-                    if (fallbackResult is coil3.request.SuccessResult) {
-                        persistBitmapAsync(fallbackResult.image.toBitmap(), urlString)
+                    if (fallbackResult is SuccessResult) {
+                        persistResultAsync(fallbackResult, urlString, fallbackUrl, requestedMaxPx)
                     }
                     return fallbackResult
                 }
@@ -166,10 +175,9 @@ class OfflineArtworkInterceptor(private val context: Context) : Interceptor {
 
         // 4. If network failed (offline) and no direct hash file was found:
         // Attempt recovery from any matching artwork for this YouTube video ID
-        if (result is coil3.request.ErrorResult && urlString != null) {
+        if (result is ErrorResult && urlString != null) {
             val videoId = extractVideoId(urlString)
             if (videoId != null) {
-                // Check if we have an artwork saved with video ID or base hash
                 val fallbackFile = findLocalArtworkForVideoId(videoId)
                 if (fallbackFile != null && fallbackFile.exists() && fallbackFile.length() > 0) {
                     GlobalLog.artwork(
@@ -186,35 +194,54 @@ class OfflineArtworkInterceptor(private val context: Context) : Interceptor {
         }
 
         // 5. If successful and valid image: auto-persist to disk cache asynchronously
-        if (result is coil3.request.SuccessResult && urlString != null && urlString.startsWith("http")) {
-            if (result.image.width > 121 && result.image.height > 91) {
-                persistBitmapAsync(result.image.toBitmap(), urlString)
+        if (result is SuccessResult && urlString != null && urlString.startsWith("http")) {
+            if (!ImagePayloadValidator.isGrayPlaceholder(result.image.width, result.image.height)) {
+                persistResultAsync(result, urlString, urlString, requestedMaxPx)
             }
         }
 
         return result
     }
 
-    private fun persistBitmapAsync(bitmap: Bitmap?, sourceUrl: String) {
-        if (bitmap == null) return
-        val hash = sourceUrl.toArtworkHash()
-        val file = File(artworkDir, "$hash.jpg")
-        val newSize = maxOf(bitmap.width, bitmap.height)
-        // Sólo se reemplaza una copia guardada si la nueva es más grande.
-        if (file.exists() && file.length() > 0 && savedSize(file) >= newSize) return
+    private fun persistResultAsync(
+        result: SuccessResult,
+        hashKeyUrl: String,
+        fetchedUrl: String,
+        requestedMaxPx: Int,
+    ) {
+        val hash = hashKeyUrl.toArtworkHash()
+        val diskCacheKey = result.diskCacheKey ?: fetchedUrl
+        // Only snapshot-copy bitmap if the caller didn't request a tiny palette thumbnail (100x100/128x128).
+        val allowBitmapFallback = requestedMaxPx == 0 || requestedMaxPx >= MIN_PERSIST_BITMAP_PX
+        val bitmapToPersist: Bitmap? = if (allowBitmapFallback) {
+            runCatching { result.image.toBitmap() }.getOrNull()
+        } else {
+            null
+        }
 
         persistenceScope.launch {
             try {
-                val tempFile = File(artworkDir, "$hash.tmp")
-                FileOutputStream(tempFile).use { out ->
-                    bitmap.compress(Bitmap.CompressFormat.JPEG, 90, out)
-                    out.flush()
+                // 1. Prefer raw encoded bytes from Coil's disk cache (zero re-encoding, full CDN resolution,
+                //    works even when the UI requested a HARDWARE bitmap or a tiny 100x100 palette resize).
+                val diskCache = context.imageLoader.diskCache
+                if (diskCache != null) {
+                    val savedFromDiskCache = runCatching {
+                        diskCache.openSnapshot(diskCacheKey)?.use { snap ->
+                            val bytes = snap.data.toFile().readBytes()
+                            OfflineArtworkCache.saveBytes(context, hash, bytes)
+                        } ?: false
+                    }.getOrDefault(false)
+                    if (savedFromDiskCache) return@launch
                 }
-                if (tempFile.exists() && tempFile.length() > 0) {
-                    if (file.exists()) file.delete()
-                    if (tempFile.renameTo(file)) savedSizes[file.path] = newSize
+
+                // 2. Fallback (e.g. disk cache disabled): safely convert HARDWARE -> ARGB_8888 and persist.
+                if (bitmapToPersist != null &&
+                    maxOf(bitmapToPersist.width, bitmapToPersist.height) >= MIN_PERSIST_BITMAP_PX
+                ) {
+                    OfflineArtworkCache.saveBitmap(context, hash, bitmapToPersist)
                 }
-            } catch (_: Exception) {}
+            } catch (_: Exception) {
+            }
         }
     }
 
@@ -227,13 +254,12 @@ class OfflineArtworkInterceptor(private val context: Context) : Interceptor {
     }
 
     private fun findLocalArtworkForVideoId(videoId: String): File? {
-        // Direct video ID filename
+        val artworkDir = OfflineArtworkCache.artworkDir(context)
         val idFile = File(artworkDir, "$videoId.jpg")
-        if (idFile.exists() && idFile.length() > 0) return idFile
+        if (idFile.exists() && OfflineArtworkCache.isValidCachedFile(idFile)) return idFile
 
-        // Search artwork directory for any file associated with this videoId
         val candidates = artworkDir.listFiles()?.filter {
-            it.name.contains(videoId) && it.length() > 0
+            it.name.contains(videoId) && it.name.endsWith(".jpg") && OfflineArtworkCache.isValidCachedFile(it)
         }
         return candidates?.firstOrNull()
     }
@@ -245,6 +271,7 @@ class OfflineArtworkInterceptor(private val context: Context) : Interceptor {
         const val MAX_ARTWORK_PX = 1200
         /** Con esto basta para cualquier lista; sólo el reproductor pide más. */
         const val GOOD_ENOUGH_PX = 540
+        const val MIN_PERSIST_BITMAP_PX = 300
 
         private val GOOGLE_WH = Regex("""=w(\d+)-h(\d+)""")
         private val GOOGLE_S = Regex("""=s(\d+)""")
@@ -261,7 +288,8 @@ class OfflineArtworkInterceptor(private val context: Context) : Interceptor {
             }
             GOOGLE_S.findAll(url).lastOrNull()?.let { m ->
                 val s = m.groupValues[1].toIntOrNull() ?: return url
-                if (s >= px) return url
+                // =s0 requests original uncompressed size on Google CDN; never downgrade/overwrite it.
+                if (s == 0 || s >= px) return url
                 return url.substring(0, m.range.first) + "=s$px" + url.substring(m.range.last + 1)
             }
             return url

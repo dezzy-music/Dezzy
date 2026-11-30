@@ -263,6 +263,7 @@ object DezzyConnectSession {
     /** Se llama al conectar (o perder) el servicio de música. */
     fun bind(next: PlayerConnection?) {
         if (connection === next) return
+        setRateNudge(1f)
         connection?.player?.removeListener(listener)
         connection = next
         next?.player?.addListener(listener)
@@ -503,10 +504,17 @@ object DezzyConnectSession {
 
     /** Ajusta la velocidad un pelo sin tocar la que eligió el usuario. */
     private fun setRateNudge(rate: Float) {
-        val player = connection?.player ?: return
+        val player = connection?.player ?: run {
+            baseParameters = null
+            lastRate = 1f
+            return
+        }
         if (abs(rate - lastRate) < 0.004f) return
         if (rate == 1f) {
-            baseParameters?.let { base -> ours { player.playbackParameters = base } }
+            val resetTarget = baseParameters ?: PlaybackParameters.DEFAULT
+            if (baseParameters != null || lastRate != 1f) {
+                ours { player.playbackParameters = resetTarget }
+            }
             baseParameters = null
             lastRate = 1f
             return

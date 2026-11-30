@@ -25,8 +25,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.guava.future
 import kotlin.math.roundToInt
-import com.dezzy.music.ui.utils.highRes
-import com.dezzy.music.ui.utils.resize
+import com.dezzy.music.ui.utils.googleArtworkCandidates
 
 class CoilBitmapLoader(
     private val context: Context,
@@ -115,26 +114,7 @@ class CoilBitmapLoader(
             // placeholder gris 120x90 con HTTP 200) — por eso hqdefault.jpg va de respaldo:
             // esa variante existe para todos los videos. Esta cadena es la causa #1 de la
             // "carátula gris" en la notificación al saltar a una canción nueva.
-            val candidates = buildList {
-                add(original)
-                val high = original.highRes()
-                if (high != original) add(high)
-                if (original.contains("googleusercontent.com") || original.contains("ggpht.com")) {
-                    // Algunas carátulas/avatares yt3 devuelven 404/error al pedir =w1080-h1080:
-                    // respaldar con 512px (=w512-h512 / =s512) y la URL base sin sufijo.
-                    val medium = original.resize(maxIconSizePx, maxIconSizePx)
-                    if (medium != original && medium != high) add(medium)
-                    val base = original.substringBefore("=")
-                    if (base.isNotBlank() && base != original) {
-                        add("$base=s$maxIconSizePx")
-                        add(base)
-                    }
-                }
-                if (original.contains("i.ytimg.com")) {
-                    val hq = Regex("/[a-z0-9]+\\.jpg").replace(original, "/hqdefault.jpg")
-                    if (hq != original) add(hq)
-                }
-            }.distinct()
+            val candidates = googleArtworkCandidates(original)
 
             // Hasta 3 rondas sobre toda la cadena: un corte de red puntual justo al cambiar
             // de canción (mientras se resuelve la URL del stream) no debe dejar la

@@ -43,6 +43,14 @@ enum class LyricsLayoutStyle(
         displayName = "Streaming",
         description = "Estilo app de música moderna",
     ),
+    SpotifyLyrics(
+        displayName = "Spotify",
+        description = "Color sólido vibrante estilo Spotify",
+    ),
+    AppleStories(
+        displayName = "Apple Stories",
+        description = "Cristal líquido difuminado estilo iOS",
+    ),
     DezzyShare(
         displayName = "Dezzy Style",
         description = "Personalización rápida de colores",

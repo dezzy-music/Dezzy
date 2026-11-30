@@ -545,6 +545,8 @@ object ComposeToImage {
             LyricsLayoutStyle.Centered       -> renderCentered(context, coverArt, songTitle, artistName, lyrics, config, outputSize)
             LyricsLayoutStyle.BlurWash       -> renderBlurWash(context, coverArt, songTitle, artistName, lyrics, config, outputSize)
             LyricsLayoutStyle.StreamingModern -> renderStreamingModern(context, coverArt, songTitle, artistName, lyrics, config, outputSize)
+            LyricsLayoutStyle.SpotifyLyrics   -> renderSpotifyLyrics(context, coverArt, songTitle, artistName, lyrics, config, outputSize)
+            LyricsLayoutStyle.AppleStories    -> renderAppleStories(context, coverArt, songTitle, artistName, lyrics, config, outputSize)
             LyricsLayoutStyle.DezzyShare     -> renderDezzyShare(context, coverArt, songTitle, artistName, lyrics, config, outputSize)
             LyricsLayoutStyle.PaperPolaroid  -> renderPaperPolaroid(context, coverArt, songTitle, artistName, config, outputSize)
             LyricsLayoutStyle.EntityCard     -> renderEntityCard(context, coverArt, songTitle, artistName, config, outputSize)
@@ -1608,6 +1610,322 @@ object ComposeToImage {
                 x = padding, y = size - padding * 0.2f,
                 circleColor = secColor, logoTint = 0xDD000000.toInt(), textColor = secColor,
                 typeface = baseTf)
+        }
+        return bitmap
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // RENDERER — Spotify Lyrics Card (espejo 1:1 de SpotifyLyricsLayout)
+    // ─────────────────────────────────────────────────────────────────────────
+
+    private fun renderSpotifyLyrics(
+        context: Context,
+        coverArt: Bitmap?,
+        songTitle: String,
+        artistName: String,
+        lyrics: String,
+        config: LyricsCardConfig,
+        cardSize: Int,
+    ): Bitmap {
+        val (baseTf, boldTf) = resolveTypefaces(context, config)
+        val bitmap = createBitmap(cardSize, cardSize)
+        val canvas = Canvas(bitmap)
+        val size = cardSize.toFloat()
+        val corner = size * (18f / 340f)
+        val padding = (config.cardPadding.value / 340f) * size
+
+        val rawBg = config.customBgColor
+        val bgCompose = if (rawBg == androidx.compose.ui.graphics.Color.Black || rawBg.alpha == 0f) {
+            androidx.compose.ui.graphics.Color(0xFF8F3E37)
+        } else {
+            rawBg.copy(alpha = 1f)
+        }
+        val bgArgb = bgCompose.toArgb()
+        val luminance = (0.2126f * bgCompose.red + 0.7152f * bgCompose.green + 0.0722f * bgCompose.blue)
+        val isLight = luminance > 0.55f
+        val mainColor = if (isLight) 0xFF121212.toInt() else 0xFFFFFFFF.toInt()
+        val secColor = if (isLight) 0xC7121212.toInt() else 0xC7FFFFFF.toInt()
+
+        canvas.drawRoundRect(RectF(0f, 0f, size, size), corner, corner, Paint().apply {
+            color = bgArgb
+            isAntiAlias = true
+        })
+
+        // Cabecera compacta: portada cuadrada 6dp + título + artista
+        val coverSize = size * (46f / 340f)
+        var textStartX = padding
+        if (config.showCoverArt && coverArt != null) {
+            val artRect = RectF(padding, padding, padding + coverSize, padding + coverSize)
+            val artCorner = size * (6f / 340f)
+            val artPath = Path().apply { addRoundRect(artRect, artCorner, artCorner, Path.Direction.CW) }
+            canvas.withClip(artPath) { drawBitmapCropped(coverArt, artRect) }
+            textStartX = padding + coverSize + size * (12f / 340f)
+        }
+
+        val textMaxWidth = (size - padding - textStartX).toInt().coerceAtLeast(1)
+        val titlePaint = TextPaint().apply {
+            color = mainColor; textSize = size * (15f / 340f)
+            typeface = boldTf; isAntiAlias = true; letterSpacing = -0.02f
+        }
+        val artistPaint = TextPaint().apply {
+            color = secColor; textSize = size * (12f / 340f)
+            typeface = baseTf; isAntiAlias = true
+        }
+        val titleLayout = StaticLayout.Builder.obtain(songTitle, 0, songTitle.length, titlePaint, textMaxWidth)
+            .setAlignment(Layout.Alignment.ALIGN_NORMAL).setMaxLines(1).build()
+        val artistLayout = StaticLayout.Builder.obtain(artistName, 0, artistName.length, artistPaint, textMaxWidth)
+            .setAlignment(Layout.Alignment.ALIGN_NORMAL).setMaxLines(1).build()
+        val headCenter = padding + (if (config.showCoverArt && coverArt != null) coverSize / 2f else titleLayout.height / 2f)
+        val blockH = (if (config.showTitle) titleLayout.height else 0) + (if (config.showArtist) artistLayout.height + 4 else 0)
+        var headCursorY = headCenter - blockH / 2f
+        if (config.showTitle) {
+            canvas.withTranslation(textStartX, headCursorY) { titleLayout.draw(this) }
+            headCursorY += titleLayout.height + 4f
+        }
+        if (config.showArtist) {
+            canvas.withTranslation(textStartX, headCursorY) { artistLayout.draw(this) }
+        }
+
+        val headerBottom = padding + coverSize
+        val footerH = if (config.showBranding) size * (34f / 340f) else 0f
+        val lyricsTop = headerBottom + size * (14f / 340f)
+        val lyricsBottom = size - padding - footerH
+
+        val effectiveAlign = if (config.textAlign == androidx.compose.ui.text.style.TextAlign.Center) {
+            Layout.Alignment.ALIGN_NORMAL
+        } else {
+            config.textAlign.toLayoutAlignment()
+        }
+        val lyricsPaint = TextPaint().apply {
+            color = mainColor; typeface = boldTf; isAntiAlias = true; letterSpacing = -0.03f
+        }
+        val baseSp = when {
+            lyrics.length < 45 -> 26f
+            lyrics.length < 95 -> 22f
+            lyrics.length < 180 -> 18f
+            else -> 14f
+        }
+        val lyricsLayout = buildFittedLyricsLayout(
+            lyrics = lyrics,
+            paint = lyricsPaint,
+            maxWidth = (size - padding * 2).toInt().coerceAtLeast(1),
+            availableHeight = (lyricsBottom - lyricsTop).coerceAtLeast(40f),
+            alignment = effectiveAlign,
+            initialTextSize = size * (baseSp / 340f) * config.textSizeMultiplier,
+            minTextSize = size * (11f / 340f),
+        )
+        val lyricsY = lyricsTop + ((lyricsBottom - lyricsTop) - lyricsLayout.height) / 2f
+        canvas.withTranslation(padding, lyricsY.coerceAtLeast(lyricsTop)) { lyricsLayout.draw(this) }
+
+        if (config.showBranding) {
+            val brandBaseY = size - padding
+            drawBranding(
+                context = context,
+                canvas = canvas,
+                cardSize = cardSize,
+                x = padding,
+                y = brandBaseY,
+                circleColor = mainColor,
+                logoTint = bgArgb,
+                textColor = mainColor,
+                typeface = boldTf,
+            )
+            // Onda decorativa estilo Spotify Code a la derecha
+            val barHeights = floatArrayOf(6f, 13f, 9f, 17f, 11f, 15f, 7f, 12f, 6f)
+            val barW = size * (2.5f / 340f)
+            val barGap = size * (2.5f / 340f)
+            val totalWaveW = barHeights.size * barW + (barHeights.size - 1) * barGap
+            val waveCenterY = brandBaseY - size * (11f / 340f)
+            var wx = size - padding - totalWaveW
+            val wavePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = mainColor; alpha = 230 }
+            for (bhDp in barHeights) {
+                val bh = size * (bhDp / 340f)
+                val rect = RectF(wx, waveCenterY - bh / 2f, wx + barW, waveCenterY + bh / 2f)
+                canvas.drawRoundRect(rect, barW / 2f, barW / 2f, wavePaint)
+                wx += barW + barGap
+            }
+        }
+        return bitmap
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // RENDERER — Apple Music Stories Card (espejo 1:1 de AppleStoriesLayout)
+    // ─────────────────────────────────────────────────────────────────────────
+
+    private fun renderAppleStories(
+        context: Context,
+        coverArt: Bitmap?,
+        songTitle: String,
+        artistName: String,
+        lyrics: String,
+        config: LyricsCardConfig,
+        cardSize: Int,
+    ): Bitmap {
+        val (baseTf, boldTf) = resolveTypefaces(context, config)
+        val bitmap = createBitmap(cardSize, cardSize)
+        val canvas = Canvas(bitmap)
+        val size = cardSize.toFloat()
+        val outerCorner = size * (24f / 340f)
+        val mainColor = 0xFFFFFFFF.toInt()
+        val secColor = 0xB3FFFFFF.toInt()
+
+        // Fondo atmosférico con carátula difuminada + gradiente
+        drawAlbumBackground(canvas, cardSize, coverArt, 0.55f, outerCorner)
+        val tint = if (config.glassStyle.surfaceTint.alpha > 0.05f) {
+            config.glassStyle.surfaceTint.copy(alpha = 0.45f).toArgb()
+        } else {
+            0x734F2B30
+        }
+        canvas.drawRoundRect(RectF(0f, 0f, size, size), outerCorner, outerCorner, Paint().apply {
+            shader = LinearGradient(
+                0f, 0f, 0f, size,
+                intArrayOf(tint, 0xB8151018.toInt(), 0xE00B090E.toInt()),
+                null,
+                Shader.TileMode.CLAMP,
+            )
+            isAntiAlias = true
+        })
+
+        // Tarjeta interior flotante frosted
+        val outerPad = size * (18f / 340f)
+        val cardRect = RectF(outerPad, outerPad, size - outerPad, size - outerPad)
+        val innerCorner = size * (26f / 340f)
+        canvas.drawRoundRect(cardRect, innerCorner, innerCorner, Paint().apply {
+            color = 0xA81C161A.toInt()
+            isAntiAlias = true
+        })
+        canvas.drawRoundRect(cardRect, innerCorner, innerCorner, Paint().apply {
+            style = Paint.Style.STROKE
+            strokeWidth = (size * 1.2f / 340f).coerceAtLeast(1.5f)
+            color = 0x38FFFFFF
+            isAntiAlias = true
+        })
+
+        val innerPad = size * (18f / 340f)
+        val contentLeft = cardRect.left + innerPad
+        val contentTop = cardRect.top + innerPad
+        val contentRight = cardRect.right - innerPad
+        val coverSize = size * (50f / 340f)
+        var textStartX = contentLeft
+
+        if (config.showCoverArt && coverArt != null) {
+            val artRect = RectF(contentLeft, contentTop, contentLeft + coverSize, contentTop + coverSize)
+            val artCorner = size * (11f / 340f)
+            val artPath = Path().apply { addRoundRect(artRect, artCorner, artCorner, Path.Direction.CW) }
+            canvas.withClip(artPath) { drawBitmapCropped(coverArt, artRect) }
+            canvas.drawRoundRect(artRect, artCorner, artCorner, Paint().apply {
+                style = Paint.Style.STROKE
+                strokeWidth = 1.5f
+                color = 0x2EFFFFFF
+                isAntiAlias = true
+            })
+            textStartX = contentLeft + coverSize + size * (12f / 340f)
+        }
+
+        val textMaxWidth = (contentRight - textStartX).toInt().coerceAtLeast(1)
+        val titlePaint = TextPaint().apply {
+            color = mainColor; textSize = size * (15f / 340f)
+            typeface = boldTf; isAntiAlias = true
+        }
+        val artistPaint = TextPaint().apply {
+            color = secColor; textSize = size * (12.5f / 340f)
+            typeface = baseTf; isAntiAlias = true
+        }
+        val titleLayout = StaticLayout.Builder.obtain(songTitle, 0, songTitle.length, titlePaint, textMaxWidth)
+            .setAlignment(Layout.Alignment.ALIGN_NORMAL).setMaxLines(1).build()
+        val artistLayout = StaticLayout.Builder.obtain(artistName, 0, artistName.length, artistPaint, textMaxWidth)
+            .setAlignment(Layout.Alignment.ALIGN_NORMAL).setMaxLines(1).build()
+        val headCenter = contentTop + (if (config.showCoverArt && coverArt != null) coverSize / 2f else titleLayout.height / 2f)
+        val blockH = (if (config.showTitle) titleLayout.height else 0) + (if (config.showArtist) artistLayout.height + 4 else 0)
+        var headCursorY = headCenter - blockH / 2f
+        if (config.showTitle) {
+            canvas.withTranslation(textStartX, headCursorY) { titleLayout.draw(this) }
+            headCursorY += titleLayout.height + 4f
+        }
+        if (config.showArtist) {
+            canvas.withTranslation(textStartX, headCursorY) { artistLayout.draw(this) }
+        }
+
+        val footerAreaH = if (config.showBranding) size * (44f / 340f) else 0f
+        val lyricsTop = contentTop + coverSize + size * (12f / 340f)
+        val lyricsBottom = cardRect.bottom - innerPad - footerAreaH
+
+        val effectiveAlign = if (config.textAlign == androidx.compose.ui.text.style.TextAlign.Center) {
+            Layout.Alignment.ALIGN_NORMAL
+        } else {
+            config.textAlign.toLayoutAlignment()
+        }
+        val lyricsPaint = TextPaint().apply {
+            color = mainColor; typeface = boldTf; isAntiAlias = true; letterSpacing = -0.025f
+        }
+        val baseSp = when {
+            lyrics.length < 45 -> 24f
+            lyrics.length < 95 -> 20f
+            lyrics.length < 180 -> 17f
+            else -> 13f
+        }
+        val lyricsLayout = buildFittedLyricsLayout(
+            lyrics = lyrics,
+            paint = lyricsPaint,
+            maxWidth = (contentRight - contentLeft).toInt().coerceAtLeast(1),
+            availableHeight = (lyricsBottom - lyricsTop).coerceAtLeast(40f),
+            alignment = effectiveAlign,
+            initialTextSize = size * (baseSp / 340f) * config.textSizeMultiplier,
+            minTextSize = size * (11f / 340f),
+        )
+        val lyricsY = lyricsTop + ((lyricsBottom - lyricsTop) - lyricsLayout.height) / 2f
+        canvas.withTranslation(contentLeft, lyricsY.coerceAtLeast(lyricsTop)) { lyricsLayout.draw(this) }
+
+        if (config.showBranding) {
+            val divY = cardRect.bottom - innerPad - size * (34f / 340f)
+            canvas.drawLine(contentLeft, divY, contentRight, divY, Paint().apply {
+                color = 0x1FFFFFFF; strokeWidth = 1.5f; isAntiAlias = true
+            })
+            val pillTop = divY + size * (10f / 340f)
+            val pillH = size * (24f / 340f)
+            val appName = context.getString(R.string.app_name)
+            val pillPaint = TextPaint().apply {
+                color = mainColor; textSize = size * (12f / 340f); typeface = boldTf; isAntiAlias = true
+            }
+            val logoSize = (size * (14f / 340f)).toInt()
+            val padH = size * (10f / 340f)
+            val pillW = padH * 2 + logoSize + size * (6f / 340f) + pillPaint.measureText(appName)
+            val pillRect = RectF(contentLeft, pillTop, contentLeft + pillW, pillTop + pillH)
+            canvas.drawRoundRect(pillRect, pillH / 2f, pillH / 2f, Paint().apply {
+                color = 0x24FFFFFF; isAntiAlias = true
+            })
+            canvas.drawRoundRect(pillRect, pillH / 2f, pillH / 2f, Paint().apply {
+                style = Paint.Style.STROKE; strokeWidth = 1.2f; color = 0x2EFFFFFF; isAntiAlias = true
+            })
+            val rawLogo = com.dezzy.music.appicon.AppIcon.markDrawable(context)?.toBitmap(logoSize, logoSize)
+            rawLogo?.let { src ->
+                val whiteLogo = Bitmap.createBitmap(src.width, src.height, Bitmap.Config.ARGB_8888)
+                Canvas(whiteLogo).drawBitmap(src, 0f, 0f, Paint().apply {
+                    colorFilter = PorterDuffColorFilter(mainColor, PorterDuff.Mode.SRC_IN); isAntiAlias = true
+                })
+                canvas.drawBitmap(whiteLogo, contentLeft + padH, pillRect.centerY() - logoSize / 2f, null)
+            }
+            canvas.drawText(
+                appName,
+                contentLeft + padH + logoSize + size * (6f / 340f),
+                pillRect.centerY() - (pillPaint.descent() + pillPaint.ascent()) / 2f,
+                pillPaint,
+            )
+
+            val labelPaint = TextPaint().apply {
+                color = 0x94FFFFFF.toInt()
+                textSize = size * (11f / 340f)
+                typeface = boldTf
+                isAntiAlias = true
+                letterSpacing = 0.08f
+                textAlign = android.graphics.Paint.Align.RIGHT
+            }
+            canvas.drawText(
+                "LETRAS",
+                contentRight,
+                pillRect.centerY() - (labelPaint.descent() + labelPaint.ascent()) / 2f,
+                labelPaint,
+            )
         }
         return bitmap
     }

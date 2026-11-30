@@ -160,6 +160,8 @@ fun StorageSettings(
         if (maxImageCacheSize == 0) {
             coroutineScope.launch(Dispatchers.IO) {
                 imageDiskCache.clear()
+                context.imageLoader.memoryCache?.clear()
+                com.dezzy.music.utils.OfflineArtworkCache.clear(context)
                 com.dezzy.music.utils.ArtworkStorage.clear(context)
             }
         }
@@ -395,6 +397,8 @@ fun StorageSettings(
                 onConfirm = {
                     coroutineScope.launch(Dispatchers.IO) {
                         imageDiskCache.clear()
+                        context.imageLoader.memoryCache?.clear()
+                        com.dezzy.music.utils.OfflineArtworkCache.clear(context)
                         com.dezzy.music.utils.ArtworkStorage.clear(context)
                     }
                     clearImageCacheDialog = false

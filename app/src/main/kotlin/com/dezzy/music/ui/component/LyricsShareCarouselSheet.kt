@@ -380,9 +380,10 @@ fun LyricsShareCarouselSheet(
                 Spacer(Modifier.height(20.dp))
             }
 
-            // ── Glass style + customization (solo layouts que no son DezzyShare) ────
+            // ── Glass style + customization (layouts con cristal) ────
             AnimatedVisibility(
-                visible = config.layoutStyle != LyricsLayoutStyle.DezzyShare,
+                visible = config.layoutStyle != LyricsLayoutStyle.DezzyShare &&
+                    config.layoutStyle != LyricsLayoutStyle.SpotifyLyrics,
                 enter = expandVertically() + fadeIn(),
                 exit = shrinkVertically() + fadeOut()
             ) {

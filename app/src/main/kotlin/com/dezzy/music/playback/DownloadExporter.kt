@@ -13,6 +13,7 @@ import com.dezzy.music.lyrics.LyricsHelper
 import com.dezzy.music.models.toMediaMetadata
 import com.dezzy.music.utils.reportException
 import com.dezzy.music.ui.utils.resize
+import com.dezzy.music.utils.OfflineArtworkCache
 import com.dezzy.music.utils.toArtworkHash
 import coil3.imageLoader
 import coil3.request.ImageRequest
@@ -176,21 +177,14 @@ constructor(
             // 2. Always cache artwork locally for offline mini player display.
             if (!isVideo) {
                 val songEntity = song.song
-                val hash = songEntity.thumbnailUrl?.toArtworkHash()
-                if (hash != null) {
-                    val artworkDir = File(context.filesDir, "artwork").also { it.mkdirs() }
-                    val artworkFile = File(artworkDir, "$hash.jpg")
-                    if (!artworkFile.exists() || artworkFile.length() == 0L) {
-                        songEntity.thumbnailUrl?.resize(1080, 1080)?.let { url ->
-                            val bytes = getArtworkBytes(context, url)
-                            if (bytes != null) {
-                                try {
-                                    artworkFile.writeBytes(bytes)
-                                    Timber.tag(TAG).d("Artwork cached locally for offline use: ${artworkFile.absolutePath}")
-                                } catch (e: Exception) {
-                                    Timber.tag(TAG).w(e, "Failed to write artwork file locally for $originalSongId")
-                                }
-                            }
+                val thumbnailUrl = songEntity.thumbnailUrl
+                val hash = thumbnailUrl?.toArtworkHash()
+                if (hash != null && OfflineArtworkCache.getValidFile(context, hash, minPx = 540) == null) {
+                    val bytes = resolveValidatedArtworkBytes(context, thumbnailUrl, targetPx = 1080)
+                    if (bytes != null) {
+                        val saved = OfflineArtworkCache.saveBytes(context, hash, bytes)
+                        if (saved) {
+                            Timber.tag(TAG).d("Artwork cached locally for offline use (hash=$hash)")
                         }
                     }
                 }
@@ -259,9 +253,8 @@ constructor(
             val songEntity = song.song
             val artistName = song.artists.joinToString { it.name }.ifEmpty { "Unknown Artist" }
 
-            // Reuse the locally cached artwork file
+            // Artwork hash for offline cache lookup
             val hash = songEntity.thumbnailUrl?.toArtworkHash() ?: originalSongId
-            val cachedArtworkFile = File(context.filesDir, "artwork/$hash.jpg")
             
             // Prepare destination directory
             val musicDir = File(
@@ -336,15 +329,16 @@ constructor(
                 }
                 dataSource.close()
 
-                // Resolve artwork once (embedded tag + sidecar .jpg).
-                var artworkBytes: ByteArray? = if (!isVideo && cachedArtworkFile.exists()) {
-                    cachedArtworkFile.readBytes().takeIf { it.isNotEmpty() }
-                } else null
-                if (!isVideo && artworkBytes == null) {
-                    songEntity.thumbnailUrl?.resize(1200, 1200)?.let { url ->
-                        artworkBytes = getArtworkBytes(context, url)
+                // Resolve artwork once (embedded tag + sidecar .jpg), validated & normalized to JPEG.
+                var artworkBytes: ByteArray? = if (!isVideo) {
+                    val cached = OfflineArtworkCache.readValidBytes(context, hash)
+                    val resolved = cached ?: songEntity.thumbnailUrl?.let { url ->
+                        resolveValidatedArtworkBytes(context, url, targetPx = 1200)?.also { bytes ->
+                            OfflineArtworkCache.saveBytes(context, hash, bytes)
+                        }
                     }
-                }
+                    resolved?.let { OfflineArtworkCache.normalizeToJpegBytes(it) }
+                } else null
 
                 // Embed tags + cover into the temp file before publishing.
                 if (!isVideo) tagFile(tempFile, song, artworkBytes)
@@ -481,10 +475,35 @@ constructor(
         }
     }
 
+    private suspend fun resolveValidatedArtworkBytes(
+        context: Context,
+        thumbnailUrl: String,
+        targetPx: Int,
+    ): ByteArray? {
+        val candidates = buildList {
+            add(thumbnailUrl.resize(targetPx, targetPx))
+            if (targetPx != 1080) add(thumbnailUrl.resize(1080, 1080))
+            add(thumbnailUrl)
+            if (thumbnailUrl.contains("i.ytimg.com")) {
+                add(Regex("/[a-z0-9]+\\.jpg").replace(thumbnailUrl, "/hqdefault.jpg"))
+                add(Regex("/[a-z0-9]+\\.jpg").replace(thumbnailUrl, "/mqdefault.jpg"))
+            }
+            if (thumbnailUrl.contains("googleusercontent.com") || thumbnailUrl.contains("ggpht.com")) {
+                add(thumbnailUrl.resize(544, 544))
+            }
+        }.distinct()
+
+        for (candidate in candidates) {
+            val bytes = getArtworkBytes(context, candidate)
+            if (bytes != null) return bytes
+        }
+        return null
+    }
+
     private suspend fun getArtworkBytes(context: Context, url: String): ByteArray? {
         try {
             val secureUrl = url.replace("http://", "https://")
-            
+
             // 1. Try to fetch from Coil's disk cache
             val imageLoader = context.imageLoader
             val diskCache = imageLoader.diskCache
@@ -492,7 +511,7 @@ constructor(
                 val snapshot = diskCache.openSnapshot(secureUrl) ?: diskCache.openSnapshot(url)
                 snapshot?.use { snap ->
                     val bytes = snap.data.toFile().readBytes()
-                    if (bytes.isNotEmpty()) {
+                    if (OfflineArtworkCache.isValidImageBytes(bytes)) {
                         Timber.tag(TAG).d("Artwork loaded from Coil disk cache: $url")
                         return bytes
                     }
@@ -510,9 +529,22 @@ constructor(
                 .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36")
                 .build()
             val bytes = okHttpClient.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    Timber.tag(TAG).w("Artwork HTTP ${response.code} for $secureUrl")
+                    return@use null
+                }
+                val contentType = response.header("Content-Type")?.lowercase(Locale.ROOT)
+                if (contentType != null && !contentType.startsWith("image/") && contentType != "application/octet-stream") {
+                    Timber.tag(TAG).w("Unexpected artwork Content-Type '$contentType' for $secureUrl")
+                    return@use null
+                }
                 response.body?.bytes()
             }
-            if (bytes != null && bytes.isNotEmpty()) return bytes
+            if (bytes != null && OfflineArtworkCache.isValidImageBytes(bytes)) {
+                return bytes
+            } else if (bytes != null) {
+                Timber.tag(TAG).w("Rejected corrupt or placeholder artwork payload (${bytes.size} bytes) for $secureUrl")
+            }
         } catch (e: Exception) {
             Timber.tag(TAG).w(e, "Failed to download artwork from network: $url")
         }

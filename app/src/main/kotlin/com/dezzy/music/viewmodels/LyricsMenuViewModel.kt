@@ -98,6 +98,25 @@ constructor(
         }
     }
 
+    /** Borra de Room la letra cacheada de esta canción y vuelve a descargarla desde cero. */
+    fun clearAndRefetchLyrics(
+        mediaMetadata: MediaMetadata,
+        lyricsEntity: LyricsEntity?,
+    ) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                database.query {
+                    delete(lyricsEntity ?: LyricsEntity(mediaMetadata.id, ""))
+                }
+                val freshLyrics = lyricsHelper.getLyrics(mediaMetadata)
+                database.query {
+                    upsert(LyricsEntity(mediaMetadata.id, freshLyrics))
+                }
+            } catch (_: Exception) {
+            }
+        }
+    }
+
     fun updateLyrics(
         mediaMetadata: MediaMetadata,
         lyrics: String,
