@@ -112,10 +112,24 @@ class PlayerConnection(
     fun retryVideoMode() = service.retryVideoMode()
     fun downloadCurrentVideo() = service.downloadCurrentVideo()
 
-    // Chromecast
+    // Chromecast & Wi-Fi Cast
     val castConnected = service.castConnected
     val castDeviceName = service.castDeviceName
+    val castDisplayMode = service.castDisplayMode
+    val castShowQr = service.castShowQr
+    val wifiCastConnected = service.wifiCastConnected
+    val wifiCastLabel = service.wifiCastLabel
+    val wifiCastJoinUrl = service.wifiCastJoinUrl
+    val wifiCastDlnaDevices = service.wifiCastDlnaDevices
+    val wifiCastScanning = service.wifiCastScanning
+    val wifiCastActiveDlna = service.wifiCastActiveDlna
     fun stopCasting() = service.stopCasting()
+    fun setCastDisplayMode(mode: com.dezzy.music.constants.CastDisplayMode) = service.setCastDisplayMode(mode)
+    fun setCastShowQr(show: Boolean) = service.setCastShowQr(show)
+    fun startWifiCastServer() = service.startWifiCastServer()
+    fun discoverWifiCastTvs() = service.discoverWifiCastTvs()
+    fun connectWifiDlnaTv(tv: com.dezzy.music.playback.cast.WifiCastServer.DlnaTvDevice) = service.connectWifiDlnaTv(tv)
+    fun stopWifiCasting() = service.stopWifiCasting()
 
     init {
         player.addListener(this)

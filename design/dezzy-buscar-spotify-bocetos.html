@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dezzy · Pestaña de Búsqueda dinámica (estilo Spotify mejorado)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Flex:opsz,wght@8..144,400..900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,300..600,0..1,0&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="reproductor-estilos-base.css">
+<style>
+  :root {
+    --sp-bg: #121214;
+    --sp-card: #1D1E22;
+    --sp-card-2: #26282E;
+    --sp-green: #1ED760;
+    --dz-accent: #5EE0B4;
+    --dz-rose: #FF5D7A;
+  }
+  .search-phone {
+    background: var(--sp-bg);
+    display: flex;
+    flex-direction: column;
+  }
+  .sp-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 4px 14px 76px;
+  }
+  .sp-scroll::-webkit-scrollbar { display: none; }
+
+  .sp-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 2px 10px;
+  }
+  .avatar {
+    width: 34px; height: 34px; border-radius: 50%; flex: none;
+    background: linear-gradient(135deg, #ED5564, #8D4CE8);
+    display: grid; place-items: center; font-weight: 800; font-size: 14px;
+  }
+  .sp-top h2 { flex: 1; font-family: 'Roboto Flex', Roboto; font-size: 24px; font-weight: 800; letter-spacing: -.3px; }
+  .pill-ic {
+    width: 36px; height: 36px; border-radius: 50%; background: var(--sp-card-2);
+    display: grid; place-items: center; color: #fff; cursor: pointer;
+  }
+
+  .search-bar {
+    display: flex; align-items: center; gap: 10px;
+    background: #fff; color: #121214; border-radius: 14px;
+    height: 46px; padding: 0 12px; font-weight: 600; font-size: 14.5px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.35);
+  }
+  .search-bar.dark {
+    background: var(--sp-card-2); color: #fff; border: 1px solid rgba(255,255,255,.1);
+  }
+  .search-bar span.ph { flex: 1; opacity: .72; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .sec-title {
+    display: flex; align-items: center; justify-content: space-between;
+    margin: 16px 0 10px;
+  }
+  .sec-title h3 { font-family: 'Roboto Flex', Roboto; font-size: 16.5px; font-weight: 800; }
+  .sec-title small { font-size: 12px; color: var(--dz-accent); font-weight: 600; }
+
+  /* ── Shorts musicales (9:16) ── */
+  .shorts-row { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
+  .shorts-row::-webkit-scrollbar { display: none; }
+  .short-card {
+    width: 118px; height: 196px; border-radius: 18px; flex: none; position: relative;
+    overflow: hidden; cursor: pointer; box-shadow: 0 10px 24px rgba(0,0,0,.45);
+    border: 1px solid rgba(255,255,255,.12); transition: transform .2s ease;
+  }
+  .short-card:hover { transform: translateY(-2px); }
+  .short-card.playing { border-color: var(--dz-accent); box-shadow: 0 0 0 2px rgba(94,224,180,.35), 0 12px 26px rgba(0,0,0,.5); }
+  .short-bg { position: absolute; inset: 0; }
+  .short-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.45) 0%, rgba(0,0,0,.05) 45%, rgba(0,0,0,.88) 100%); }
+  .short-bars { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; gap: 3px; z-index: 2; }
+  .short-bars i { flex: 1; height: 2.5px; border-radius: 2px; background: rgba(255,255,255,.32); overflow: hidden; position: relative; }
+  .short-card.playing .short-bars i.on::after {
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 65%; background: #fff;
+    animation: shortRun 8s linear infinite;
+  }
+  @keyframes shortRun { from { width: 10%; } to { width: 100%; } }
+  .short-badge {
+    position: absolute; top: 16px; left: 8px; z-index: 2;
+    font-size: 9.5px; font-weight: 800; letter-spacing: .4px;
+    padding: 2px 6px; border-radius: 999px; background: rgba(0,0,0,.52); backdrop-filter: blur(6px);
+  }
+  .short-play {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%,-58%); z-index: 2;
+    width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,.22); backdrop-filter: blur(8px);
+    display: grid; place-items: center;
+  }
+  .short-info { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 2; }
+  .short-info b { display: block; font-size: 12.5px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .short-info span { display: block; font-size: 11px; color: rgba(255,255,255,.76); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .short-actions { display: flex; align-items: center; justify-content: space-between; margin-top: 5px; }
+  .short-wave { display: inline-flex; gap: 2px; align-items: flex-end; height: 11px; }
+  .short-wave i { width: 2.5px; background: var(--dz-accent); border-radius: 2px; animation: sw .8s ease-in-out infinite alternate; }
+  .short-wave i:nth-child(2) { animation-delay: .2s; }
+  .short-wave i:nth-child(3) { animation-delay: .45s; }
+  @keyframes sw { from { height: 25%; } to { height: 100%; } }
+
+  /* ── Tarjetas dinámicas de artistas ── */
+  .artists-row { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
+  .artists-row::-webkit-scrollbar { display: none; }
+  .artist-card {
+    width: 146px; border-radius: 18px; padding: 10px; flex: none;
+    background: linear-gradient(155deg, rgba(255,255,255,.09), rgba(255,255,255,.03));
+    border: 1px solid rgba(255,255,255,.08); display: flex; flex-direction: column; align-items: center; text-align: center;
+  }
+  .artist-pic {
+    width: 84px; height: 84px; border-radius: 50%; position: relative;
+    box-shadow: 0 10px 22px rgba(0,0,0,.45); margin-top: 2px;
+  }
+  .artist-tag {
+    margin-top: -10px; z-index: 2; font-size: 9.5px; font-weight: 800; letter-spacing: .4px;
+    padding: 2px 7px; border-radius: 999px; background: var(--dz-rose); color: #fff;
+  }
+  .artist-tag.green { background: var(--dz-accent); color: #09251E; }
+  .artist-card b { margin-top: 6px; font-size: 13.5px; font-weight: 700; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .artist-card small { font-size: 11px; color: var(--on-var); }
+  .artist-mix {
+    margin-top: 8px; width: 100%; height: 28px; border-radius: 999px; border: none;
+    background: rgba(255,255,255,.11); color: #fff; font-size: 11.5px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; gap: 4px; cursor: pointer;
+  }
+
+  /* ── Tarjetas de diferentes casos (Momentos, DJ, Viral, Lanzamientos) ── */
+  .cases-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .case-card {
+    border-radius: 16px; padding: 12px; min-height: 92px; position: relative; overflow: hidden;
+    display: flex; flex-direction: column; justify-content: space-between;
+    box-shadow: 0 8px 20px rgba(0,0,0,.3);
+  }
+  .case-card .k { font-size: 10px; font-weight: 800; letter-spacing: .6px; opacity: .86; text-transform: uppercase; }
+  .case-card b { font-size: 14px; font-weight: 800; line-height: 1.15; margin-top: 3px; max-width: 85%; }
+  .case-card small { font-size: 11px; opacity: .82; margin-top: 4px; }
+  .case-mini-art {
+    position: absolute; right: -8px; bottom: -8px; width: 52px; height: 52px;
+    border-radius: 10px; transform: rotate(18deg); box-shadow: 0 6px 16px rgba(0,0,0,.45);
+  }
+
+  /* ── Géneros 2 columnas ── */
+  .genre-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .genre-tile {
+    height: 76px; border-radius: 14px; padding: 11px; position: relative; overflow: hidden;
+    font-weight: 800; font-size: 14.5px;
+  }
+  .genre-tile .g-art {
+    position: absolute; right: -6px; bottom: -6px; width: 48px; height: 48px;
+    border-radius: 8px; transform: rotate(22deg); box-shadow: 0 4px 12px rgba(0,0,0,.4);
+  }
+
+  /* ── Vista B: Resultados dinámicos ── */
+  .chips-row { display: flex; gap: 6px; overflow-x: auto; padding: 10px 0 4px; }
+  .chips-row::-webkit-scrollbar { display: none; }
+  .fchip {
+    padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    background: var(--sp-card-2); color: #fff; white-space: nowrap; cursor: pointer; border: none;
+  }
+  .fchip.on { background: var(--sp-green); color: #081E10; }
+
+  .hero-artist {
+    margin-top: 8px; border-radius: 20px; padding: 14px; position: relative; overflow: hidden;
+    background: linear-gradient(135deg, #4B1D3F 0%, #1F223A 65%, #16171C 100%);
+    border: 1px solid rgba(255,255,255,.12);
+  }
+  .hero-top { display: flex; align-items: center; gap: 12px; }
+  .hero-pic { width: 64px; height: 64px; border-radius: 50%; flex: none; box-shadow: 0 8px 20px rgba(0,0,0,.45); }
+  .hero-meta { flex: 1; min-width: 0; }
+  .hero-meta .v { font-size: 10.5px; font-weight: 800; color: var(--dz-accent); letter-spacing: .5px; }
+  .hero-meta b { display: block; font-family: 'Roboto Flex'; font-size: 19px; font-weight: 800; }
+  .hero-meta small { font-size: 11.5px; color: rgba(255,255,255,.78); }
+  .hero-btns { display: flex; gap: 8px; margin-top: 12px; }
+  .btn-main {
+    flex: 1; height: 34px; border-radius: 999px; border: none; background: var(--sp-green); color: #092112;
+    font-weight: 800; font-size: 12.5px; display: flex; align-items: center; justify-content: center; gap: 5px;
+  }
+  .btn-sub {
+    height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.26);
+    background: rgba(255,255,255,.06); color: #fff; font-weight: 700; font-size: 12.5px;
+  }
+  .hero-quick {
+    margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.1);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .hero-quick .qart { width: 38px; height: 38px; border-radius: 8px; flex: none; }
+
+  .song-row {
+    display: flex; align-items: center; gap: 10px; padding: 7px 2px;
+  }
+  .song-row .sart { width: 46px; height: 46px; border-radius: 10px; flex: none; }
+  .song-row .stx { flex: 1; min-width: 0; }
+  .song-row b { display: block; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .song-row small { display: block; font-size: 11.5px; color: var(--on-var); }
+
+  /* Barra inferior + mini reproductor simulado */
+  .nav-dock {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 64px;
+    background: linear-gradient(180deg, rgba(18,18,20,0), rgba(18,18,20,.96) 28%);
+    display: flex; align-items: center; justify-content: space-around; padding: 10px 10px 14px; z-index: 5;
+  }
+  .nav-it { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10px; color: var(--on-var); }
+  .nav-it.on { color: #fff; font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="styles">
+    <a href="dezzy-desktop-artista-buscar-bocetos.html">Buscar (Desktop)</a>
+    <a class="on" href="dezzy-buscar-spotify-bocetos.html">Buscar · Estilo Spotify + Shorts</a>
+    <a href="dispositivos-bocetos.html">Conectar dispositivos</a>
+    <a href="dezzy-wifi-cast-video-bocetos.html">Wi-Fi Cast + Video</a>
+  </nav>
+
+  <header class="top">
+    <h1>Pestaña de Búsqueda dinámica · Estilo Spotify mejorado</h1>
+    <p class="lead">
+      Propuesta visual interactiva para la pantalla de búsqueda: combina la claridad de Spotify con <b>Shorts musicales con preview/Canvas</b> personalizados para el usuario, <b>tarjetas dinámicas de artistas</b> (con botón de radio/mix en un toque) y <b>tarjetas contextuales de descubrimiento</b> según estado de ánimo, estrenos y tendencias.
+    </p>
+  </header>
+
+  <!-- ═════════ A: EXPLORAR + SHORTS + ARTISTAS EN TARJETAS ═════════ -->
+  <section class="sketch">
+    <div class="sk-head">
+      <span class="sk-tag">A</span>
+      <h3>Estado inicial (Explorar): Shorts musicales, tarjetas de artistas y casos dinámicos</h3>
+      <p>Antes de escribir nada, la pestaña ya es viva: arriba tienes tus Shorts recomendados (tocables para pre-escuchar 15 s), luego tus artistas en tarjetas con color propio, tarjetas de casos especiales (DJ Mix, Viral local, Estrenos, Mood) y abajo los géneros.</p>
+    </div>
+
+    <div class="sk-body">
+      <div>
+        <div class="phone search-phone">
+          <div class="statusbar"><span>9:41</span><span class="ic"><span class="ms s14">wifi</span><span class="ms s14">battery_full</span></span></div>
+          <div class="sp-scroll">
+            <div class="sp-top">
+              <div class="avatar">D</div>
+              <h2>Buscar</h2>
+              <div class="pill-ic" title="Reconocer canción"><span class="ms s20">graphic_eq</span></div>
+              <div class="pill-ic" title="Buscar por voz"><span class="ms s20">mic</span></div>
+            </div>
+
+            <div class="search-bar">
+              <span class="ms s20">search</span>
+              <span class="ph">¿Qué quieres escuchar hoy?</span>
+              <span class="ms s20" style="opacity:.6">qr_code_scanner</span>
+            </div>
+
+            <!-- Shorts musicales -->
+            <div class="sec-title">
+              <h3>Shorts para ti</h3>
+              <small>Toca para oír</small>
+            </div>
+            <div class="shorts-row" id="shortsRow">
+              <div class="short-card playing" onclick="pickShort(this)">
+                <div class="short-bg art-a"></div>
+                <div class="short-shade"></div>
+                <div class="short-bars"><i class="on"></i><i></i><i></i></div>
+                <span class="short-badge">98 % AFÍN</span>
+                <div class="short-play"><span class="ms f s22">pause</span></div>
+                <div class="short-info">
+                  <b>Luces de neón</b>
+                  <span>Aurora Vega</span>
+                  <div class="short-actions">
+                    <span class="short-wave"><i></i><i></i><i></i></span>
+                    <span class="ms f s16" style="color:var(--dz-rose)">favorite</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="short-card" onclick="pickShort(this)">
+                <div class="short-bg art-b"></div>
+                <div class="short-shade"></div>
+                <div class="short-bars"><i></i><i></i><i></i></div>
+                <span class="short-badge">CANVAS</span>
+                <div class="short-play"><span class="ms f s22">play_arrow</span></div>
+                <div class="short-info">
+                  <b>Marea alta</b>
+                  <span>Lía Costa</span>
+                  <div class="short-actions">
+                    <span style="font-size:10px;opacity:.8">0:15 clip</span>
+                    <span class="ms s16">playlist_add</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="short-card" onclick="pickShort(this)">
+                <div class="short-bg art-d"></div>
+                <div class="short-shade"></div>
+                <div class="short-bars"><i></i><i></i><i></i></div>
+                <span class="short-badge">ESTRENO</span>
+                <div class="short-play"><span class="ms f s22">play_arrow</span></div>
+                <div class="short-info">
+                  <b>Midnight Run</b>
+                  <span>Kairo &amp; Sol</span>
+                  <div class="short-actions">
+                    <span style="font-size:10px;opacity:.8">0:15 clip</span>
+                    <span class="ms s16">favorite_border</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Artistas en tarjetas -->
+            <div class="sec-title">
+              <h3>Artistas que te gustarán</h3>
+              <small>Ver todos</small>
+            </div>
+            <div class="artists-row">
+              <div class="artist-card">
+                <div class="artist-pic art-a"></div>
+                <span class="artist-tag">NUEVO ÁLBUM</span>
+                <b>Aurora Vega</b>
+                <small>Synth Pop · 4.2M</small>
+                <button class="artist-mix"><span class="ms f s14">play_arrow</span>Mix</button>
+              </div>
+              <div class="artist-card">
+                <div class="artist-pic art-d"></div>
+                <span class="artist-tag green">EN TENDENCIA</span>
+                <b>The Weeknd</b>
+                <small>R&amp;B · 112M</small>
+                <button class="artist-mix"><span class="ms f s14">play_arrow</span>Mix</button>
+              </div>
+              <div class="artist-card">
+                <div class="artist-pic art-b"></div>
+                <span class="artist-tag">SIMILAR A TI</span>
+                <b>Lía Costa</b>
+                <small>Indie · 890K</small>
+                <button class="artist-mix"><span class="ms f s14">play_arrow</span>Mix</button>
+              </div>
+            </div>
+
+            <!-- Tarjetas de diferentes casos -->
+            <div class="sec-title">
+              <h3>Descubre por momento</h3>
+              <small>Dinámico</small>
+            </div>
+            <div class="cases-grid">
+              <div class="case-card" style="background:linear-gradient(135deg,#6A1B4D,#C83E6B)">
+                <span class="k">PARA ESTE MOMENTO</span>
+                <b>Noche de neón</b>
+                <small>Synthwave &amp; Chill</small>
+                <div class="case-mini-art art-a"></div>
+              </div>
+              <div class="case-card" style="background:linear-gradient(135deg,#124E57,#2A9D8F)">
+                <span class="k">DJ DEZZY</span>
+                <b>Mix inteligente</b>
+                <small>Basado en tus likes</small>
+                <div class="case-mini-art art-b"></div>
+              </div>
+              <div class="case-card" style="background:linear-gradient(135deg,#2B3A67,#5C6BC0)">
+                <span class="k">VIRAL HOY</span>
+                <b>Top en tu ciudad</b>
+                <small>50 canciones</small>
+                <div class="case-mini-art art-d"></div>
+              </div>
+              <div class="case-card" style="background:linear-gradient(135deg,#5F3711,#C67D24)">
+                <span class="k">NOVEDADES</span>
+                <b>Viernes de estreno</b>
+                <small>De tus artistas</small>
+                <div class="case-mini-art art-c"></div>
+              </div>
+            </div>
+
+            <!-- Géneros -->
+            <div class="sec-title"><h3>Explorar todo</h3></div>
+            <div class="genre-grid">
+              <div class="genre-tile" style="background:#D83B66">Pop Latino<div class="g-art art-a"></div></div>
+              <div class="genre-tile" style="background:#2A7F62">Electrónica<div class="g-art art-b"></div></div>
+              <div class="genre-tile" style="background:#564592">R&amp;B / Soul<div class="g-art art-d"></div></div>
+              <div class="genre-tile" style="background:#A66321">Indie &amp; Rock<div class="g-art art-c"></div></div>
+            </div>
+          </div>
+
+          <div class="nav-dock">
+            <div class="nav-it"><span class="ms">home</span>Inicio</div>
+            <div class="nav-it on"><span class="ms f">search</span>Buscar</div>
+            <div class="nav-it"><span class="ms">library_music</span>Biblioteca</div>
+          </div>
+          <div class="gesture"><i></i></div>
+        </div>
+        <p class="cap">Vista inicial sin escribir: Shorts interactivos + tarjetas de artistas + tarjetas contextuales.</p>
+      </div>
+
+      <div class="notes">
+        <h4>Por qué supera al Buscar clásico</h4>
+        <ul>
+          <li><b>Shorts musicales (9:16):</b> tiras de 15 s usando las URLs de <code>Canvas</code> / fragmentos de canción según tu historial y mapa musical. Tocando una tarjeta suena el preview al momento y con el corazón la guardas sin salir de Buscar.</li>
+          <li><b>Tarjetas de artistas ricas:</b> no sólo círculos vacíos: muestran etiqueta dinámica (<code>NUEVO ÁLBUM</code>, <code>EN TENDENCIA</code>, <code>SIMILAR A TI</code>), color de acento y un botón directo <b>Mix</b>.</li>
+          <li><b>Tarjetas de múltiples casos:</b> mezcla <i>Para este momento</i> (según la hora), <i>DJ Dezzy</i>, <i>Top en tu ciudad</i> y <i>Viernes de estreno</i> antes del clásico grid de géneros.</li>
+          <li><b>Accesos rápidos en el top:</b> reconocimiento de audio (ShazamKit que ya tiene la app) y búsqueda por voz al lado de Buscar.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═════════ B: RESULTADOS DINÁMICOS AL BUSCAR ═════════ -->
+  <section class="sketch">
+    <div class="sk-head">
+      <span class="sk-tag">B</span>
+      <h3>Resultados al escribir: Tarjeta Hero de artista + filtros + clips</h3>
+      <p>Al escribir una consulta, en lugar de una lista plana de texto, el resultado principal se convierte en una tarjeta Hero interactiva con el artista, su último estreno, su radio y sus Shorts/Videoclips.</p>
+    </div>
+
+    <div class="sk-body">
+      <div>
+        <div class="phone search-phone">
+          <div class="statusbar"><span>9:41</span><span class="ic"><span class="ms s14">wifi</span><span class="ms s14">battery_full</span></span></div>
+          <div class="sp-scroll">
+            <div class="search-bar dark" style="margin-top:6px">
+              <span class="ms s20">arrow_back</span>
+              <span class="ph" style="opacity:1">Aurora Vega</span>
+              <span class="ms s20" style="opacity:.7">close</span>
+            </div>
+
+            <div class="chips-row" id="filterRow">
+              <button class="fchip on" onclick="pickChip(this)">Todo</button>
+              <button class="fchip" onclick="pickChip(this)">Artistas</button>
+              <button class="fchip" onclick="pickChip(this)">Canciones</button>
+              <button class="fchip" onclick="pickChip(this)">Shorts / Video</button>
+              <button class="fchip" onclick="pickChip(this)">Álbumes</button>
+              <button class="fchip" onclick="pickChip(this)">Playlists</button>
+            </div>
+
+            <!-- Tarjeta Hero del resultado principal -->
+            <div class="sec-title" style="margin-top:10px"><h3>Resultado principal</h3></div>
+            <div class="hero-artist">
+              <div class="hero-top">
+                <div class="hero-pic art-a"></div>
+                <div class="hero-meta">
+                  <span class="v">ARTISTA VERIFICADO · 96 % AFÍN</span>
+                  <b>Aurora Vega</b>
+                  <small>4.2M oyentes mensuales · Synth Pop</small>
+                </div>
+              </div>
+              <div class="hero-btns">
+                <button class="btn-main"><span class="ms f s18">play_arrow</span>Radio del artista</button>
+                <button class="btn-sub">Siguiendo</button>
+              </div>
+              <div class="hero-quick">
+                <div class="qart art-b"></div>
+                <div style="flex:1;min-width:0">
+                  <div style="font-size:10px;font-weight:800;color:var(--dz-accent)">ÚLTIMO LANZAMIENTO</div>
+                  <div style="font-size:13px;font-weight:700" class="ell">Noches de ciudad (Deluxe) · Álbum</div>
+                </div>
+                <span class="ms s20">chevron_right</span>
+              </div>
+            </div>
+
+            <!-- Canciones populares -->
+            <div class="sec-title">
+              <h3>Canciones destacadas</h3>
+              <small>Ver más</small>
+            </div>
+            <div class="song-row">
+              <div class="sart art-a"></div>
+              <div class="stx"><b>Luces de neón</b><small>Aurora Vega · Noches de ciudad</small></div>
+              <span class="ms s18" style="color:var(--dz-accent)">smart_display</span>
+              <span class="ms s20" style="opacity:.7">more_vert</span>
+            </div>
+            <div class="song-row">
+              <div class="sart art-d"></div>
+              <div class="stx"><b>Reflejos en la lluvia</b><small>Aurora Vega, Kairo</small></div>
+              <span class="ms s18" style="opacity:.55">lyrics</span>
+              <span class="ms s20" style="opacity:.7">more_vert</span>
+            </div>
+            <div class="song-row">
+              <div class="sart art-b"></div>
+              <div class="stx"><b>Frecuencia 99</b><small>Aurora Vega · Lossless FLAC</small></div>
+              <span class="ms s20" style="opacity:.7">more_vert</span>
+            </div>
+
+            <!-- Shorts de la búsqueda -->
+            <div class="sec-title"><h3>Shorts y videoclips</h3></div>
+            <div class="shorts-row">
+              <div class="short-card" style="height:150px">
+                <div class="short-bg art-a"></div>
+                <div class="short-shade"></div>
+                <span class="short-badge">VIDEO 4K</span>
+                <div class="short-play"><span class="ms f s20">play_arrow</span></div>
+                <div class="short-info"><b>Luces de neón</b><span>Video oficial</span></div>
+              </div>
+              <div class="short-card" style="height:150px">
+                <div class="short-bg art-b"></div>
+                <div class="short-shade"></div>
+                <span class="short-badge">EN VIVO</span>
+                <div class="short-play"><span class="ms f s20">play_arrow</span></div>
+                <div class="short-info"><b>Sesión acústica</b><span>Ciudad de México</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="nav-dock">
+            <div class="nav-it"><span class="ms">home</span>Inicio</div>
+            <div class="nav-it on"><span class="ms f">search</span>Buscar</div>
+            <div class="nav-it"><span class="ms">library_music</span>Biblioteca</div>
+          </div>
+          <div class="gesture"><i></i></div>
+        </div>
+        <p class="cap">Resultados enriquecidos: tarjeta Hero de artista + canciones con badges (Video/Letra/FLAC) + tira de Shorts.</p>
+      </div>
+
+      <div class="notes">
+        <h4>Componentes reutilizables en Android (Compose)</h4>
+        <ul>
+          <li><code>SearchShortsCarousel</code>: carrusel 9:16 usando <code>CanvasArtworkPlaybackCache</code> + preview de audio corto al mantener/tocar.</li>
+          <li><code>ArtistShowcaseCard</code> y <code>SearchHeroArtistCard</code>: tarjetas con paleta dinámica de la foto (<code>Palette</code>), radio de 1 toque y último álbum integrado.</li>
+          <li><code>DiscoveryCaseGrid</code>: tarjetas 2x2 configurables (Momento del día, DJ Mix, Top ciudad, Viernes de estreno) sobre el grid de géneros de YouTube Music.</li>
+          <li>Integrable directo sobre <code>OnlineSearchScreen.kt</code> y <code>OnlineSearchResult.kt</code> sin romper el historial ni los filtros actuales.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+  function pickShort(card) {
+    document.querySelectorAll('#shortsRow .short-card').forEach(c => {
+      c.classList.remove('playing');
+      const ic = c.querySelector('.short-play .ms');
+      if (ic) ic.textContent = 'play_arrow';
+    });
+    card.classList.add('playing');
+    const ic = card.querySelector('.short-play .ms');
+    if (ic) ic.textContent = 'pause';
+  }
+  function pickChip(btn) {
+    document.querySelectorAll('#filterRow .fchip').forEach(b => b.classList.remove('on'));
+    btn.classList.add('on');
+  }
+</script>
+</body>
+</html>

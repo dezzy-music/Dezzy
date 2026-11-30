@@ -1,10 +1,7 @@
 package com.dezzy.music.ui.player
 
 import com.dezzy.music.ui.component.ConnectDeviceBottomSheet
-
-import com.dezzy.music.connect.ConnectState
-
-import com.dezzy.music.connect.LinerConnectManager
+import com.dezzy.music.ui.component.rememberActiveDeviceSummary
 
 import kotlinx.coroutines.flow.distinctUntilChanged
 
@@ -141,18 +138,9 @@ fun SpotifyPlayer(
     val isLocalSong = mediaMetadata?.id?.startsWith("local_") == true
     val queueWindows by playerConnection.queueWindows.collectAsState()
     val currentWindowIndex by playerConnection.currentWindowIndex.collectAsState()
-    val linerManager = remember { LinerConnectManager.getInstance(context) }
-    val linerConnState by linerManager.connectionState.collectAsState()
-    val linerDeviceName by linerManager.connectedDeviceName.collectAsState()
-    val castingRouteName = com.dezzy.music.ui.component.rememberCastingRouteName()
-    val isConnectedToDesktop = linerConnState == ConnectState.CONNECTED || castingRouteName != null
-    val activeDeviceName = if (castingRouteName != null) {
-        castingRouteName
-    } else if (linerConnState == ConnectState.CONNECTED) {
-        linerDeviceName ?: "Liner Desktop"
-    } else {
-        LinerConnectManager.getExactPhoneDeviceName(context)
-    }
+    val deviceSummary = rememberActiveDeviceSummary()
+    val isConnectedToDesktop = deviceSummary.isRemoteActive
+    val activeDeviceName = deviceSummary.label
     var showDevicePicker by remember { mutableStateOf(false) }
 
     val pageCount = queueWindows.size.coerceAtLeast(1)
@@ -869,9 +857,7 @@ fun SpotifyPlayer(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                         ) {
                             Icon(
-                                painter = painterResource(
-                                    if (castingRouteName != null) R.drawable.cast_connected else R.drawable.devices
-                                ),
+                                painter = painterResource(deviceSummary.iconRes),
                                 contentDescription = "Conectar a un dispositivo",
                                 tint = if (isConnectedToDesktop) SpotifyGreen else Color.White,
                                 modifier = Modifier.size(18.dp)

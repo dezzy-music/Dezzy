@@ -122,8 +122,6 @@ import coil3.request.allowHardware
 import coil3.toBitmap
 import com.dezzy.music.LocalPlayerConnection
 import com.dezzy.music.R
-import com.dezzy.music.connect.ConnectState
-import com.dezzy.music.connect.LinerConnectManager
 import com.dezzy.music.constants.PlayerDesignStyle
 import com.dezzy.music.constants.SliderStyle
 import com.dezzy.music.constants.SliderStyleKey
@@ -137,7 +135,7 @@ import com.dezzy.music.ui.component.DevicesButton
 import com.dezzy.music.ui.component.LocalSliderTrackBase
 import com.dezzy.music.ui.component.glass.DezzyGlassContainer
 import com.dezzy.music.ui.component.glass.DezzyGlassSurfaceButton
-import com.dezzy.music.ui.component.rememberCastingRouteName
+import com.dezzy.music.ui.component.rememberActiveDeviceSummary
 import com.dezzy.music.ui.theme.NothingOledBlack
 import com.dezzy.music.ui.theme.NothingPaperLight
 import com.dezzy.music.ui.theme.NothingVermilion
@@ -1719,14 +1717,9 @@ private fun DevicesPill(
     containerColor: Color,
     onOpenListenTogether: () -> Unit,
 ) {
-    val context = LocalContext.current
-    val castName = rememberCastingRouteName()
-    val linerManager = remember { LinerConnectManager.getInstance(context) }
-    val linerState by linerManager.connectionState.collectAsState()
-    val linerName by linerManager.connectedDeviceName.collectAsState()
-    val desktopName = linerName?.takeIf { linerState == ConnectState.CONNECTED && it.isNotBlank() }
-    val label = castName ?: desktopName ?: "Este teléfono"
-    val active = castName != null || desktopName != null
+    val summary = rememberActiveDeviceSummary(defaultPhoneLabel = "Este teléfono")
+    val label = summary.label
+    val active = summary.isRemoteActive
     var showSheet by remember { mutableStateOf(false) }
 
     Surface(
@@ -1744,7 +1737,7 @@ private fun DevicesPill(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Icon(
-                painter = painterResource(if (castName != null) R.drawable.cast_connected else R.drawable.devices),
+                painter = painterResource(summary.iconRes),
                 contentDescription = null,
                 modifier = Modifier.size(18.dp),
             )

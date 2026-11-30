@@ -91,8 +91,6 @@ import coil3.request.allowHardware
 import coil3.toBitmap
 import com.dezzy.music.LocalPlayerConnection
 import com.dezzy.music.R
-import com.dezzy.music.connect.ConnectState
-import com.dezzy.music.connect.LinerConnectManager
 import com.dezzy.music.constants.AuroraColor1Key
 import com.dezzy.music.constants.AuroraColor2Key
 import com.dezzy.music.constants.AuroraColor3Key
@@ -102,6 +100,8 @@ import com.dezzy.music.extensions.togglePlayPause
 import com.dezzy.music.extensions.toggleRepeatMode
 import com.dezzy.music.ui.component.BottomSheetState
 import com.dezzy.music.ui.component.ConnectDeviceBottomSheet
+import com.dezzy.music.ui.component.DevicesButton
+import com.dezzy.music.ui.component.rememberActiveDeviceSummary
 import com.dezzy.music.ui.component.glass.DezzyGlassSurfaceButton
 import com.dezzy.music.utils.makeTimeString
 import com.dezzy.music.utils.rememberEnumPreference
@@ -169,15 +169,9 @@ fun AuroraPlayer(
     val currentPos = sliderPosition ?: position
 
     val context = LocalContext.current
-    val linerManager = remember { LinerConnectManager.getInstance(context) }
-    val linerConnState by linerManager.connectionState.collectAsState()
-    val linerDeviceName by linerManager.connectedDeviceName.collectAsState()
-    val isConnectedToDesktop = linerConnState == ConnectState.CONNECTED
-    val activeDeviceName = if (isConnectedToDesktop) {
-        linerDeviceName ?: "Liner Desktop"
-    } else {
-        LinerConnectManager.getExactPhoneDeviceName(context)
-    }
+    val deviceSummary = rememberActiveDeviceSummary(idleIcon = R.drawable.speaker)
+    val isConnectedToDesktop = deviceSummary.isRemoteActive
+    val activeDeviceName = deviceSummary.label
     var showDevicePicker by remember { mutableStateOf(false) }
     var showAuroraSettings by remember { mutableStateOf(false) }
 
@@ -385,7 +379,7 @@ fun AuroraPlayer(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.speaker),
+                        painter = painterResource(deviceSummary.iconRes),
                         contentDescription = "Dispositivos",
                         tint = if (isConnectedToDesktop) AuroraGreen else Color.White,
                         modifier = Modifier.size(18.dp),
@@ -401,7 +395,7 @@ fun AuroraPlayer(
                     if (isConnectedToDesktop) {
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            text = "• Sonando aquí",
+                            text = "• Conectado",
                             fontSize = 12.sp,
                             color = AuroraGreen.copy(alpha = 0.8f),
                         )
@@ -560,14 +554,15 @@ fun AuroraPlayer(
                         modifier = Modifier.size(24.dp),
                     )
                 }
-                IconButton(onClick = { showDevicePicker = true }) {
-                    Icon(
-                        painter = painterResource(R.drawable.speaker),
-                        contentDescription = "Dispositivos",
-                        tint = if (isConnectedToDesktop) AuroraGreen else Color.White.copy(alpha = 0.85f),
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
+                DevicesButton(
+                    tint = Color.White.copy(alpha = 0.85f),
+                    activeTint = AuroraGreen,
+                    idleIcon = R.drawable.speaker,
+                    onOpenListenTogether = {
+                        state.collapseSoft()
+                        navController.navigate("settings/music_together")
+                    },
+                )
                 IconButton(onClick = onSleepTimerClick) {
                     Icon(
                         painter = painterResource(R.drawable.timer),

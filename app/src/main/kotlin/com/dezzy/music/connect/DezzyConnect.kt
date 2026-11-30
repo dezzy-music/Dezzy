@@ -93,6 +93,8 @@ import javax.crypto.spec.SecretKeySpec
  */
 object DezzyConnect {
     private const val PORT = 47830
+    private const val WAKE_PORT = 47831
+    private const val WAKE_WAIT_MS = 10_000L
     private val MAGIC = "DZC1".toByteArray()
     private const val PREFS = "dezzy_connect"
     private const val ANNOUNCE_MS = 15_000L
@@ -137,6 +139,7 @@ object DezzyConnect {
         val available: Boolean,
         val connected: Boolean,
         val now: Now? = null,
+        val canWake: Boolean = false,
     )
 
     data class Peer(val id: String, val name: String, val kind: String, val incoming: Boolean, val rtt: Int? = null)
@@ -145,7 +148,14 @@ object DezzyConnect {
     data class Incoming(val from: String, val name: String, val msg: JsonObject)
 
     /** `ip`: última dirección en la que respondió, para preguntarle directamente. */
-    private data class Known(val id: String, val name: String, val kind: String, val ip: String? = null)
+    private data class Known(
+        val id: String,
+        val name: String,
+        val kind: String,
+        val ip: String? = null,
+        val wakePort: Int? = null,
+        val mac: String? = null,
+    )
     private data class Seen(val ip: InetAddress, val port: Int, val lastSeen: Long, val now: Now? = null)
 
     /** Dispositivo con el que se cortó la conexión sin despedirse: se intenta recuperar. */
@@ -177,6 +187,10 @@ object DezzyConnect {
     val searching: StateFlow<Boolean> = _searching.asStateFlow()
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error.asStateFlow()
+
+    fun clearError() {
+        _error.value = null
+    }
     private val _messages = MutableSharedFlow<Incoming>(extraBufferCapacity = 64)
     val messages: SharedFlow<Incoming> = _messages.asSharedFlow()
 
@@ -232,7 +246,14 @@ object DezzyConnect {
                     (el as? JsonArray).orEmpty().mapNotNull { item ->
                         val o = item as? JsonObject ?: return@mapNotNull null
                         val id = o.str("id")?.takeIf { ID_RE.matches(it) } ?: return@mapNotNull null
-                        Known(id, o.str("name") ?: "Ordenador", if (o.str("kind") == "phone") "phone" else "pc", o.str("ip"))
+                        Known(
+                            id = id,
+                            name = o.str("name") ?: "Ordenador",
+                            kind = if (o.str("kind") == "phone") "phone" else "pc",
+                            ip = o.str("ip"),
+                            wakePort = o.int("wakePort"),
+                            mac = o.str("mac"),
+                        )
                     }
                 }
             }.getOrDefault(emptyList())
@@ -367,7 +388,8 @@ object DezzyConnect {
         val ids = peers.mapTo(HashSet()) { it.id }
         _devices.value = known.map {
             val avail = isAvailable(it.id)
-            Device(it.id, it.name, it.kind, avail, it.id in ids, if (avail) seen[it.id]?.now else null)
+            val wakeable = !avail && it.kind == "pc" && (it.ip != null || it.mac != null)
+            Device(it.id, it.name, it.kind, avail, it.id in ids, if (avail) seen[it.id]?.now else null, canWake = wakeable)
         }
         _peers.value = peers
         _peer.value = peers.firstOrNull()
@@ -382,7 +404,11 @@ object DezzyConnect {
 
     private fun remember(device: Known) {
         val old = known.firstOrNull { it.id == device.id }
-        val merged = if (device.ip == null) device.copy(ip = old?.ip) else device
+        val merged = device.copy(
+            ip = device.ip ?: old?.ip,
+            wakePort = device.wakePort ?: old?.wakePort,
+            mac = device.mac ?: old?.mac,
+        )
         if (old == merged) return
         known = (listOf(merged) + known.filter { it.id != device.id }).take(MAX_DEVICES)
         saveKnown()
@@ -396,6 +422,8 @@ object DezzyConnect {
                     put("name", k.name)
                     put("kind", k.kind)
                     k.ip?.let { put("ip", it) }
+                    k.wakePort?.let { put("wakePort", it) }
+                    k.mac?.let { put("mac", it) }
                 }
             },
         )
@@ -552,8 +580,10 @@ object DezzyConnect {
         val name = d.str("name")?.trim()?.take(60)?.ifBlank { null } ?: if (kind == "phone") "Móvil" else "Ordenador"
         val t = d.str("t")
         val now = if (t == "here") parseNow(d["now"]) else seen[id]?.now
+        val wakePort = d.int("wakePort")?.takeIf { it in 1..65535 }
+        val mac = d.str("mac")?.trim()?.takeIf { Regex("^([0-9a-fA-F]{2}[:-]){5}[0-9a-fA-F]{2}$").matches(it) }
         seen[id] = Seen(from, port, now(), now)
-        remember(Known(id, name, kind, from.hostAddress))
+        remember(Known(id, name, kind, from.hostAddress, wakePort, mac))
         if (t == "look") announce("here", from to fromPort)
         emitDevices()
     }
@@ -821,6 +851,72 @@ object DezzyConnect {
             ?: return drop(l, null)
         onSecure(l, msg)
         return !l.closed
+    }
+
+    /**
+     * Intenta despertar/iniciar Dezzy en una PC conocida que está en espera o con la app cerrada
+     * enviando un paquete «wake» cifrado (UDP 47830 / 47831) y Wake-on-LAN si se conoce la MAC,
+     * y luego abre la conexión en cuanto responda.
+     */
+    suspend fun wakeAndOpen(id: String): String? {
+        val target = withContext(logic) {
+            known.firstOrNull { it.id == id }
+        } ?: return "No disponible ahora"
+
+        withContext(logic) {
+            start()
+            val addr = target.ip?.let { runCatching { InetAddress.getByName(it) }.getOrNull() }
+            val wakePort = target.wakePort ?: WAKE_PORT
+            announce("wake", null)
+            if (addr != null) {
+                announce("wake", addr to PORT)
+                announce("wake", addr to wakePort)
+            }
+            target.mac?.let { mac ->
+                scope.launch(Dispatchers.IO) { sendWakeOnLan(mac) }
+            }
+        }
+
+        val until = now() + WAKE_WAIT_MS
+        var lastPing = now()
+        while (now() < until) {
+            if (withContext(logic) { isAvailable(id) }) {
+                return open(id)
+            }
+            if (now() - lastPing >= 1_500L) {
+                lastPing = now()
+                withContext(logic) {
+                    announce("look", null)
+                    target.ip?.let { ip ->
+                        runCatching { InetAddress.getByName(ip) }.getOrNull()?.let { addr ->
+                            announce("wake", addr to (target.wakePort ?: WAKE_PORT))
+                            announce("look", addr to PORT)
+                        }
+                    }
+                }
+            }
+            delay(250)
+        }
+        return "No se pudo iniciar Dezzy en ${target.name}. Revisa que la PC esté encendida y con el servicio en segundo plano activo."
+    }
+
+    private fun sendWakeOnLan(macStr: String) {
+        val clean = macStr.replace(":", "").replace("-", "")
+        if (clean.length != 12) return
+        val macBytes = runCatching { clean.hexToBytes() }.getOrNull() ?: return
+        val packet = ByteArray(6 + 16 * macBytes.size)
+        for (i in 0 until 6) packet[i] = 0xFF.toByte()
+        for (i in 6 until packet.size step macBytes.size) {
+            macBytes.copyInto(packet, destinationOffset = i)
+        }
+        runCatching {
+            DatagramSocket().use { sock ->
+                sock.broadcast = true
+                for (bcast in broadcastTargets()) {
+                    runCatching { sock.send(DatagramPacket(packet, packet.size, bcast, 9)) }
+                }
+            }
+        }
     }
 
     /**

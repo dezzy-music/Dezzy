@@ -57,9 +57,12 @@ class CastSessionController(
     data class ResolvedStream(
         val url: String,
         val mimeType: String?,
+        val isVideo: Boolean = false,
     )
 
     companion object {
+        const val UI_NAMESPACE = "urn:x-cast:com.dezzy.music.ui"
+
         /** customData key the web receiver reads to show lyrics without hitting LRCLIB. */
         private const val CUSTOM_DATA_LYRICS = "dezzyLyrics"
 
@@ -72,10 +75,16 @@ class CastSessionController(
         /** customData key with the song's canvas video URL (https): the receiver swaps the
          *  static artwork for this looping video, fullscreen. */
         private const val CUSTOM_DATA_CANVAS = "dezzyCanvas"
+
+        /** customData key telling the receiver if the current stream carries video. */
+        private const val CUSTOM_DATA_IS_VIDEO = "dezzyIsVideo"
     }
 
     /** Canvas video URL staged per mediaId, same lifecycle as [stagedLyrics]. */
     private val stagedCanvas = ConcurrentHashMap<String, String>()
+
+    /** Whether the staged stream for mediaId is a real music-video stream. */
+    private val stagedIsVideo = ConcurrentHashMap<String, Boolean>()
 
     /**
      * Lyrics staged per mediaId right before load; the converter runs synchronously inside
@@ -111,6 +120,9 @@ class CastSessionController(
                 }
                 stagedCanvas[mediaItem.mediaId]?.let { canvasUrl ->
                     runCatching { data.put(CUSTOM_DATA_CANVAS, canvasUrl) }
+                }
+                stagedIsVideo[mediaItem.mediaId]?.let { isVideo ->
+                    runCatching { data.put(CUSTOM_DATA_IS_VIDEO, isVideo) }
                 }
             }
             return queueItem
@@ -230,6 +242,7 @@ class CastSessionController(
             // Re-read appearance prefs on every load so a settings change on the phone is
             // reflected on the TV from the next track onward.
             stagedUiPrefsJson = runCatching { resolveUiPrefs() }.getOrNull()
+            stagedIsVideo[mediaMetadata.id] = resolved.isVideo
             withContext(Dispatchers.Main) {
                 if (!_isConnected.value) return@withContext
                 val item =
@@ -237,7 +250,7 @@ class CastSessionController(
                         .setMediaId(mediaMetadata.id)
                         .setUri(resolved.url)
                         // DefaultMediaItemConverter rejects items without a mimeType
-                        .setMimeType(resolved.mimeType ?: "audio/mp4")
+                        .setMimeType(resolved.mimeType ?: if (resolved.isVideo) "video/mp4" else "audio/mp4")
                         .setMediaMetadata(
                             androidx.media3.common.MediaMetadata.Builder()
                                 .setTitle(mediaMetadata.title)
@@ -307,6 +320,14 @@ class CastSessionController(
 
     fun stopCasting() {
         runCatching { castContext?.sessionManager?.endCurrentSession(true) }
+    }
+
+    /** Envía al instante el modo de pantalla o QR al receptor Chromecast sin recargar la pista. */
+    fun sendUiMessage(payloadJson: String) {
+        if (!_isConnected.value) return
+        runCatching {
+            castContext?.sessionManager?.currentCastSession?.sendMessage(UI_NAMESPACE, payloadJson)
+        }.onFailure { Timber.tag("Cast").w(it, "Failed sending UI message") }
     }
 
     fun release() {

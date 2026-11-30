@@ -167,6 +167,23 @@ val VideoPipEnabledKey = booleanPreferencesKey("videoPipEnabled")
 
 val CastVideoKey = booleanPreferencesKey("castVideo")
 
+val CastDisplayModeKey = stringPreferencesKey("castDisplayMode")
+
+val CastShowQrKey = booleanPreferencesKey("castShowQr")
+
+enum class CastDisplayMode(val wire: String) {
+    NOW_PLAYING("now_playing"),
+    LYRICS("lyrics"),
+    CANVAS("canvas"),
+    VIDEO("video"),
+    ;
+
+    companion object {
+        fun fromWire(value: String?): CastDisplayMode =
+            entries.firstOrNull { it.wire == value } ?: NOW_PLAYING
+    }
+}
+
 
 
 enum class VideoQuality(val maxHeight: Int) {

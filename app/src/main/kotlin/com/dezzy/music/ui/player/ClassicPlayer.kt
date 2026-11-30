@@ -116,8 +116,6 @@ import com.dezzy.music.LocalDatabase
 import com.dezzy.music.LocalDownloadUtil
 import com.dezzy.music.LocalPlayerConnection
 import com.dezzy.music.R
-import com.dezzy.music.connect.ConnectState
-import com.dezzy.music.connect.LinerConnectManager
 import com.dezzy.music.ui.component.glass.DezzyGlassSurfaceButton
 import com.dezzy.music.extensions.togglePlayPause
 import com.dezzy.music.extensions.toggleRepeatMode
@@ -127,6 +125,7 @@ import com.dezzy.music.playback.ExoDownloadService
 import com.dezzy.music.ui.component.BottomSheetState
 import com.dezzy.music.ui.component.ConnectDeviceBottomSheet
 import com.dezzy.music.ui.component.ShareBottomSheet
+import com.dezzy.music.ui.component.rememberActiveDeviceSummary
 import com.dezzy.music.ui.menu.AddToPlaylistDialog
 import com.dezzy.music.ui.menu.EqualizerDialog
 import com.dezzy.music.ui.menu.TempoPitchDialog
@@ -182,10 +181,9 @@ fun ClassicPlayer(
     val colorScheme = MaterialTheme.colorScheme
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
-    // ---- Dispositivo activo (Liner Connect) ----
-    val linerManager = remember { LinerConnectManager.getInstance(context) }
-    val linerConnState by linerManager.connectionState.collectAsState()
-    val isConnectedToDesktop = linerConnState == ConnectState.CONNECTED
+    // ---- Dispositivo activo (Dezzy Connect / Cast / Liner) ----
+    val deviceSummary = rememberActiveDeviceSummary(idleIcon = R.drawable.speaker)
+    val isConnectedToDesktop = deviceSummary.isRemoteActive
     var showDevicePicker by remember { mutableStateOf(false) }
     var showDjSheet by remember { mutableStateOf(false) }
 
@@ -581,8 +579,8 @@ fun ClassicPlayer(
                 modifier = Modifier.weight(1f),
             )
             ClassicActionButton(
-                iconRes = R.drawable.speaker,
-                label = "Dispositivos",
+                iconRes = deviceSummary.iconRes,
+                label = if (isConnectedToDesktop) deviceSummary.label else "Dispositivos",
                 active = isConnectedToDesktop,
                 onClick = { showDevicePicker = true },
                 modifier = Modifier.weight(1f),

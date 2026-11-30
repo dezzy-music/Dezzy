@@ -6,6 +6,12 @@
 
 package com.dezzy.music.ui.component
 
+import android.content.Context
+import android.media.AudioDeviceCallback
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
+import android.os.Handler
+import android.os.Looper
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
@@ -31,18 +37,178 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.mediarouter.media.MediaRouteSelector
 import androidx.mediarouter.media.MediaRouter
+import com.dezzy.music.LocalPlayerConnection
 import com.dezzy.music.R
+import com.dezzy.music.connect.ConnectState
 import com.dezzy.music.connect.DezzyConnect
 import com.dezzy.music.connect.DezzyConnectSession
+import com.dezzy.music.connect.LinerConnectManager
 import com.dezzy.music.playback.cast.CastOptionsProvider
 import com.dezzy.music.ui.component.glass.DezzyIconButton
 import com.google.android.gms.cast.CastMediaControlIntent
+import kotlinx.coroutines.flow.MutableStateFlow
+
+/**
+ * Estado unificado del dispositivo de reproducción activo en toda la app:
+ * Google Cast, Dezzy Connect, Liner Connect (legado) o salida local.
+ */
+data class ActiveDeviceSummary(
+    val label: String,
+    val isRemoteActive: Boolean,
+    val isCasting: Boolean,
+    val isDezzyConnect: Boolean,
+    val isLinerConnect: Boolean,
+    val remotePeerPlaying: Boolean,
+    val iconRes: Int,
+)
+
+private fun currentBluetoothOutputName(context: Context): String? {
+    val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return null
+    return am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+        .firstOrNull {
+            it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
+                it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
+                it.type == 26 || // TYPE_BLE_HEADSET
+                it.type == 27 // TYPE_BLE_SPEAKER
+        }
+        ?.productName
+        ?.toString()
+        ?.takeIf { it.isNotBlank() }
+}
+
+@Composable
+fun rememberActiveDeviceSummary(
+    defaultPhoneLabel: String? = null,
+    includeBluetoothLabel: Boolean = false,
+    idleIcon: Int = R.drawable.devices,
+): ActiveDeviceSummary {
+    val context = LocalContext.current
+    val playerConnection = LocalPlayerConnection.current
+    val castName = rememberCastingRouteName()
+    val wifiCastConnected by remember(playerConnection) {
+        playerConnection?.wifiCastConnected ?: MutableStateFlow(false)
+    }.collectAsState()
+    val wifiCastLabel by remember(playerConnection) {
+        playerConnection?.wifiCastLabel ?: MutableStateFlow<String?>(null)
+    }.collectAsState()
+    val dzRole by DezzyConnectSession.role.collectAsState()
+    val dzMembers by DezzyConnectSession.members.collectAsState()
+    val dzHub by DezzyConnectSession.hub.collectAsState()
+    val dzDevices by DezzyConnect.devices.collectAsState()
+
+    val linerManager = remember(context) { LinerConnectManager.getInstance(context) }
+    val linerState by linerManager.connectionState.collectAsState()
+    val linerName by linerManager.connectedDeviceName.collectAsState()
+    val desktopName = linerName?.takeIf { linerState == ConnectState.CONNECTED && it.isNotBlank() }
+
+    val phoneName = remember(context, defaultPhoneLabel) {
+        defaultPhoneLabel ?: LinerConnectManager.getExactPhoneDeviceName(context)
+    }
+
+    var btOutputName by remember(context, includeBluetoothLabel) {
+        mutableStateOf(if (includeBluetoothLabel) currentBluetoothOutputName(context) else null)
+    }
+    if (includeBluetoothLabel) {
+        DisposableEffect(context) {
+            val am = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            val cb = object : AudioDeviceCallback() {
+                override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>?) {
+                    btOutputName = currentBluetoothOutputName(context)
+                }
+
+                override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>?) {
+                    btOutputName = currentBluetoothOutputName(context)
+                }
+            }
+            am.registerAudioDeviceCallback(cb, Handler(Looper.getMainLooper()))
+            btOutputName = currentBluetoothOutputName(context)
+            onDispose { am.unregisterAudioDeviceCallback(cb) }
+        }
+    }
+
+    val remotePeerPlaying = castName == null &&
+        !wifiCastConnected &&
+        dzRole == null &&
+        desktopName == null &&
+        dzDevices.any { it.available && it.now?.playing == true }
+
+    return when {
+        castName != null -> ActiveDeviceSummary(
+            label = castName,
+            isRemoteActive = true,
+            isCasting = true,
+            isDezzyConnect = false,
+            isLinerConnect = false,
+            remotePeerPlaying = false,
+            iconRes = R.drawable.cast_connected,
+        )
+
+        wifiCastConnected -> ActiveDeviceSummary(
+            label = wifiCastLabel ?: "Pantalla Wi-Fi",
+            isRemoteActive = true,
+            isCasting = true,
+            isDezzyConnect = false,
+            isLinerConnect = false,
+            remotePeerPlaying = false,
+            iconRes = R.drawable.cast_connected,
+        )
+
+        dzRole != null -> {
+            val hostMember = dzMembers.firstOrNull { it.host } ?: dzMembers.firstOrNull()
+            val dzLabel = when (dzRole) {
+                DezzyConnectSession.Role.REMOTE -> hostMember?.name ?: "Otro dispositivo"
+                DezzyConnectSession.Role.LEADER -> when (dzMembers.size) {
+                    0 -> phoneName
+                    1 -> "$phoneName + ${dzMembers.first().name}"
+                    else -> "$phoneName + ${dzMembers.size}"
+                }
+                DezzyConnectSession.Role.FOLLOWER -> dzHub?.name?.let { "Con $it" } ?: "En grupo"
+                DezzyConnectSession.Role.HOST -> dzHub?.name?.let { "Controla $it" } ?: phoneName
+                null -> phoneName
+            }
+            val dzIcon = if (dzRole == DezzyConnectSession.Role.REMOTE && dzMembers.size <= 1) {
+                if (hostMember?.kind == "phone") R.drawable.smartphone else R.drawable.desktop_windows
+            } else {
+                R.drawable.devices
+            }
+            ActiveDeviceSummary(
+                label = dzLabel,
+                isRemoteActive = true,
+                isCasting = false,
+                isDezzyConnect = true,
+                isLinerConnect = false,
+                remotePeerPlaying = false,
+                iconRes = dzIcon,
+            )
+        }
+
+        desktopName != null -> ActiveDeviceSummary(
+            label = desktopName,
+            isRemoteActive = true,
+            isCasting = false,
+            isDezzyConnect = false,
+            isLinerConnect = true,
+            remotePeerPlaying = false,
+            iconRes = R.drawable.desktop_windows,
+        )
+
+        else -> ActiveDeviceSummary(
+            label = btOutputName ?: phoneName,
+            isRemoteActive = false,
+            isCasting = false,
+            isDezzyConnect = false,
+            isLinerConnect = false,
+            remotePeerPlaying = remotePeerPlaying,
+            iconRes = if (btOutputName != null) R.drawable.bluetooth else idleIcon,
+        )
+    }
+}
 
 /**
  * Botón único de dispositivos de los reproductores: abre «Conectar a un dispositivo»,
  * donde están tus otros Dezzy, los Chromecast, Bluetooth y Escuchar juntos.
- * Sustituye al botón suelto de Cast. Mientras se transmite a un Chromecast el icono
- * cambia a «cast_connected» y se pinta con [activeTint].
+ * Refleja el estado activo de Cast, Dezzy Connect o Liner Connect con [activeTint]
+ * y muestra un punto de aviso cuando otro Dezzy de tu red está reproduciendo.
  */
 @Composable
 fun DevicesButton(
@@ -54,28 +220,38 @@ fun DevicesButton(
     /** Icono en reposo (sin emitir); el estilo Mínimo pasa su versión de trazo fino. */
     idleIcon: Int = R.drawable.devices,
 ) {
-    val casting = rememberIsCasting()
-    val dzDevices by DezzyConnect.devices.collectAsState()
-    val dzRole by DezzyConnectSession.role.collectAsState()
-    val remotePlaying = !casting && dzRole == null && dzDevices.any { it.available && it.now?.playing == true }
+    val summary = rememberActiveDeviceSummary(idleIcon = idleIcon)
     var showSheet by remember { mutableStateOf(false) }
+
+    val resolvedTint = if (summary.isRemoteActive) activeTint else tint
+    val iconToShow = if (summary.isCasting) R.drawable.cast_connected else idleIcon
+    val dotColor = when {
+        summary.isDezzyConnect || summary.isLinerConnect ->
+            if (activeTint != tint) activeTint else MaterialTheme.colorScheme.primary
+        summary.remotePeerPlaying -> MaterialTheme.colorScheme.primary
+        else -> null
+    }
 
     DezzyIconButton(onClick = { showSheet = true }, modifier = modifier) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
-                painter = painterResource(if (casting) R.drawable.cast_connected else idleIcon),
-                contentDescription = "Conectar a un dispositivo",
-                tint = if (casting) activeTint else tint,
+                painter = painterResource(iconToShow),
+                contentDescription = if (summary.isRemoteActive) {
+                    "Conectar a un dispositivo · ${summary.label}"
+                } else {
+                    "Conectar a un dispositivo"
+                },
+                tint = resolvedTint,
                 modifier = Modifier.size(iconSize),
             )
-            if (remotePlaying) {
+            if (dotColor != null) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .offset(x = 2.dp, y = (-2).dp)
                         .size(7.dp)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary),
+                        .background(dotColor),
                 )
             }
         }

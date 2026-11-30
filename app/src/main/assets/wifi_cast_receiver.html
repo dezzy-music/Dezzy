@@ -1,0 +1,1713 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Dezzy Cast Receiver</title>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..900&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+
+    :root {
+      --accent: #ED5564;
+      --accent2: #c144b8;
+      --fg: #ffffff;
+      --fg-dim: rgba(255,255,255,0.74);
+      --fg-faint: rgba(255,255,255,0.34);
+      --track-bg: rgba(255,255,255,0.20);
+      --text-shadow: 0 2px 14px rgba(0,0,0,0.55);
+      --safe-x: clamp(18px, 5vw, 72px);
+      --safe-y: clamp(16px, 5vh, 56px);
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #0c0c0f;
+      font-family: 'Roboto Flex', 'Google Sans', 'Roboto', system-ui, sans-serif;
+      overflow: hidden;
+      color: var(--fg);
+      user-select: none;
+    }
+
+    /* ── Reproductores de video reales (Chromecast CAF y Wi-Fi local) ── */
+    cast-media-player {
+      display: none;
+      --background-image: none;
+      --splash-image: none;
+      --playback-logo-image: none;
+      --controls-display: none;
+    }
+    cast-media-player.video-active {
+      display: block !important;
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 14;
+      background: #000;
+    }
+    #wifi-video {
+      display: none;
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      object-fit: contain;
+      z-index: 14;
+      background: #000;
+    }
+    #wifi-video.video-active {
+      display: block;
+    }
+
+    /* ── Fondos ── */
+    #bg {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at 25% 40%, #2a1420 0%, #0c0c0f 75%);
+      transition: background 1s ease;
+      z-index: 0;
+    }
+    #bg-image {
+      position: fixed;
+      inset: -8%;
+      width: 116%;
+      height: 116%;
+      object-fit: cover;
+      filter: blur(48px) brightness(0.45) saturate(1.25);
+      display: none;
+      z-index: 0;
+    }
+    #bg-veil {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(120deg, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0.55) 100%);
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* ── Pantalla de espera ── */
+    #idle-screen {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: var(--safe-y) var(--safe-x);
+      z-index: 30;
+      background: radial-gradient(circle at 50% 40%, #2a1420 0%, #0c0c0f 72%);
+      transition: opacity 0.55s ease;
+      text-align: center;
+    }
+    #idle-screen.hidden { opacity: 0; pointer-events: none; }
+    #idle-logo {
+      width: clamp(72px, 16vmin, 148px);
+      height: clamp(72px, 16vmin, 148px);
+      border-radius: clamp(18px, 3.6vmin, 34px);
+      box-shadow: 0 0 8vh rgba(237, 85, 100, 0.45);
+      animation: pulse 2.4s ease-in-out infinite;
+    }
+    #idle-title { margin-top: 2.8vh; font-size: clamp(28px, 5vmin, 52px); font-weight: 800; letter-spacing: 0.02em; }
+    #idle-subtitle { margin-top: 1vh; color: #b9b3b6; font-size: clamp(15px, 2.4vmin, 26px); }
+    #idle-clock {
+      position: absolute; bottom: var(--safe-y);
+      font-size: clamp(20px, 4vmin, 42px); font-weight: 300; letter-spacing: 0.04em;
+      color: rgba(255,255,255,0.58); font-variant-numeric: tabular-nums;
+    }
+    @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+
+    /* ── Contenedor principal ── */
+    #now-playing {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      opacity: 0;
+      transition: opacity 0.5s ease;
+      pointer-events: none;
+    }
+    #now-playing.visible { opacity: 1; pointer-events: auto; }
+
+    /* Botón de desbloqueo de audio (sólo navegadores TV/PC si bloquean autoplay con audio) */
+    #unmute-btn {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 40;
+      display: none;
+      align-items: center;
+      gap: 12px;
+      padding: 16px 28px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.28);
+      background: rgba(15,15,20,0.86);
+      backdrop-filter: blur(16px);
+      color: #fff;
+      font-size: clamp(16px, 2.4vmin, 24px);
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 12px 36px rgba(0,0,0,0.55);
+    }
+    #unmute-btn.show { display: flex; }
+
+    /* ── Avisos y QR globales (encima de cualquier modo, incluido video) ── */
+    #c-toast {
+      position: fixed;
+      z-index: 25;
+      top: var(--safe-y);
+      left: var(--safe-x);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 18px 10px 12px;
+      border-radius: 999px;
+      background: rgba(10,10,14,0.62);
+      -webkit-backdrop-filter: blur(16px);
+      backdrop-filter: blur(16px);
+      font-size: clamp(13px, 2vmin, 22px);
+      font-weight: 600;
+      color: #fff;
+      opacity: 0;
+      transform: translateY(-10px);
+      transition: opacity 0.45s ease, transform 0.45s ease;
+      pointer-events: none;
+    }
+    #c-toast.show { opacity: 1; transform: none; }
+    #c-toast svg { width: clamp(16px, 2.4vmin, 24px); height: clamp(16px, 2.4vmin, 24px); fill: var(--accent); flex: none; }
+
+    #c-room {
+      position: fixed;
+      z-index: 25;
+      top: var(--safe-y);
+      right: var(--safe-x);
+      display: flex;
+      align-items: center;
+      gap: clamp(10px, 1.4vw, 20px);
+      padding: clamp(10px, 1.4vh, 16px);
+      padding-left: clamp(14px, 1.8vw, 24px);
+      border-radius: clamp(14px, 2vh, 22px);
+      background: rgba(10,10,14,0.65);
+      -webkit-backdrop-filter: blur(16px);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: #fff;
+    }
+    #c-room[hidden] { display: none !important; }
+    .c-room-text { display: flex; flex-direction: column; gap: 3px; text-align: right; }
+    .c-room-text b { font-size: clamp(13px, 2.1vmin, 22px); font-weight: 800; }
+    .c-room-text span { font-size: clamp(11px, 1.7vmin, 18px); color: rgba(255,255,255,0.78); }
+    #c-room-code { font-family: ui-monospace, 'Roboto Mono', monospace; letter-spacing: 0.08em; font-weight: 700; color: #fff !important; }
+    #c-room-qr-wrap {
+      width: clamp(68px, 12vmin, 132px);
+      height: clamp(68px, 12vmin, 132px);
+      padding: 6px;
+      background: #fff;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      flex: none;
+    }
+    #c-room-qr-img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; display: none; }
+    #c-room-qr-canvas { width: 100%; height: 100%; image-rendering: pixelated; display: none; }
+
+    #c-paused {
+      position: fixed;
+      z-index: 24;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.94);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: clamp(12px, 2vh, 20px) clamp(22px, 3vw, 36px);
+      border-radius: 999px;
+      background: rgba(10,10,14,0.65);
+      -webkit-backdrop-filter: blur(16px);
+      backdrop-filter: blur(16px);
+      font-size: clamp(18px, 3.2vmin, 34px);
+      font-weight: 800;
+      color: #fff;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+    #c-paused svg { width: clamp(22px, 3.6vmin, 36px); height: clamp(22px, 3.6vmin, 36px); fill: #fff; }
+    #now-playing.paused #c-paused { opacity: 1; transform: translate(-50%, -50%); }
+
+    /* ── Barra de progreso compartida (con todos los estilos) ── */
+    #progress-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: clamp(10px, 1.4vw, 20px);
+    }
+    .time-label {
+      font-size: clamp(12px, 2vmin, 22px);
+      color: var(--fg-dim);
+      font-variant-numeric: tabular-nums;
+      min-width: 3.4em;
+    }
+    #progress-track {
+      position: relative;
+      flex: 1;
+      height: clamp(5px, 0.8vh, 10px);
+      border-radius: 999px;
+      background: var(--track-bg);
+      overflow: hidden;
+    }
+    #progress-fill {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 0%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      transition: width 0.35s linear;
+    }
+    .slider-thick #progress-track { height: clamp(10px, 1.6vh, 18px); }
+    .slider-capsule #progress-track { height: clamp(12px, 2vh, 22px); }
+    .slider-neon #progress-track { overflow: visible; }
+    .slider-neon #progress-fill { box-shadow: 0 0 1.4vh var(--accent), 0 0 3vh var(--accent); }
+    .slider-wavy #progress-track { height: clamp(14px, 2.2vh, 24px); background: none; }
+    .slider-wavy #progress-track::before {
+      content: ''; position: absolute; inset: 0; background: var(--track-bg);
+      -webkit-mask-image: var(--wave-mask); mask-image: var(--wave-mask);
+      -webkit-mask-repeat: repeat-x; mask-repeat: repeat-x;
+      -webkit-mask-size: auto 100%; mask-size: auto 100%;
+    }
+    .slider-wavy #progress-fill {
+      -webkit-mask-image: var(--wave-mask); mask-image: var(--wave-mask);
+      -webkit-mask-repeat: repeat-x; mask-repeat: repeat-x;
+      -webkit-mask-size: auto 100%; mask-size: auto 100%;
+      animation: wavePhase 1.6s linear infinite;
+    }
+    @keyframes wavePhase {
+      from { -webkit-mask-position-x: 0; mask-position-x: 0; }
+      to   { -webkit-mask-position-x: 4.8vh; mask-position-x: 4.8vh; }
+    }
+    .slider-dotted #progress-track { height: 1.4vh; background: none; }
+    .slider-dotted #progress-track::before, .slider-dotted #progress-fill {
+      -webkit-mask-image: radial-gradient(circle, #000 42%, transparent 46%);
+      mask-image: radial-gradient(circle, #000 42%, transparent 46%);
+      -webkit-mask-size: 1.4vh 1.4vh; mask-size: 1.4vh 1.4vh;
+      -webkit-mask-repeat: repeat-x; mask-repeat: repeat-x;
+    }
+    .slider-dotted #progress-track::before { content: ''; position: absolute; inset: 0; background: var(--track-bg); }
+    .slider-double #progress-track { height: 1.6vh; background: none; }
+    .slider-double #progress-track::before {
+      content: ''; position: absolute; inset: 0; background: var(--track-bg);
+      -webkit-mask-image: linear-gradient(#000 0 28%, transparent 28% 72%, #000 72% 100%);
+      mask-image: linear-gradient(#000 0 28%, transparent 28% 72%, #000 72% 100%);
+    }
+    .slider-double #progress-fill {
+      -webkit-mask-image: linear-gradient(#000 0 28%, transparent 28% 72%, #000 72% 100%);
+      mask-image: linear-gradient(#000 0 28%, transparent 28% 72%, #000 72% 100%);
+    }
+    .slider-waveform #progress-track { height: 3vh; background: none; display: flex; align-items: center; gap: 2px; }
+    .slider-waveform #progress-fill { display: none; }
+    .wf-bar { flex: 1; background: var(--track-bg); border-radius: 1px; transition: background 0.3s ease; }
+    .wf-bar.on { background: var(--accent); }
+    .slider-shootingstar #progress-track { overflow: visible; height: 0.55vh; }
+    .slider-shootingstar #progress-fill { background: linear-gradient(90deg, transparent 0%, var(--accent) 55%, #ffffff 100%); }
+    .slider-shootingstar #progress-fill::after {
+      content: ''; position: absolute; right: -0.9vh; top: 50%; width: 1.8vh; height: 1.8vh; margin-top: -0.9vh;
+      border-radius: 50%; background: #fff; box-shadow: 0 0 1.2vh #fff, 0 0 2.6vh var(--accent);
+    }
+    .slider-aurora #progress-track { height: clamp(8px, 1.4vh, 16px); }
+    .slider-aurora #progress-fill {
+      background: linear-gradient(90deg, #34e89e, #4facfe, #b06ab3, #34e89e);
+      background-size: 300% 100%; animation: auroraFlow 6s linear infinite;
+    }
+    @keyframes auroraFlow { from { background-position: 0% 0; } to { background-position: 300% 0; } }
+
+    /* ── Elementos comunes de pista / chip ── */
+    #artwork-wrap {
+      position: relative;
+      overflow: hidden;
+      background: #141418;
+    }
+    #artwork, #canvas-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: filter 0.6s ease;
+    }
+    #canvas-video { display: none; }
+    #artwork-wrap.has-canvas #canvas-video { display: block; }
+    #artwork-wrap.has-canvas #artwork { display: none; }
+    #now-playing.paused #artwork,
+    #now-playing.paused #canvas-video { filter: brightness(0.45) saturate(0.8); }
+
+    #c-chip {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px 6px 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.12);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+      font-size: clamp(12px, 1.9vmin, 20px);
+      font-weight: 700;
+      color: #fff;
+    }
+    #c-chip img { width: clamp(18px, 2.8vmin, 30px); height: clamp(18px, 2.8vmin, 30px); border-radius: 6px; }
+
+    /* =========================================================================
+       MODO 1: AHORA SUENA (now_playing) — Carátula grande + info + verso actual
+       ========================================================================= */
+    #stage-grid {
+      position: absolute;
+      inset: 0;
+      padding: var(--safe-y) var(--safe-x);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(24px, 4.5vw, 68px);
+      z-index: 4;
+    }
+    #now-playing[data-mode="now_playing"] #stage-grid {
+      display: flex;
+    }
+    #np-left {
+      flex: 0 0 auto;
+      width: min(40vw, 62vh, 520px);
+      display: flex;
+      justify-content: center;
+    }
+    #now-playing[data-mode="now_playing"] #artwork-wrap {
+      width: 100%;
+      aspect-ratio: 1;
+      border-radius: clamp(14px, 2.4vmin, 28px);
+      box-shadow: 0 24px 64px rgba(0,0,0,0.58);
+    }
+    #np-right {
+      flex: 1 1 0;
+      min-width: 0;
+      max-width: 720px;
+      display: flex;
+      flex-direction: column;
+      gap: clamp(10px, 1.8vh, 22px);
+    }
+    .np-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: clamp(11px, 1.6vmin, 16px);
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      color: var(--accent);
+      text-transform: uppercase;
+    }
+    .eq-bars { display: inline-flex; gap: 3px; align-items: flex-end; height: 1em; }
+    .eq-bars i { width: 3px; background: var(--accent); animation: eqPulse 0.9s ease-in-out infinite alternate; border-radius: 2px; }
+    .eq-bars i:nth-child(2) { animation-delay: 0.25s; }
+    .eq-bars i:nth-child(3) { animation-delay: 0.55s; }
+    #now-playing.paused .eq-bars i { animation-play-state: paused; height: 30%; }
+    @keyframes eqPulse { from { height: 25%; } to { height: 100%; } }
+
+    #np-title {
+      font-size: clamp(24px, 4.8vmin, 64px);
+      font-weight: 800;
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+      color: var(--fg);
+      text-shadow: var(--text-shadow);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    #np-artist {
+      font-size: clamp(15px, 2.6vmin, 32px);
+      font-weight: 500;
+      color: var(--fg-dim);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #np-lyric {
+      font-size: clamp(15px, 2.4vmin, 28px);
+      font-weight: 700;
+      color: rgba(255,255,255,0.92);
+      min-height: 1.3em;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .np-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 4px;
+    }
+
+    @media (max-aspect-ratio: 1/1) {
+      #now-playing[data-mode="now_playing"] #stage-grid {
+        flex-direction: column;
+        text-align: center;
+        gap: clamp(16px, 3vh, 28px);
+      }
+      #np-left { width: min(64vw, 38vh); }
+      #np-right { width: 100%; align-items: center; }
+      .np-foot { justify-content: center; }
+    }
+
+    /* =========================================================================
+       MODO 2: LETRA A PANTALLA COMPLETA (lyrics)
+       ========================================================================= */
+    #lyrics-stage {
+      position: absolute;
+      inset: 0;
+      padding: var(--safe-y) var(--safe-x);
+      display: none;
+      flex-direction: column;
+      gap: clamp(12px, 2.2vh, 24px);
+      z-index: 5;
+    }
+    #now-playing[data-mode="lyrics"] #lyrics-stage {
+      display: flex;
+    }
+    #l-head {
+      display: flex;
+      align-items: center;
+      gap: clamp(10px, 1.4vw, 18px);
+      flex: none;
+    }
+    #l-thumb {
+      width: clamp(44px, 7vmin, 72px);
+      height: clamp(44px, 7vmin, 72px);
+      border-radius: 10px;
+      object-fit: cover;
+      background: #222;
+      flex: none;
+    }
+    #l-thumb:not([src]) { visibility: hidden; }
+    #l-meta { flex: 1; min-width: 0; }
+    #l-title { font-size: clamp(16px, 2.6vmin, 28px); font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #l-artist { font-size: clamp(13px, 1.9vmin, 20px); color: var(--fg-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    #right-pane {
+      flex: 1 1 0;
+      min-height: 0;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 12%, black 88%, transparent 100%);
+      mask-image: linear-gradient(to bottom, transparent 0%, black 12%, black 88%, transparent 100%);
+    }
+    #lyrics-viewport {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      position: relative;
+    }
+    #lyrics-scroller {
+      will-change: transform;
+      padding: 26vh 0;
+      width: 100%;
+      transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .lyric-line {
+      font-size: clamp(22px, 4.2vmin, 52px);
+      font-weight: 800;
+      line-height: 1.32;
+      padding: clamp(8px, 1.3vh, 18px) 0;
+      color: var(--fg-faint);
+      overflow-wrap: break-word;
+      word-break: break-word;
+      transform-origin: center center;
+      transition: color 0.35s ease, transform 0.35s ease, opacity 0.35s ease, filter 0.35s ease;
+    }
+    .lyric-line.active {
+      color: var(--fg);
+      transform: scale(1.05);
+      text-shadow: var(--text-shadow);
+    }
+    .lyric-line.plain {
+      font-size: clamp(19px, 3.6vmin, 42px);
+      font-weight: 700;
+      line-height: 1.45;
+      padding: clamp(8px, 1.2vh, 14px) 16px;
+      border-radius: 12px;
+      color: var(--fg-dim);
+    }
+    .lyric-line.plain.active {
+      color: var(--fg);
+      background: rgba(255,255,255,0.12);
+    }
+    #lyrics-scroller { text-align: center; }
+    .align-left #lyrics-scroller { text-align: left; }
+    .align-left .lyric-line { transform-origin: left center; }
+    .align-right #lyrics-scroller { text-align: right; }
+    .align-right .lyric-line { transform-origin: right center; }
+
+    /* Estilos Lyrics V2 */
+    .lv2-liquid .lyric-line { filter: blur(2.5px); opacity: 0.38; }
+    .lv2-liquid .lyric-line.active { filter: blur(0); opacity: 1; }
+    .lv2-spotlight .lyric-line { color: rgba(255,255,255,0.16); }
+    .lv2-spotlight .lyric-line.active { color: #fff; text-shadow: 0 0 4vh rgba(255,255,255,0.5); }
+    .lv2-depth .lyric-line { transform: scale(0.92); opacity: 0.34; filter: blur(1.5px); }
+    .lv2-depth .lyric-line.active { transform: scale(1.07); opacity: 1; filter: blur(0); }
+    .lv2-chromatic .lyric-line.active { color: var(--accent); }
+    .lv2-minimal .lyric-line { opacity: 0.14; }
+    .lv2-minimal .lyric-line.active { opacity: 1; }
+
+    #no-lyrics {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      height: 100%;
+      color: var(--fg-dim);
+      text-align: center;
+    }
+    #no-lyrics svg { width: clamp(44px, 8vmin, 76px); height: clamp(44px, 8vmin, 76px); opacity: 0.55; }
+    #no-lyrics span { font-size: clamp(18px, 3vmin, 30px); font-weight: 600; }
+
+    /* =========================================================================
+       MODO 3: CANVAS A PANTALLA COMPLETA (canvas)
+       ========================================================================= */
+    #canvas-stage {
+      position: absolute;
+      inset: 0;
+      display: none;
+      z-index: 3;
+    }
+    #now-playing[data-mode="canvas"] #canvas-stage {
+      display: block;
+    }
+    #now-playing[data-mode="canvas"] #canvas-artwork-wrap {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background: #000;
+      overflow: hidden;
+    }
+    #canvas-artwork {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform-origin: 60% 40%;
+      animation: kenBurns 44s ease-in-out infinite alternate;
+      transition: filter 0.7s ease;
+    }
+    #canvas-bg-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+      transition: filter 0.7s ease;
+    }
+    #canvas-artwork-wrap.has-canvas #canvas-bg-video { display: block; }
+    #canvas-artwork-wrap.has-canvas #canvas-artwork { display: none; }
+    #now-playing.paused #canvas-artwork,
+    #now-playing.paused #canvas-bg-video { filter: brightness(0.42) saturate(0.8); }
+    @keyframes kenBurns {
+      from { transform: scale(1.04) translate(0, 0); }
+      to   { transform: scale(1.18) translate(-2.5%, 1.5%); }
+    }
+    #c-shade {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: linear-gradient(180deg,
+        rgba(0,0,0,0.35) 0%, rgba(0,0,0,0) 24%, rgba(0,0,0,0) 44%,
+        rgba(0,0,0,0.58) 68%, rgba(0,0,0,0.92) 100%);
+    }
+    #c-bottom {
+      position: absolute;
+      z-index: 2;
+      left: var(--safe-x);
+      right: var(--safe-x);
+      bottom: var(--safe-y);
+      display: flex;
+      flex-direction: column;
+      gap: clamp(12px, 2.4vh, 26px);
+      transform-origin: left bottom;
+      transition: transform 0.9s ease, opacity 0.9s ease;
+    }
+    #now-playing.calm #c-bottom { transform: scale(0.84); opacity: 0.85; }
+    #c-lyric {
+      font-size: clamp(20px, 4.4vmin, 52px);
+      font-weight: 800;
+      line-height: 1.15;
+      color: #fff;
+      text-shadow: 0 4px 24px rgba(0,0,0,0.7);
+      max-width: 82vw;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    #c-meta { display: flex; align-items: center; gap: clamp(12px, 1.8vw, 24px); }
+    #c-thumb {
+      width: clamp(52px, 9.5vmin, 96px);
+      height: clamp(52px, 9.5vmin, 96px);
+      flex: none;
+      object-fit: cover;
+      border-radius: 12px;
+      background: #222;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.5);
+    }
+    #c-thumb:not([src]) { visibility: hidden; }
+    .c-text { flex: 1; min-width: 0; }
+    #c-title {
+      font-size: clamp(20px, 4vmin, 48px);
+      font-weight: 800;
+      line-height: 1.1;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #c-artist {
+      margin-top: 4px;
+      font-size: clamp(14px, 2.3vmin, 26px);
+      color: rgba(255,255,255,0.78);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* =========================================================================
+       MODO 4: VIDEO A PANTALLA COMPLETA (video) — HUD encima del stream real
+       ========================================================================= */
+    #video-hud {
+      position: fixed;
+      inset: 0;
+      z-index: 18;
+      display: none;
+      pointer-events: none;
+    }
+    #now-playing[data-mode="video"] #video-hud {
+      display: block;
+    }
+    #v-shade {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0) 22%, rgba(0,0,0,0) 60%, rgba(0,0,0,0.86) 100%);
+      transition: opacity 0.6s ease;
+    }
+    #v-lyric {
+      position: absolute;
+      left: var(--safe-x);
+      right: var(--safe-x);
+      bottom: calc(var(--safe-y) + clamp(84px, 14vh, 140px));
+      text-align: center;
+      font-size: clamp(18px, 3.2vmin, 38px);
+      font-weight: 800;
+      color: #fff;
+      text-shadow: 0 3px 18px rgba(0,0,0,0.9);
+      transition: bottom 0.5s ease;
+    }
+    #v-bottom {
+      position: absolute;
+      left: var(--safe-x);
+      right: var(--safe-x);
+      bottom: var(--safe-y);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+    #now-playing.video-hud-hidden #v-shade,
+    #now-playing.video-hud-hidden #v-bottom {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    #now-playing.video-hud-hidden #v-lyric {
+      bottom: var(--safe-y);
+    }
+    .v-meta-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    #v-title { font-size: clamp(20px, 3.6vmin, 42px); font-weight: 800; color: #fff; text-shadow: 0 2px 12px rgba(0,0,0,0.85); }
+    #v-artist { font-size: clamp(14px, 2.2vmin, 24px); color: rgba(255,255,255,0.8); margin-top: 2px; }
+    .v-badge {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(94,224,180,0.2);
+      border: 1px solid rgba(94,224,180,0.45);
+      color: #c8ffec;
+      font-size: clamp(11px, 1.5vmin, 15px);
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <cast-media-player id="caf-player"></cast-media-player>
+  <video id="wifi-video" playsinline></video>
+
+  <div id="bg"></div>
+  <img id="bg-image" alt="" crossorigin="anonymous">
+  <div id="bg-veil"></div>
+
+  <button id="unmute-btn" type="button">
+    <span>▶</span>
+    <span>Pulsa OK o toca aquí para activar el sonido</span>
+  </button>
+
+  <div id="now-playing" data-mode="now_playing">
+    <!-- Toast & QR globales -->
+    <div id="c-toast">
+      <svg viewBox="0 0 24 24"><path d="M1 18v3h3c0-1.66-1.34-3-3-3zm0-4v2c2.76 0 5 2.24 5 5h2c0-3.87-3.13-7-7-7zm0-4v2c4.97 0 9 4.03 9 9h2c0-6.08-4.93-11-11-11zm20-7H3c-1.1 0-2 .9-2 2v3h2V5h18v14h-7v2h7c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/></svg>
+      <span id="c-toast-text"></span>
+    </div>
+
+    <div id="c-room" hidden>
+      <div class="c-room-text">
+        <b id="c-room-title">Escuchar juntos</b>
+        <span id="c-room-code"></span>
+        <span id="c-room-people"></span>
+      </div>
+      <div id="c-room-qr-wrap">
+        <img id="c-room-qr-img" alt="QR">
+        <canvas id="c-room-qr-canvas"></canvas>
+      </div>
+    </div>
+
+    <div id="c-paused">
+      <svg viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+      <span>En pausa</span>
+    </div>
+
+    <!-- MODO 1: Ahora suena -->
+    <div id="stage-grid">
+      <div id="np-left">
+        <div id="artwork-wrap">
+          <img id="artwork" alt="" crossorigin="anonymous" loading="eager">
+          <video id="canvas-video" muted autoplay loop playsinline></video>
+        </div>
+      </div>
+      <div id="np-right">
+        <div class="np-badge"><span class="eq-bars"><i></i><i></i><i></i></span><span>Sonando</span></div>
+        <div id="np-title"></div>
+        <div id="np-artist"></div>
+        <div id="np-lyric"></div>
+        <div id="np-progress-slot"></div>
+        <div class="np-foot">
+          <div id="c-chip"><img src="data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20960%20960%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23ED5564%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23c144b8%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22960%22%20height%3D%22960%22%20rx%3D%22200%22%20fill%3D%22url(%23g)%22%2F%3E%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M354%2C673L480%2C597L606%2C674L573%2C530L684%2C434L538%2C421L480%2C285L422%2C420L276%2C433L387%2C530L354%2C673ZM233%2C840L298%2C559L80%2C370L368%2C345L480%2C80L592%2C345L880%2C370L662%2C559L727%2C840L480%2C691L233%2C840Z%22%2F%3E%3C%2Fsvg%3E" alt="">Dezzy</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODO 2: Letra a pantalla completa -->
+    <div id="lyrics-stage">
+      <div id="l-head">
+        <img id="l-thumb" alt="">
+        <div id="l-meta">
+          <div id="l-title"></div>
+          <div id="l-artist"></div>
+        </div>
+      </div>
+      <div id="right-pane">
+        <div id="lyrics-viewport"><div id="lyrics-scroller"></div></div>
+        <div id="no-lyrics">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+          <span>No se encontraron letras para esta canción</span>
+        </div>
+      </div>
+      <div id="l-progress-slot"></div>
+    </div>
+
+    <!-- MODO 3: Canvas a pantalla completa -->
+    <div id="canvas-stage">
+      <div id="canvas-artwork-wrap">
+        <img id="canvas-artwork" alt="" crossorigin="anonymous" loading="eager">
+        <video id="canvas-bg-video" muted autoplay loop playsinline></video>
+      </div>
+      <div id="c-shade"></div>
+      <div id="c-bottom">
+        <div id="c-lyric"></div>
+        <div id="c-meta">
+          <img id="c-thumb" alt="">
+          <div class="c-text">
+            <div id="c-title"></div>
+            <div id="c-artist"></div>
+          </div>
+          <div id="c-chip-slot"></div>
+        </div>
+        <div id="c-progress-slot"></div>
+      </div>
+    </div>
+
+    <!-- MODO 4: Video HUD (encima de cast-media-player o wifi-video) -->
+    <div id="video-hud">
+      <div id="v-shade"></div>
+      <div id="v-lyric"></div>
+      <div id="v-bottom">
+        <div class="v-meta-row">
+          <div style="min-width:0;flex:1">
+            <div id="v-title"></div>
+            <div id="v-artist"></div>
+          </div>
+          <div class="v-badge" id="v-badge">VIDEO</div>
+        </div>
+        <div id="v-progress-slot"></div>
+      </div>
+    </div>
+
+    <!-- Barra de progreso única movida dinámicamente al modo activo -->
+    <div id="progress-row">
+      <span class="time-label" id="time-current">0:00</span>
+      <div id="progress-track"><div id="progress-fill"></div></div>
+      <span class="time-label" id="time-total" style="text-align:right">0:00</span>
+    </div>
+  </div>
+
+  <div id="idle-screen">
+    <img id="idle-logo" src="data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20960%20960%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23ED5564%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23c144b8%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22960%22%20height%3D%22960%22%20rx%3D%22200%22%20fill%3D%22url(%23g)%22%2F%3E%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M354%2C673L480%2C597L606%2C674L573%2C530L684%2C434L538%2C421L480%2C285L422%2C420L276%2C433L387%2C530L354%2C673ZM233%2C840L298%2C559L80%2C370L368%2C345L480%2C80L592%2C345L880%2C370L662%2C559L727%2C840L480%2C691L233%2C840Z%22%2F%3E%3C%2Fsvg%3E" alt="Dezzy">
+    <div id="idle-title">Dezzy Cast</div>
+    <div id="idle-subtitle">Listo para reproducir música y video en tu pantalla</div>
+    <div id="idle-clock"></div>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    var $ = function (id) { return document.getElementById(id); };
+    var elBg = $('bg');
+    var elBgImage = $('bg-image');
+    var elVeil = $('bg-veil');
+    var elIdle = $('idle-screen');
+    var elNow = $('now-playing');
+    var elCaf = $('caf-player');
+    var elWifiVideo = $('wifi-video');
+    var elUnmute = $('unmute-btn');
+
+    var elArtWrap = $('artwork-wrap');
+    var elArt = $('artwork');
+    var elCanvas = $('canvas-video');
+    var elCanvasWrap = $('canvas-artwork-wrap');
+    var elCanvasArt = $('canvas-artwork');
+    var elCanvasBgVid = $('canvas-bg-video');
+
+    var elNpTitle = $('np-title');
+    var elNpArtist = $('np-artist');
+    var elNpLyric = $('np-lyric');
+    var elLThumb = $('l-thumb');
+    var elLTitle = $('l-title');
+    var elLArtist = $('l-artist');
+    var elRightPane = $('right-pane');
+    var elViewport = $('lyrics-viewport');
+    var elScroller = $('lyrics-scroller');
+    var elNoLyrics = $('no-lyrics');
+    var elCThumb = $('c-thumb');
+    var elCTitle = $('c-title');
+    var elCArtist = $('c-artist');
+    var elCLyric = $('c-lyric');
+    var elVTitle = $('v-title');
+    var elVArtist = $('v-artist');
+    var elVLyric = $('v-lyric');
+    var elVBadge = $('v-badge');
+
+    var elProgRow = $('progress-row');
+    var elCur = $('time-current');
+    var elTotal = $('time-total');
+    var elTrack = $('progress-track');
+    var elFill = $('progress-fill');
+    var elChip = $('c-chip');
+    var elToast = $('c-toast');
+    var elToastText = $('c-toast-text');
+    var elRoom = $('c-room');
+
+    var qs = new URLSearchParams(location.search);
+    var DEBUG = qs.has('debug');
+    var IS_WIFI_HOST = !DEBUG && (qs.has('wifi') || (location.protocol.indexOf('http') === 0 && !/vercel\.app$|localhost:0$/.test(location.hostname) && location.port === '47840'));
+    var UI_NAMESPACE = 'urn:x-cast:com.dezzy.music.ui';
+
+    (function () {
+      var safe = parseFloat(qs.get('safe'));
+      if (isFinite(safe) && safe >= 0 && safe <= 15) {
+        document.documentElement.style.setProperty('--safe-x', safe + 'vw');
+        document.documentElement.style.setProperty('--safe-y', safe + 'vh');
+      }
+      document.documentElement.style.setProperty(
+        '--wave-mask',
+        'url("data:image/svg+xml,' + encodeURIComponent(
+          "<svg xmlns='http://www.w3.org/2000/svg' width='48' height='24' viewBox='0 0 48 24'>" +
+          "<path d='M0 12 Q12 2 24 12 T48 12' fill='none' stroke='black' stroke-width='6' stroke-linecap='round'/></svg>"
+        ) + '")'
+      );
+    })();
+
+    // ---------- Estado ----------
+    var syncedLines = null;
+    var plainLines = null;
+    var lyricsToken = 0;
+    var activeIdx = -1;
+    var lastTrackKey = null;
+    var playerManager = null;
+    var paletteColors = null;
+    var paletteFromPhone = false;
+    var senderName = '';
+    var currentHasVideo = false;
+    var wifiDuration = 0;
+    var wifiState = null;
+    var requestedMode = qs.get('mode') || 'now_playing';
+    var showQr = qs.get('qr') !== '0';
+
+    var uiPrefs = {
+      lyricsAlign: 'CENTER',
+      lyricsV2: false,
+      lyricsV2Style: 'LIQUID_FLOW',
+      background: 'GRADIENT',
+      slider: 'Standard',
+      castMode: requestedMode,
+      showQr: showQr,
+      room: null,
+      qrUrl: null,
+      qrTitle: null,
+      qrSub: null,
+      qrImg: null,
+    };
+
+    // ---------- Modo visual & QR ----------
+    function effectiveMode() {
+      var m = uiPrefs.castMode || 'now_playing';
+      if (m === 'video' && !currentHasVideo) return 'canvas';
+      return (m === 'now_playing' || m === 'lyrics' || m === 'canvas' || m === 'video') ? m : 'now_playing';
+    }
+
+    var videoHudTimer = null;
+    function wakeVideoHud() {
+      elNow.classList.remove('video-hud-hidden');
+      if (videoHudTimer) clearTimeout(videoHudTimer);
+      if (!elNow.classList.contains('paused')) {
+        videoHudTimer = setTimeout(function () {
+          if (effectiveMode() === 'video' && !elNow.classList.contains('paused')) {
+            elNow.classList.add('video-hud-hidden');
+          }
+        }, 3500);
+      }
+    }
+
+    function applyDisplayMode() {
+      var mode = effectiveMode();
+      elNow.setAttribute('data-mode', mode);
+
+      // Mover la barra de progreso y el chip al slot del modo activo
+      var slotId = mode === 'lyrics' ? 'l-progress-slot'
+        : mode === 'canvas' ? 'c-progress-slot'
+        : mode === 'video' ? 'v-progress-slot'
+        : 'np-progress-slot';
+      var slot = $(slotId);
+      if (slot && elProgRow.parentNode !== slot) slot.appendChild(elProgRow);
+
+      var chipParent = mode === 'canvas' ? $('c-chip-slot') : document.querySelector('.np-foot');
+      if (chipParent && elChip.parentNode !== chipParent) chipParent.appendChild(elChip);
+
+      // Activar/ocultar reproductor de video real sin dejar nunca pantalla negra
+      var showRealVideo = mode === 'video' && currentHasVideo;
+      if (IS_WIFI_HOST || (DEBUG && showRealVideo)) {
+        elWifiVideo.classList.toggle('video-active', showRealVideo);
+        elCaf.classList.remove('video-active');
+      } else {
+        elCaf.classList.toggle('video-active', showRealVideo);
+        elWifiVideo.classList.remove('video-active');
+      }
+
+      if (mode === 'video') wakeVideoHud();
+      if (mode === 'lyrics') setTimeout(scrollLyricsToActive, 60);
+    }
+
+    var calmTimer = null;
+    function poke() {
+      elNow.classList.remove('calm');
+      if (calmTimer) clearTimeout(calmTimer);
+      calmTimer = setTimeout(function () { elNow.classList.add('calm'); }, 10000);
+      if (effectiveMode() === 'video') wakeVideoHud();
+    }
+
+    var toastTimer = null;
+    function showToast(text) {
+      if (!text) return;
+      elToastText.textContent = text;
+      elToast.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { elToast.classList.remove('show'); }, 4000);
+    }
+
+    function setPaused(paused) {
+      if (paused === elNow.classList.contains('paused')) return;
+      elNow.classList.toggle('paused', paused);
+      poke();
+    }
+
+    // ---------- QR en pantalla (offline vía /qr.svg o dataURL, con fallback) ----------
+    var lastQrValue = null;
+    function renderQrBox(payload, qrImgDataUrl) {
+      var img = $('c-room-qr-img');
+      var cv = $('c-room-qr-canvas');
+      if (qrImgDataUrl) {
+        img.src = qrImgDataUrl;
+        img.style.display = 'block';
+        cv.style.display = 'none';
+        return;
+      }
+      if (IS_WIFI_HOST && payload) {
+        img.src = '/qr.svg?data=' + encodeURIComponent(payload);
+        img.style.display = 'block';
+        cv.style.display = 'none';
+        return;
+      }
+      if (payload && payload !== lastQrValue) {
+        lastQrValue = payload;
+        if (typeof qrcode === 'function') {
+          drawCanvasQr(payload, cv, img);
+        } else {
+          var sc = document.createElement('script');
+          sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';
+          sc.onload = function () { drawCanvasQr(payload, cv, img); };
+          document.head.appendChild(sc);
+        }
+      }
+    }
+
+    function drawCanvasQr(text, cv, img) {
+      try {
+        var qr = qrcode(0, 'M');
+        qr.addData(text);
+        qr.make();
+        var n = qr.getModuleCount(), cell = 8;
+        cv.width = cv.height = n * cell;
+        var cx = cv.getContext('2d');
+        cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
+        cx.fillStyle = '#000';
+        for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) {
+          if (qr.isDark(r, c)) cx.fillRect(c * cell, r * cell, cell, cell);
+        }
+        cv.style.display = 'block';
+        img.style.display = 'none';
+      } catch (e) {}
+    }
+
+    function updateQrOverlay() {
+      if (!uiPrefs.showQr) {
+        elRoom.hidden = true;
+        return;
+      }
+      var room = uiPrefs.room;
+      var code = room && room.code ? String(room.code).toUpperCase() : null;
+      if (code) {
+        elRoom.hidden = false;
+        $('c-room-title').textContent = 'Escuchar juntos';
+        $('c-room-code').textContent = 'Sala ' + code;
+        var n = +room.people || 0;
+        $('c-room-people').textContent = n > 0 ? (n === 1 ? '1 persona' : n + ' personas') : '';
+        renderQrBox('dezzy://together?code=' + encodeURIComponent(code), uiPrefs.qrImg);
+        return;
+      }
+      if (uiPrefs.qrUrl || IS_WIFI_HOST) {
+        var url = uiPrefs.qrUrl || location.origin;
+        elRoom.hidden = false;
+        $('c-room-title').textContent = uiPrefs.qrTitle || 'Dezzy Wi-Fi Cast';
+        $('c-room-code').textContent = uiPrefs.qrSub || url.replace(/^https?:\/\//, '');
+        $('c-room-people').textContent = 'Escanea para abrir o compartir';
+        renderQrBox(url, uiPrefs.qrImg);
+        return;
+      }
+      if (uiPrefs.qrImg) {
+        elRoom.hidden = false;
+        $('c-room-title').textContent = uiPrefs.qrTitle || 'Dezzy';
+        $('c-room-code').textContent = uiPrefs.qrSub || '';
+        $('c-room-people').textContent = '';
+        renderQrBox(null, uiPrefs.qrImg);
+        return;
+      }
+      elRoom.hidden = true;
+    }
+
+    // Reloj de espera
+    function tickClock() {
+      var d = new Date();
+      $('idle-clock').textContent =
+        (d.getHours() < 10 ? '0' : '') + d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes();
+    }
+    tickClock();
+    setInterval(tickClock, 15000);
+
+    function fmtTime(s) {
+      if (!isFinite(s) || s < 0) s = 0;
+      s = Math.floor(s);
+      var m = Math.floor(s / 60), r = s % 60;
+      return m + ':' + (r < 10 ? '0' : '') + r;
+    }
+
+    function cleanTitle(t) {
+      return (t || '')
+        .replace(/\s*[\(\[][^)\]]*(video|audio|lyric|official|visualizer|hd|4k|remaster)[^)\]]*[\)\]]/gi, '')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
+    }
+    function firstArtist(a) { return (a || '').split(/[,&]|feat\.?|ft\.?/i)[0].trim(); }
+
+    // ---------- Preferencias de apariencia ----------
+    var V2_CLASS = {
+      LIQUID_FLOW: 'lv2-liquid', SPOTLIGHT: 'lv2-spotlight', DEPTH_3D: 'lv2-depth',
+      CHROMATIC: 'lv2-chromatic', GLASS_CARDS: 'lv2-glass', MINIMAL_FADE: 'lv2-minimal',
+      BOUNCE: 'lv2-bounce', HEAT_MAP: 'lv2-heat'
+    };
+    var SLIDER_CLASS = {
+      Standard: '', Simple: '', Circular: '',
+      Thick: 'slider-thick', Capsule: 'slider-capsule', Wavy: 'slider-wavy',
+      NeonGlow: 'slider-neon', Dotted: 'slider-dotted', DoubleLine: 'slider-double',
+      Waveform: 'slider-waveform', ShootingStar: 'slider-shootingstar', Aurora: 'slider-aurora'
+    };
+
+    var wfBars = [];
+    function buildWaveformBars() {
+      elTrack.innerHTML = '';
+      elTrack.appendChild(elFill);
+      wfBars = [];
+      var seed = 7;
+      for (var i = 0; i < 56; i++) {
+        seed = (seed * 16807) % 2147483647;
+        var h = 24 + (seed % 76);
+        var bar = document.createElement('div');
+        bar.className = 'wf-bar';
+        bar.style.height = h + '%';
+        elTrack.appendChild(bar);
+        wfBars.push(bar);
+      }
+    }
+
+    function applyUiPrefs(p) {
+      if (p) {
+        if (p.lyricsAlign) uiPrefs.lyricsAlign = p.lyricsAlign;
+        if (p.lyricsV2 !== undefined) uiPrefs.lyricsV2 = !!p.lyricsV2;
+        if (p.lyricsV2Style) uiPrefs.lyricsV2Style = p.lyricsV2Style;
+        if (p.background) uiPrefs.background = p.background;
+        if (p.slider) uiPrefs.slider = p.slider;
+        if (p.sender) senderName = String(p.sender);
+        if (p.castMode) uiPrefs.castMode = p.castMode;
+        if (p.showQr !== undefined) uiPrefs.showQr = !!p.showQr;
+        if (p.room !== undefined) uiPrefs.room = p.room;
+        if (p.qrUrl !== undefined) uiPrefs.qrUrl = p.qrUrl;
+        if (p.qrTitle !== undefined) uiPrefs.qrTitle = p.qrTitle;
+        if (p.qrSub !== undefined) uiPrefs.qrSub = p.qrSub;
+        if (p.qrImg !== undefined) uiPrefs.qrImg = p.qrImg;
+      }
+
+      elRightPane.classList.remove('align-center', 'align-right', 'align-left');
+      if (uiPrefs.lyricsAlign === 'LEFT') elRightPane.classList.add('align-left');
+      else if (uiPrefs.lyricsAlign === 'RIGHT') elRightPane.classList.add('align-right');
+      else elRightPane.classList.add('align-center');
+
+      Object.keys(V2_CLASS).forEach(function (k) { elRightPane.classList.remove(V2_CLASS[k]); });
+      if (uiPrefs.lyricsV2 && V2_CLASS[uiPrefs.lyricsV2Style]) {
+        elRightPane.classList.add(V2_CLASS[uiPrefs.lyricsV2Style]);
+      }
+
+      Object.keys(SLIDER_CLASS).forEach(function (k) {
+        if (SLIDER_CLASS[k]) document.body.classList.remove(SLIDER_CLASS[k]);
+      });
+      var sliderCls = SLIDER_CLASS[uiPrefs.slider] || '';
+      if (sliderCls) document.body.classList.add(sliderCls);
+      if (uiPrefs.slider === 'Waveform') buildWaveformBars();
+      else if (wfBars.length) { wfBars.forEach(function (b) { b.remove(); }); wfBars = []; }
+
+      updateQrOverlay();
+      applyBackground();
+      applyDisplayMode();
+    }
+
+    // ---------- Fondos ----------
+    function setFallbackGradient() { paletteColors = null; applyBackground(); }
+    function setAccentFrom(colors) {
+      var a = colors[0];
+      var boost = function (v) { return Math.min(255, Math.round(v * 1.25 + 30)); };
+      document.documentElement.style.setProperty('--accent', 'rgb(' + boost(a.r) + ',' + boost(a.g) + ',' + boost(a.b) + ')');
+      var a2 = colors[1] || a;
+      document.documentElement.style.setProperty('--accent2', 'rgb(' + boost(a2.r) + ',' + boost(a2.g) + ',' + boost(a2.b) + ')');
+    }
+
+    function applyPhonePalette(pal) {
+      if (!pal || !pal.length) return false;
+      var colors = [];
+      for (var i = 0; i < pal.length && colors.length < 2; i++) {
+        var c = pal[i];
+        if (!c) continue;
+        var col = Array.isArray(c) ? { r: +c[0], g: +c[1], b: +c[2] } : { r: +c.r, g: +c.g, b: +c.b };
+        if (isFinite(col.r) && isFinite(col.g) && isFinite(col.b)) colors.push(col);
+      }
+      if (!colors.length) return false;
+      paletteColors = colors;
+      paletteFromPhone = true;
+      setAccentFrom(colors);
+      applyBackground();
+      return true;
+    }
+
+    function applyBackground() {
+      var mode = uiPrefs.background;
+      if ((mode === 'BLUR' || mode === 'CUSTOM') && elArt.src && effectiveMode() !== 'lyrics') {
+        elBgImage.src = elArt.src;
+        elBgImage.style.display = 'block';
+        elBg.style.background = '#0a0a0d';
+        elVeil.style.display = 'block';
+        return;
+      }
+      elBgImage.style.display = 'none';
+      if (paletteColors && paletteColors.length >= 1) {
+        var c1 = paletteColors[0];
+        var c2 = paletteColors[1] || paletteColors[0];
+        var isLyricsMode = effectiveMode() === 'lyrics';
+        var mul = isLyricsMode ? 0.55 : 0.9;
+        var rgb1 = 'rgb(' + Math.round(c1.r * mul) + ',' + Math.round(c1.g * mul) + ',' + Math.round(c1.b * mul) + ')';
+        var rgb2 = 'rgb(' + Math.round(c2.r * mul) + ',' + Math.round(c2.g * mul) + ',' + Math.round(c2.b * mul) + ')';
+        var rgbDark = 'rgb(' + Math.round(c1.r * 0.20) + ',' + Math.round(c1.g * 0.20) + ',' + Math.round(c1.b * 0.20) + ')';
+        elBg.style.background =
+          'radial-gradient(circle at 18% 28%, ' + rgb1 + ' 0%, transparent 68%), ' +
+          'radial-gradient(circle at 82% 72%, ' + rgb2 + ' 0%, transparent 68%), ' +
+          'linear-gradient(135deg, ' + rgbDark + ' 0%, #08080a 100%)';
+        elVeil.style.display = isLyricsMode ? 'block' : 'none';
+      } else {
+        elBg.style.background = 'linear-gradient(135deg, #3a1a2a 0%, #1a0a1a 60%, #0c0c0f 100%)';
+        elVeil.style.display = 'block';
+      }
+    }
+
+    function extractPalette(img) {
+      try {
+        var w = 48, h = 48, cv = document.createElement('canvas');
+        cv.width = w; cv.height = h;
+        var cx = cv.getContext('2d');
+        if (!cx) { setFallbackGradient(); return; }
+        cx.drawImage(img, 0, 0, w, h);
+        var data = cx.getImageData(0, 0, w, h).data;
+        var bins = {};
+        for (var i = 0; i < data.length; i += 4) {
+          var r = data[i], g = data[i + 1], b = data[i + 2];
+          var mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+          var sat = mx === 0 ? 0 : (mx - mn) / mx;
+          var lum = (r + g + b) / 3;
+          if (lum < 18 || lum > 242) continue;
+          var key = ((r >> 5) << 6) | ((g >> 5) << 3) | (b >> 5);
+          var e = bins[key] || (bins[key] = { n: 0, r: 0, g: 0, b: 0, s: 0 });
+          e.n++; e.r += r; e.g += g; e.b += b; e.s += sat;
+        }
+        var list = Object.keys(bins).map(function (k) {
+          var e = bins[k];
+          return { r: e.r / e.n, g: e.g / e.n, b: e.b / e.n, score: e.n * (0.35 + (e.s / e.n)) };
+        }).sort(function (a, b2) { return b2.score - a.score; });
+        if (!list.length) { setFallbackGradient(); return; }
+        paletteColors = list.slice(0, 2);
+        setAccentFrom(paletteColors);
+        applyBackground();
+      } catch (e) { setFallbackGradient(); }
+    }
+
+    elArt.addEventListener('load', function () {
+      if (paletteFromPhone) { applyBackground(); return; }
+      extractPalette(elArt);
+    });
+    elArt.addEventListener('error', function () { if (!paletteFromPhone) setFallbackGradient(); });
+
+    // ---------- Letras (sincronizadas y planas) ----------
+    function parseLrc(lrc) {
+      var out = [];
+      var lines = (lrc || '').split(/\r?\n/);
+      var re = /\[(\d+):(\d+(?:\.\d+)?)\]/g;
+      for (var i = 0; i < lines.length; i++) {
+        var raw = lines[i];
+        var text = raw.replace(re, '').trim();
+        var m; re.lastIndex = 0;
+        while ((m = re.exec(raw)) !== null) {
+          out.push({ t: parseInt(m[1], 10) * 60 + parseFloat(m[2]), text: text });
+        }
+      }
+      out.sort(function (a, b) { return a.t - b.t; });
+      return out.filter(function (l) { return l.text.length > 0; });
+    }
+
+    function scrollLyricsToActive() {
+      if (!elScroller || !elViewport || activeIdx < 0) return;
+      var node = elScroller.children[activeIdx];
+      if (!node) return;
+      var target = node.offsetTop - (elViewport.clientHeight * 0.42) + (node.offsetHeight / 2);
+      elScroller.style.transform = 'translateY(' + (-Math.max(0, target)) + 'px)';
+    }
+
+    function renderSynced(lines) {
+      syncedLines = lines;
+      plainLines = null;
+      activeIdx = -1;
+      elNoLyrics.style.display = 'none';
+      elViewport.style.display = 'block';
+      elScroller.innerHTML = '';
+      for (var i = 0; i < lines.length; i++) {
+        var d = document.createElement('div');
+        d.className = 'lyric-line';
+        d.textContent = lines[i].text;
+        elScroller.appendChild(d);
+      }
+      elScroller.style.transform = 'translateY(0)';
+    }
+
+    function renderPlain(text) {
+      syncedLines = null;
+      plainLines = (text || '').split(/\r?\n/).filter(function (l) { return l.trim().length > 0; });
+      activeIdx = -1;
+      elNoLyrics.style.display = 'none';
+      elViewport.style.display = 'block';
+      elScroller.innerHTML = '';
+      for (var i = 0; i < plainLines.length; i++) {
+        var d = document.createElement('div');
+        d.className = 'lyric-line plain';
+        d.textContent = plainLines[i];
+        elScroller.appendChild(d);
+      }
+      elScroller.style.transform = 'translateY(0)';
+    }
+
+    function renderNoLyrics() {
+      syncedLines = null;
+      plainLines = null;
+      activeIdx = -1;
+      elViewport.style.display = 'none';
+      elNoLyrics.style.display = 'flex';
+      elNpLyric.textContent = '';
+      elCLyric.textContent = '';
+      elVLyric.textContent = '';
+    }
+
+    function applyLocalLyrics(text) {
+      lyricsToken++;
+      var lines = parseLrc(text);
+      if (lines.length >= 2) { renderSynced(lines); return; }
+      if ((text || '').trim()) { renderPlain(text); return; }
+      renderNoLyrics();
+    }
+
+    function fetchLyrics(title, artist, durationSec) {
+      var token = ++lyricsToken;
+      renderNoLyrics();
+      var t = cleanTitle(title), a = firstArtist(artist);
+      if (!t) return;
+      var getUrl = 'https://lrclib.net/api/get?artist_name=' + encodeURIComponent(a) +
+        '&track_name=' + encodeURIComponent(t) +
+        (durationSec > 0 ? '&duration=' + Math.round(durationSec) : '');
+      fetch(getUrl)
+        .then(function (r) { if (!r.ok) throw new Error('nf'); return r.json(); })
+        .catch(function () {
+          return fetch('https://lrclib.net/api/search?q=' + encodeURIComponent(a + ' ' + t))
+            .then(function (r) { return r.json(); })
+            .then(function (list) {
+              if (!list || !list.length) throw new Error('nf');
+              for (var i = 0; i < list.length; i++) if (list[i].syncedLyrics) return list[i];
+              return list[0];
+            });
+        })
+        .then(function (rec) {
+          if (token !== lyricsToken) return;
+          if (rec && rec.syncedLyrics) {
+            var lines = parseLrc(rec.syncedLyrics);
+            if (lines.length) { renderSynced(lines); return; }
+          }
+          if (rec && rec.plainLyrics) { renderPlain(rec.plainLyrics); return; }
+          renderNoLyrics();
+        })
+        .catch(function () { if (token === lyricsToken) renderNoLyrics(); });
+    }
+
+    // ---------- Sincronización de tiempo ----------
+    var debugStart = Date.now();
+    function getPositionSec() {
+      if (DEBUG) return (Date.now() - debugStart) / 1000;
+      if (IS_WIFI_HOST) return elWifiVideo.currentTime || 0;
+      try { return playerManager ? (playerManager.getCurrentTimeSec() || 0) : 0; } catch (e) { return 0; }
+    }
+    function getDurationSec() {
+      if (DEBUG) return 262;
+      if (IS_WIFI_HOST) return (isFinite(elWifiVideo.duration) && elWifiVideo.duration > 0) ? elWifiVideo.duration : (wifiDuration || 0);
+      try {
+        if (!playerManager) return 0;
+        var d = playerManager.getDurationSec();
+        if (d && d > 0) return d;
+        var mi = playerManager.getMediaInformation();
+        return (mi && mi.duration) || 0;
+      } catch (e) { return 0; }
+    }
+
+    setInterval(function () {
+      if (!elNow.classList.contains('visible')) return;
+      var pos = getPositionSec();
+      var dur = getDurationSec();
+      elCur.textContent = fmtTime(pos);
+      elTotal.textContent = fmtTime(dur);
+
+      var frac = dur > 0 ? Math.min(1, pos / dur) : 0;
+      elFill.style.width = (frac * 100) + '%';
+      if (wfBars.length) {
+        var onCount = Math.round(frac * wfBars.length);
+        for (var b = 0; b < wfBars.length; b++) wfBars[b].classList.toggle('on', b < onCount);
+      }
+
+      if (syncedLines && syncedLines.length > 0) {
+        var idx = -1;
+        for (var i = 0; i < syncedLines.length; i++) {
+          if (syncedLines[i].t <= pos + 0.15) idx = i; else break;
+        }
+        if (idx !== activeIdx) {
+          if (activeIdx >= 0 && elScroller.children[activeIdx]) elScroller.children[activeIdx].classList.remove('active');
+          activeIdx = idx;
+          var lineText = idx >= 0 ? syncedLines[idx].text : '';
+          if (idx >= 0 && elScroller.children[idx]) elScroller.children[idx].classList.add('active');
+          elNpLyric.textContent = lineText;
+          elCLyric.textContent = lineText;
+          elVLyric.textContent = lineText;
+          if (effectiveMode() === 'lyrics') scrollLyricsToActive();
+          poke();
+        }
+      } else if (plainLines && plainLines.length > 0 && dur > 0) {
+        var pIdx = Math.min(plainLines.length - 1, Math.floor(frac * plainLines.length));
+        if (pIdx !== activeIdx) {
+          if (activeIdx >= 0 && elScroller.children[activeIdx]) elScroller.children[activeIdx].classList.remove('active');
+          activeIdx = pIdx;
+          if (elScroller.children[pIdx]) elScroller.children[pIdx].classList.add('active');
+          var pt = plainLines[pIdx] || '';
+          elNpLyric.textContent = pt;
+          elCLyric.textContent = pt;
+          elVLyric.textContent = pt;
+          if (effectiveMode() === 'lyrics') scrollLyricsToActive();
+        }
+      }
+    }, 150);
+
+    // ---------- Pintar canción ----------
+    function showTrack(title, artist, artUrl, durationSec, localLyrics, palette, canvasUrl, hasVideo) {
+      currentHasVideo = !!hasVideo;
+      var key = (title || '') + '|' + (artist || '') + '|' + (canvasUrl || '');
+      elIdle.classList.add('hidden');
+      elNow.classList.add('visible');
+
+      applyDisplayMode();
+
+      if (key === lastTrackKey) return;
+      lastTrackKey = key;
+      poke();
+      if (senderName) showToast('Conectado desde ' + senderName);
+
+      // Canvas (en Ahora suena y en Canvas a pantalla completa)
+      [ [elArtWrap, elCanvas], [elCanvasWrap, elCanvasBgVid] ].forEach(function (pair) {
+        var wrap = pair[0], vid = pair[1];
+        if (canvasUrl && vid) {
+          wrap.classList.add('has-canvas');
+          if (vid.getAttribute('src') !== canvasUrl) vid.setAttribute('src', canvasUrl);
+          if (vid.play) vid.play().catch(function () {});
+        } else if (vid) {
+          wrap.classList.remove('has-canvas');
+          vid.removeAttribute('src');
+        }
+      });
+
+      elNpTitle.textContent = title || '';
+      elNpArtist.textContent = artist || '';
+      elLTitle.textContent = title || '';
+      elLArtist.textContent = artist || '';
+      elCTitle.textContent = title || '';
+      elCArtist.textContent = artist || '';
+      elVTitle.textContent = title || '';
+      elVArtist.textContent = artist || '';
+      elVBadge.textContent = currentHasVideo ? 'VIDEO HD' : 'AUDIO';
+
+      paletteFromPhone = false;
+      paletteColors = null;
+      applyPhonePalette(palette);
+
+      if (artUrl) {
+        elArt.src = artUrl;
+        elCanvasArt.src = artUrl;
+        elCThumb.src = artUrl;
+        elLThumb.src = artUrl;
+      } else {
+        elArt.removeAttribute('src');
+        elCanvasArt.removeAttribute('src');
+        elCThumb.removeAttribute('src');
+        elLThumb.removeAttribute('src');
+        if (!paletteFromPhone) setFallbackGradient();
+      }
+
+      if (localLyrics) applyLocalLyrics(localLyrics);
+      else if (!IS_WIFI_HOST) fetchLyrics(title, artist, durationSec);
+      else renderNoLyrics();
+    }
+
+    function showIdle() {
+      lastTrackKey = null;
+      currentHasVideo = false;
+      elCaf.classList.remove('video-active');
+      elWifiVideo.classList.remove('video-active');
+      elNow.classList.remove('visible');
+      elIdle.classList.remove('hidden');
+    }
+
+    // ---------- Transporte 1: Google Cast (CAF) ----------
+    function wireCast() {
+      var context = cast.framework.CastReceiverContext.getInstance();
+      playerManager = context.getPlayerManager();
+
+      context.addCustomMessageListener(UI_NAMESPACE, function (event) {
+        var msg = event && event.data;
+        if (!msg) return;
+        if (typeof msg === 'string') {
+          try { msg = JSON.parse(msg); } catch (e) { return; }
+        }
+        if (msg.castMode || msg.showQr !== undefined || msg.room !== undefined) {
+          applyUiPrefs(msg);
+          if (msg.castMode === 'video' && !currentHasVideo) {
+            showToast('Esta canción no tiene videoclip');
+          }
+        }
+      });
+
+      playerManager.addEventListener(cast.framework.events.EventType.PLAYER_LOAD_COMPLETE, function () {
+        var mi = playerManager.getMediaInformation();
+        var md = (mi && mi.metadata) || {};
+        var img = (md.images && md.images.length) ? md.images[0].url : null;
+        var custom = (mi && mi.customData) || {};
+        var isVideoStream = !!(custom.dezzyIsVideo || (mi && mi.contentType && mi.contentType.indexOf('video/') === 0));
+        applyUiPrefs(custom.dezzyPrefs || null);
+        showTrack(
+          md.title || '', md.artist || md.subtitle || '', img,
+          (mi && mi.duration) || 0, custom.dezzyLyrics || null,
+          custom.dezzyPalette || null, custom.dezzyCanvas || null,
+          isVideoStream
+        );
+      });
+
+      playerManager.addEventListener(cast.framework.events.EventType.MEDIA_STATUS, function () {
+        var state = playerManager.getPlayerState();
+        if (!state || state === cast.framework.messages.PlayerState.IDLE) showIdle();
+        setPaused(state === cast.framework.messages.PlayerState.PAUSED);
+      });
+
+      var options = new cast.framework.CastReceiverOptions();
+      options.maxInactivity = 3600;
+      context.start(options);
+    }
+
+    // ---------- Transporte 2: Wi-Fi Local Cast (WebSocket) ----------
+    var lastMediaUrl = null;
+    function tryPlayWifiVideo() {
+      elWifiVideo.play().then(function () {
+        elUnmute.classList.remove('show');
+      }).catch(function () {
+        elUnmute.classList.add('show');
+      });
+    }
+    elUnmute.addEventListener('click', function () {
+      elWifiVideo.muted = false;
+      tryPlayWifiVideo();
+    });
+
+    function applyWifiState(s) {
+      wifiState = s;
+      if (!s || !s.title) {
+        elWifiVideo.pause();
+        elWifiVideo.removeAttribute('src');
+        lastMediaUrl = null;
+        if (s && s.prefs) applyUiPrefs(s.prefs);
+        showIdle();
+        return;
+      }
+      wifiDuration = s.dur || 0;
+      if (s.prefs) applyUiPrefs(s.prefs);
+      if (s.castMode) uiPrefs.castMode = s.castMode;
+      if (s.showQr !== undefined) uiPrefs.showQr = !!s.showQr;
+      updateQrOverlay();
+
+      showTrack(s.title, s.artist, s.art, s.dur || 0, s.lyrics || null, s.palette || null, s.canvasUrl || null, !!s.isVideo);
+
+      if (s.mediaUrl && s.mediaUrl !== lastMediaUrl) {
+        lastMediaUrl = s.mediaUrl;
+        elWifiVideo.src = s.mediaUrl;
+        elWifiVideo.currentTime = s.pos || 0;
+        if (s.playing) tryPlayWifiVideo();
+      } else if (isFinite(s.pos)) {
+        var goal = s.pos + (s.playing ? Math.max(0, Date.now() - (s.at || Date.now())) / 1000 : 0);
+        if (Math.abs((elWifiVideo.currentTime || 0) - goal) > 1.4) {
+          try { elWifiVideo.currentTime = Math.max(0, goal); } catch (e) {}
+        }
+      }
+      if (s.playing && elWifiVideo.paused && lastMediaUrl) tryPlayWifiVideo();
+      else if (!s.playing && !elWifiVideo.paused) elWifiVideo.pause();
+      setPaused(!s.playing);
+      applyDisplayMode();
+    }
+
+    function connectWifiWs() {
+      var proto = location.protocol === 'https:' ? 'wss://' : 'ws://';
+      var ws = new WebSocket(proto + location.host + '/ws');
+      ws.onmessage = function (ev) {
+        try {
+          var msg = JSON.parse(ev.data);
+          if (msg.t === 'state') applyWifiState(msg);
+          else if (msg.t === 'ui_mode') {
+            applyUiPrefs(msg);
+            if (msg.castMode === 'video' && !currentHasVideo) {
+              showToast('Esta canción no tiene videoclip');
+            }
+          }
+        } catch (e) {}
+      };
+      ws.onclose = function () { setTimeout(connectWifiWs, 1500); };
+    }
+
+    // ---------- Arranque ----------
+    if (DEBUG) {
+      applyUiPrefs({
+        lyricsAlign: qs.get('align') || 'CENTER',
+        lyricsV2: qs.get('v2') === '1',
+        lyricsV2Style: qs.get('v2style') || 'LIQUID_FLOW',
+        background: qs.get('bg') || 'GRADIENT',
+        slider: qs.get('slider') || 'Aurora',
+        sender: qs.get('sender') || 'POCO C71',
+        castMode: requestedMode,
+        showQr: showQr,
+        room: { code: qs.get('room') || 'K7Q2XM', people: +(qs.get('people') || 3) },
+      });
+      if (qs.get('paused') === '1') setTimeout(function () { setPaused(true); }, 300);
+      var sampleArt = $('idle-logo').src;
+      showTrack('Luces de neón', 'Aurora Vega', qs.get('art') || sampleArt, 262, null, [[237, 85, 100], [94, 224, 180]], qs.get('canvas') || null, qs.get('video') === '1');
+      lyricsToken++;
+      renderSynced([
+        { t: 1,  text: 'Bajo la lluvia de la avenida' },
+        { t: 4,  text: 'y la ciudad se enciende para los dos' },
+        { t: 7,  text: 'no hay semáforo que nos detenga' },
+        { t: 10, text: 'bailando en rojo, en verde, en azul' },
+        { t: 13, text: 'y si se apaga la última farola' },
+        { t: 16, text: 'tú y yo seguimos siendo la luz' }
+      ]);
+    } else if (IS_WIFI_HOST) {
+      connectWifiWs();
+    } else {
+      var s = document.createElement('script');
+      s.src = '//www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js';
+      s.onload = wireCast;
+      document.head.appendChild(s);
+    }
+  })();
+  </script>
+</body>
+</html>

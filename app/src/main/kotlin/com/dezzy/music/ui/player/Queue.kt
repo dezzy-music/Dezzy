@@ -390,21 +390,10 @@ fun Queue(
                 }
 
                 PlayerDesignStyle.V7 -> {
-                    val linerManager = remember { com.dezzy.music.connect.LinerConnectManager.getInstance(context) }
-                    val connectionState by linerManager.connectionState.collectAsState()
-                    val connectedDeviceName by linerManager.connectedDeviceName.collectAsState()
-                    val isConnectedToLiner = connectionState == com.dezzy.music.connect.ConnectState.CONNECTED
-                    val audioManager = remember { context.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager }
-                    val activeDevice = remember(audioManager, isConnectedToLiner, connectedDeviceName) {
-                        if (isConnectedToLiner && !connectedDeviceName.isNullOrBlank()) {
-                            connectedDeviceName!!
-                        } else {
-                            audioManager.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS)
-                                .firstOrNull { it.type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || it.type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO || it.type == android.media.AudioDeviceInfo.TYPE_BLE_HEADSET }
-                                ?.productName?.toString() ?: com.dezzy.music.connect.LinerConnectManager.getExactPhoneDeviceName(context)
-                        }
-                    }
-                    val deviceIcon = if (isConnectedToLiner) R.drawable.speaker else R.drawable.bluetooth
+                    val summary = com.dezzy.music.ui.component.rememberActiveDeviceSummary(
+                        includeBluetoothLabel = true,
+                        idleIcon = R.drawable.bluetooth,
+                    )
 
                     QueueCollapsedContentV7(
                         showCodecOnPlayer = showCodecOnPlayer,
@@ -415,8 +404,8 @@ fun Queue(
                         onDeviceClick = {
                             showDevicePicker = true
                         },
-                        deviceName = activeDevice,
-                        deviceIcon = deviceIcon
+                        deviceName = summary.label,
+                        deviceIcon = summary.iconRes,
                     )
                 }
 

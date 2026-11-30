@@ -883,7 +883,7 @@ class MusicService :
                 // Mismo audio session que la canción: el ecualizador del sistema, el refuerzo
                 // de graves, el virtualizador y la ganancia también se aplican al video.
                 runCatching { player.audioSessionId.takeIf { it > 0 }?.let { setAudioSessionId(it) } }
-                volume = if (castController.isConnected.value) 0f else playerVolume.value
+                volume = if (castController.isConnected.value || wifiCastServer.isConnected.value) 0f else playerVolume.value
                 addAnalyticsListener(
                     PlaybackStatsListener(false) { eventTime, stats ->
                         handlePlaybackStats(eventTime, stats, fromVideo = true)
@@ -1052,7 +1052,11 @@ class MusicService :
         com.dezzy.music.playback.cast.CastSessionController(
             this,
             scope,
-            resolveStream = { mediaId -> resolveCastStream(mediaId) },
+            resolveStream = { mediaId ->
+                val allowVideo = _castDisplayMode.value == com.dezzy.music.constants.CastDisplayMode.VIDEO ||
+                    dataStore.get(com.dezzy.music.constants.CastVideoKey, false)
+                resolveCastStream(mediaId, allowVideo)
+            },
             resolveLyrics = { mediaId ->
                 database.lyrics(mediaId).first()?.lyrics
                     ?.takeIf { it.isNotBlank() && it != LYRICS_NOT_FOUND }
@@ -1061,6 +1065,26 @@ class MusicService :
             resolvePalette = { thumbnailUrl -> buildCastPaletteJson(thumbnailUrl) },
         )
     }
+
+    val wifiCastServer: com.dezzy.music.playback.cast.WifiCastServer by lazy {
+        com.dezzy.music.playback.cast.WifiCastServer(
+            this,
+            scope,
+            resolveStream = { mediaId, allowVideo -> resolveCastStream(mediaId, allowVideo) },
+            resolveLyrics = { mediaId ->
+                database.lyrics(mediaId).first()?.lyrics
+                    ?.takeIf { it.isNotBlank() && it != LYRICS_NOT_FOUND }
+            },
+            resolveUiPrefs = { buildCastUiPrefsJson() },
+            resolvePalette = { thumbnailUrl -> buildCastPaletteJson(thumbnailUrl) },
+        )
+    }
+
+    private val _castDisplayMode = MutableStateFlow(com.dezzy.music.constants.CastDisplayMode.NOW_PLAYING)
+    val castDisplayMode: kotlinx.coroutines.flow.StateFlow<com.dezzy.music.constants.CastDisplayMode> get() = _castDisplayMode
+
+    private val _castShowQr = MutableStateFlow(true)
+    val castShowQr: kotlinx.coroutines.flow.StateFlow<Boolean> get() = _castShowQr
 
     /**
      * Two dominant artwork colors as `[[r,g,b],[r,g,b]]` for the Cast receiver's gradient.
@@ -1121,6 +1145,8 @@ class MusicService :
             put("lyricsV2Style", prefs[com.dezzy.music.constants.LyricsV2StyleKey] ?: "LIQUID_FLOW")
             put("background", prefs[com.dezzy.music.constants.PlayerBackgroundStyleKey] ?: "DEFAULT")
             put("slider", prefs[com.dezzy.music.constants.SliderStyleKey] ?: "Aurora")
+            put("castMode", _castDisplayMode.value.wire)
+            put("showQr", _castShowQr.value)
             // Receptor (variante C): «Conectado desde …» y el QR de la sala de Escuchar juntos.
             put("sender", android.os.Build.MODEL ?: "")
             val (roomCode, people) = when (val s = togetherSessionState.value) {
@@ -1141,14 +1167,87 @@ class MusicService :
     }
     val castConnected get() = castController.isConnected
     val castDeviceName get() = castController.deviceName
+    val wifiCastConnected get() = wifiCastServer.isConnected
+    val wifiCastLabel get() = wifiCastServer.connectedLabel
+    val wifiCastJoinUrl get() = wifiCastServer.joinUrl
+    val wifiCastDlnaDevices get() = wifiCastServer.dlnaDevices
+    val wifiCastScanning get() = wifiCastServer.scanningTvs
+    val wifiCastActiveDlna get() = wifiCastServer.activeDlnaTv
+
+    fun setCastDisplayMode(mode: com.dezzy.music.constants.CastDisplayMode) {
+        val prev = _castDisplayMode.value
+        _castDisplayMode.value = mode
+        scope.launch(Dispatchers.IO) {
+            dataStore.edit {
+                it[com.dezzy.music.constants.CastDisplayModeKey] = mode.wire
+                it[com.dezzy.music.constants.CastVideoKey] = (mode == com.dezzy.music.constants.CastDisplayMode.VIDEO)
+            }
+        }
+        val uiJson = org.json.JSONObject().apply {
+            put("castMode", mode.wire)
+            put("showQr", _castShowQr.value)
+        }.toString()
+        castController.sendUiMessage(uiJson)
+        wifiCastServer.updateDisplaySettings(mode, _castShowQr.value)
+
+        val videoChanged = (prev == com.dezzy.music.constants.CastDisplayMode.VIDEO) !=
+            (mode == com.dezzy.music.constants.CastDisplayMode.VIDEO)
+        if (videoChanged) {
+            scope.launch(Dispatchers.Main) {
+                val meta = currentMediaMetadata.value ?: player.currentMetadata
+                if (meta != null) {
+                    if (castController.isConnected.value) {
+                        castController.loadCurrent(meta, player.currentPosition, player.playWhenReady)
+                    }
+                    if (wifiCastServer.isConnected.value) {
+                        wifiCastServer.onTrackOrStateChanged(
+                            meta,
+                            player.currentPosition,
+                            player.playWhenReady,
+                            mode,
+                            _castShowQr.value,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun setCastShowQr(show: Boolean) {
+        _castShowQr.value = show
+        scope.launch(Dispatchers.IO) {
+            dataStore.edit { it[com.dezzy.music.constants.CastShowQrKey] = show }
+        }
+        val uiJson = org.json.JSONObject().apply {
+            put("castMode", _castDisplayMode.value.wire)
+            put("showQr", show)
+        }.toString()
+        castController.sendUiMessage(uiJson)
+        wifiCastServer.updateDisplaySettings(_castDisplayMode.value, show)
+    }
+
+    fun startWifiCastServer() = wifiCastServer.startServer()
+    fun discoverWifiCastTvs() = wifiCastServer.discoverTvs()
+    fun connectWifiDlnaTv(tv: com.dezzy.music.playback.cast.WifiCastServer.DlnaTvDevice) {
+        wifiCastServer.connectDlnaTv(
+            tv,
+            currentMediaMetadata.value ?: player.currentMetadata,
+            player.currentPosition,
+            player.playWhenReady,
+            _castDisplayMode.value,
+            _castShowQr.value,
+        )
+    }
+    fun stopWifiCasting() = wifiCastServer.disconnectAll()
 
     private suspend fun resolveCastStream(
         mediaId: String,
+        allowVideo: Boolean,
     ): com.dezzy.music.playback.cast.CastSessionController.ResolvedStream? {
         // Opt-in video casting: send the muxed music-video stream so the receiver
         // shows the actual video. Falls back to the audio path when the song has
         // no video or resolution fails.
-        if (dataStore.get(com.dezzy.music.constants.CastVideoKey, false)) {
+        if (allowVideo) {
             val maxHeight = runCatching {
                 com.dezzy.music.constants.VideoQuality.valueOf(
                     dataStore.get(
@@ -1169,14 +1268,18 @@ class MusicService :
                 .getOrNull()
                 ?.castStream()
                 ?.let { (url, mimeType) ->
-                    return com.dezzy.music.playback.cast.CastSessionController.ResolvedStream(url, mimeType)
+                    return com.dezzy.music.playback.cast.CastSessionController.ResolvedStream(
+                        url = url,
+                        mimeType = mimeType,
+                        isVideo = true,
+                    )
                 }
         }
 
         val cached = playbackUrlCache[mediaId]?.takeIf { it.second > System.currentTimeMillis() }
         if (cached != null) {
             val mimeType = database.format(mediaId).first()?.mimeType
-            return com.dezzy.music.playback.cast.CastSessionController.ResolvedStream(cached.first, mimeType)
+            return com.dezzy.music.playback.cast.CastSessionController.ResolvedStream(cached.first, mimeType, isVideo = false)
         }
         val result = YTPlayerUtils.playerResponseForPlayback(
             mediaId,
@@ -1189,7 +1292,7 @@ class MusicService :
         playbackUrlCache[mediaId] =
             result.streamUrl to System.currentTimeMillis() + (result.streamExpiresInSeconds * 1000L)
         val mimeType = runCatching { result.format.mimeType.split(";")[0] }.getOrNull()
-        return com.dezzy.music.playback.cast.CastSessionController.ResolvedStream(result.streamUrl, mimeType)
+        return com.dezzy.music.playback.cast.CastSessionController.ResolvedStream(result.streamUrl, mimeType, isVideo = false)
     }
 
     fun stopCasting() = castController.stopCasting()
@@ -1487,6 +1590,16 @@ class MusicService :
                     currentPlayingMediaId = currentMediaItem?.mediaId
                 }
 
+        scope.launch {
+            val savedMode = dataStore.get(com.dezzy.music.constants.CastDisplayModeKey, "").takeIf { it.isNotBlank() }
+            val savedVideo = dataStore.get(com.dezzy.music.constants.CastVideoKey, false)
+            _castDisplayMode.value = when {
+                savedMode != null -> com.dezzy.music.constants.CastDisplayMode.fromWire(savedMode)
+                savedVideo -> com.dezzy.music.constants.CastDisplayMode.VIDEO
+                else -> com.dezzy.music.constants.CastDisplayMode.NOW_PLAYING
+            }
+            _castShowQr.value = dataStore.get(com.dezzy.music.constants.CastShowQrKey, true)
+        }
         castController.initialize()
         castController.onRemotePlayWhenReadyChanged = { playWhenReady ->
             player.playWhenReady = playWhenReady
@@ -1498,6 +1611,19 @@ class MusicService :
                         castController.loadCurrent(it, player.currentPosition, player.playWhenReady)
                     }
                     castController.setRepeatMode(player.repeatMode)
+                }
+            }
+        }
+        scope.launch {
+            wifiCastServer.isConnected.collect { connected ->
+                if (connected) {
+                    wifiCastServer.onTrackOrStateChanged(
+                        currentMediaMetadata.value ?: player.currentMetadata,
+                        player.currentPosition,
+                        player.playWhenReady,
+                        _castDisplayMode.value,
+                        _castShowQr.value,
+                    )
                 }
             }
         }
@@ -1810,8 +1936,12 @@ class MusicService :
             normalizeFactor,
             audioFocusVolumeFactor,
             playbackFadeFactor,
-            // Dezzy Connect «Sólo allí»: el móvil sigue la canción en silencio para hacer de mando.
-            castController.isConnected.combine(com.dezzy.music.connect.DezzyConnectSession.silentHere) { cast, dz -> cast || dz },
+            // Dezzy Connect «Sólo allí» y Cast (Chromecast / Wi-Fi): el móvil sigue en silencio.
+            combine(
+                castController.isConnected,
+                wifiCastServer.isConnected,
+                com.dezzy.music.connect.DezzyConnectSession.silentHere,
+            ) { cast, wifi, dz -> cast || wifi || dz },
         ) { playerVolume, normalizeFactor, audioFocusVolumeFactor, playbackFadeFactor, casting ->
             // Muted locally while casting: audio actually plays on the Cast receiver, not the phone.
             if (casting) 0f else playerVolume * normalizeFactor * audioFocusVolumeFactor * playbackFadeFactor
@@ -1824,7 +1954,11 @@ class MusicService :
         combine(
             playerVolume,
             videoPlayerInstance,
-            castController.isConnected.combine(com.dezzy.music.connect.DezzyConnectSession.silentHere) { cast, dz -> cast || dz },
+            combine(
+                castController.isConnected,
+                wifiCastServer.isConnected,
+                com.dezzy.music.connect.DezzyConnectSession.silentHere,
+            ) { cast, wifi, dz -> cast || wifi || dz },
         ) { volume, vp, casting ->
             Triple(volume, vp, casting)
         }.collectLatest(scope) { (volume, vp, casting) ->
@@ -2870,7 +3004,11 @@ class MusicService :
     fun playQueue(
         queue: Queue,
         playWhenReady: Boolean = true,
+        fromConnect: Boolean = false,
     ) {
+        if (!fromConnect && com.dezzy.music.connect.DezzyConnectSession.shouldBlockUserQueueChange()) {
+            return
+        }
         val joined = togetherSessionState.value as? com.dezzy.music.together.TogetherSessionState.Joined
         if (!isTogetherApplyingRemote() && joined?.role is com.dezzy.music.together.TogetherRole.Guest) {
             if (joined.roomState.settings.djModeEnabled) {
@@ -2965,6 +3103,13 @@ class MusicService :
                 queueTitle = initialStatus.title
             }
             if (initialStatus.items.isEmpty()) return@launch
+            if (!fromConnect) {
+                com.dezzy.music.connect.DezzyConnectSession.onUserLoadedQueue(
+                    initialStatus.items,
+                    initialStatus.mediaItemIndex,
+                    playWhenReady,
+                )
+            }
             if (queue.preloadItem != null) {
                 player.addMediaItems(
                     0,
@@ -5470,8 +5615,16 @@ class MusicService :
             // Same song looping (repeat-one): the receiver loops on its own via its
             // mirrored REPEAT_ONE mode — just re-align it to the start.
             castController.seekTo(0L)
+            wifiCastServer.seek(0L)
         } else {
             castController.onLocalMediaItemChanged(currentMediaMetadata.value, 0L, player.playWhenReady)
+            wifiCastServer.onTrackOrStateChanged(
+                currentMediaMetadata.value,
+                0L,
+                player.playWhenReady,
+                _castDisplayMode.value,
+                _castShowQr.value,
+            )
             // Listen Together host: publish the track change so guests can mirror it.
             currentMediaMetadata.value?.let { meta ->
                 relayListenTogetherPlayback(
@@ -5808,6 +5961,16 @@ class MusicService :
             castController.seekTo(this.player.currentPosition)
         }
     }
+    if (wifiCastServer.isConnected.value) {
+        if (events.contains(Player.EVENT_PLAY_WHEN_READY_CHANGED)) {
+            wifiCastServer.syncPlaybackPosition(this.player.currentPosition, this.player.playWhenReady)
+        }
+        if (events.contains(Player.EVENT_POSITION_DISCONTINUITY) &&
+            !events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)
+        ) {
+            wifiCastServer.seek(this.player.currentPosition)
+        }
+    }
     // Listen Together host: publish play/pause and seeks so guests stay in sync.
     // onEvents llega después de que applyListenTogetherSync haya terminado, así que la bandera
     // togetherApplyingRemote ya está a false: sin esta ventana, el anfitrión volvía a publicar
@@ -5864,11 +6027,12 @@ class MusicService :
     if (events.contains(Player.EVENT_DEVICE_VOLUME_CHANGED)) {
         handleDeviceMuteStateChanged()
         // Sync device volume to Cast receiver
-        if (castController.isConnected.value) {
+        if (castController.isConnected.value || wifiCastServer.isConnected.value) {
             val maxVolume = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
             val currentVolume = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
             val normalizedVolume = (currentVolume.toFloat() / maxVolume).coerceIn(0f, 1f)
-            castController.setVolume(normalizedVolume)
+            if (castController.isConnected.value) castController.setVolume(normalizedVolume)
+            if (wifiCastServer.isConnected.value) wifiCastServer.setVolume(normalizedVolume)
         }
     }
     if (events.contains(Player.EVENT_PLAY_WHEN_READY_CHANGED) && isDeviceMutedNow() && this.player.playWhenReady) {
@@ -7167,6 +7331,7 @@ class MusicService :
         }
         try {
             castController.release()
+            wifiCastServer.release()
         } catch (_: Exception) {}
         unregisterBluetoothReceiver()
         try {

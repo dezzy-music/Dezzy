@@ -480,6 +480,7 @@ object DezzyConnectSession {
                     position = ((livePos(pb) + offset) * 1000).toLong().coerceAtLeast(0L),
                 ),
                 playWhenReady = pb.playing,
+                fromConnect = true,
             )
         }
     }
@@ -615,11 +616,16 @@ object DezzyConnectSession {
                     val queue = parseQueue(cmd["queue"])
                     val index = cmd.num("index")?.toInt()
                     if (!queue.isNullOrEmpty() && index != null && index in queue.indices) {
-                        conn.playQueue(ListQueue(items = queue.map { it.toMediaItem() }, startIndex = index))
+                        conn.service.playQueue(
+                            ListQueue(items = queue.map { it.toMediaItem() }, startIndex = index),
+                            fromConnect = true,
+                        )
                     }
                 }
                 "radio" -> parseTrack(cmd["track"])?.takeIf { it.id.isNotEmpty() }?.let { track ->
-                    track.toMediaItem().metadata?.let { conn.playQueue(YouTubeQueue.radio(it)) }
+                    track.toMediaItem().metadata?.let {
+                        conn.service.playQueue(YouTubeQueue.radio(it), fromConnect = true)
+                    }
                 }
                 // «sync» sólo pide nuestro estado; «queue» (reordenar desde el otro) no se aplica
                 // aquí en esta versión.
@@ -802,6 +808,7 @@ object DezzyConnectSession {
                         position = (livePos(pb) * 1000).toLong(),
                     ),
                     playWhenReady = pb.playing,
+                    fromConnect = true,
                 )
             }
         } else {
@@ -1132,7 +1139,12 @@ object DezzyConnectSession {
         }
         _busy.value = id
         _notice.value = null
-        val problem = DezzyConnect.open(id)
+        val dev = DezzyConnect.devices.value.firstOrNull { it.id == id }
+        val problem = if (dev != null && !dev.available && dev.canWake) {
+            DezzyConnect.wakeAndOpen(id)
+        } else {
+            DezzyConnect.open(id)
+        }
         _busy.value = null
         if (problem != null) {
             _notice.value = problem
@@ -1366,6 +1378,66 @@ object DezzyConnectSession {
 
     fun clearNotice() {
         _notice.value = null
+    }
+
+    /** Devuelve true si estamos siguiendo a un centro sin permiso para cambiar la cola. */
+    fun shouldBlockUserQueueChange(): Boolean {
+        val hub = _hub.value ?: return false
+        if (_role.value == Role.FOLLOWER && !hub.controlAll) {
+            toast("Sólo ${hub.name} puede cambiar la música")
+            return true
+        }
+        return false
+    }
+
+    /**
+     * Cuando el usuario elige otra canción o lista en la app mientras controla otro dispositivo
+     * ([Role.REMOTE]) o comparte el control ([Role.FOLLOWER] con `controlAll`), reenvía la cola
+     * al anfitrión/centro en vez de quedarse en silencio desincronizado.
+     */
+    fun onUserLoadedQueue(items: List<MediaItem>, startIndex: Int, playWhenReady: Boolean) {
+        val r = _role.value ?: return
+        if (r != Role.REMOTE && !(r == Role.FOLLOWER && _hub.value?.controlAll == true)) return
+        if (items.isEmpty()) return
+        val current = startIndex.coerceIn(0, items.lastIndex)
+        val from = max(0, current - 20)
+        val to = min(items.size, from + QUEUE_WINDOW)
+        val queue = ArrayList<Track>()
+        var mappedIndex = -1
+        for (i in from until to) {
+            val track = items[i].toWire() ?: continue
+            if (i == current) mappedIndex = queue.size
+            queue += track
+        }
+        if (mappedIndex < 0 || queue.isEmpty()) return
+        val cmd = buildJsonObject {
+            put("op", "load")
+            put("queue", JsonArray(queue.map { it.toJson() }))
+            put("index", mappedIndex)
+        }
+        when (r) {
+            Role.REMOTE -> {
+                val host = hostId ?: return
+                holdUntil = now() + HOLD_MS
+                DezzyConnect.send(buildJsonObject { put("t", "cmd"); put("cmd", cmd) }, to = host)
+                val currentVol = _remote.value?.vol ?: 0.8
+                _remote.value = Playback(
+                    queue = queue,
+                    index = mappedIndex,
+                    pos = 0.0,
+                    playing = playWhenReady,
+                    at = now().toDouble(),
+                    vol = currentVol,
+                )
+                announce(DezzyConnect.selfId(), DezzyConnect.selfName(), "load")
+            }
+            Role.FOLLOWER -> {
+                val hub = _hub.value ?: return
+                holdUntil = now() + HOLD_MS
+                DezzyConnect.send(buildJsonObject { put("t", "cmd"); put("cmd", cmd) }, to = hub.id)
+            }
+            else -> Unit
+        }
     }
 
     /** Texto para la hoja y el reproductor. */

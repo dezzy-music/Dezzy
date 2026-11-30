@@ -156,8 +156,8 @@ fun SearchTopResultCard(
 
     Surface(
         onClick = onOpen,
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        shape = RoundedCornerShape(20.dp),
+        color = if (isArtist) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f) else MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp),
@@ -171,11 +171,18 @@ fun SearchTopResultCard(
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
-                    .size(88.dp)
-                    .clip(if (isArtist) CircleShape else RoundedCornerShape(12.dp)),
+                    .size(92.dp)
+                    .clip(if (isArtist) CircleShape else RoundedCornerShape(14.dp)),
             )
             Spacer(Modifier.size(16.dp))
             Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = if (isArtist) "ARTISTA DESTACADO" else "MEJOR RESULTADO",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                )
+                Spacer(Modifier.height(2.dp))
                 Text(
                     text = item.title,
                     style = MaterialTheme.typography.titleLarge,

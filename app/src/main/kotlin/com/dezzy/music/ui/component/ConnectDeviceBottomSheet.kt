@@ -74,11 +74,13 @@ import com.dezzy.music.connect.DezzyConnectSession
 import com.dezzy.music.connect.DiscoveredDevice
 import com.dezzy.music.connect.LinerConnectManager
 import com.dezzy.music.constants.CastBetaNoticeShownKey
+import com.dezzy.music.constants.CastDisplayMode
 import com.dezzy.music.playback.cast.CastOptionsProvider
 import com.dezzy.music.utils.rememberPreference
 import com.google.android.gms.cast.CastMediaControlIntent
 import com.google.android.gms.cast.framework.CastContext
 import com.google.common.util.concurrent.MoreExecutors
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.math.roundToInt
 
 /**
@@ -112,6 +114,7 @@ fun ConnectDeviceBottomSheet(
     // Dezzy Connect: tus otros Dezzy (PC o móvil) con la misma clave de grupo.
     val dzDevices by DezzyConnect.devices.collectAsState()
     val dzSearching by DezzyConnect.searching.collectAsState()
+    val dzError by DezzyConnect.error.collectAsState()
     val dzRole by DezzyConnectSession.role.collectAsState()
     val dzRemote by DezzyConnectSession.remote.collectAsState()
     val dzBusy by DezzyConnectSession.busy.collectAsState()
@@ -127,13 +130,40 @@ fun ConnectDeviceBottomSheet(
     val isConnecting = connectionState == ConnectState.CONNECTING
     val exactPhoneName = remember(context) { LinerConnectManager.getExactPhoneDeviceName(context) }
 
-    // Google Cast: rutas descubiertas mientras la hoja está abierta.
+    // Google Cast y Wi-Fi Cast local (pantallas y Smart TVs en la red).
     val cast = rememberCastRoutes()
     val (castBetaNoticeShown, setCastBetaNoticeShown) = rememberPreference(CastBetaNoticeShownKey, false)
     var pendingCastRoute by remember { mutableStateOf<MediaRouter.RouteInfo?>(null) }
 
+    val castDisplayMode by remember(playerConnection) {
+        playerConnection?.castDisplayMode ?: MutableStateFlow(CastDisplayMode.NOW_PLAYING)
+    }.collectAsState()
+    val castShowQr by remember(playerConnection) {
+        playerConnection?.castShowQr ?: MutableStateFlow(true)
+    }.collectAsState()
+    val wifiCastConnected by remember(playerConnection) {
+        playerConnection?.wifiCastConnected ?: MutableStateFlow(false)
+    }.collectAsState()
+    val wifiCastLabel by remember(playerConnection) {
+        playerConnection?.wifiCastLabel ?: MutableStateFlow<String?>(null)
+    }.collectAsState()
+    val wifiJoinUrl by remember(playerConnection) {
+        playerConnection?.wifiCastJoinUrl ?: MutableStateFlow<String?>(null)
+    }.collectAsState()
+    val wifiDlnaDevices by remember(playerConnection) {
+        playerConnection?.wifiCastDlnaDevices ?: MutableStateFlow(emptyList())
+    }.collectAsState()
+    val wifiScanning by remember(playerConnection) {
+        playerConnection?.wifiCastScanning ?: MutableStateFlow(false)
+    }.collectAsState()
+    val wifiActiveDlna by remember(playerConnection) {
+        playerConnection?.wifiCastActiveDlna ?: MutableStateFlow(null)
+    }.collectAsState()
+    val anyCastConnected = cast.selected != null || wifiCastConnected
+
     var lastAttempt by remember { mutableStateOf<DiscoveredDevice?>(null) }
     var showIpDialog by remember { mutableStateOf(false) }
+    var showWifiQrDialog by remember { mutableStateOf(false) }
 
     // Bluetooth dentro de la app: vinculados, conectados y cuál suena ahora.
     val (bt, refreshBt) = rememberBluetoothAudio()
@@ -146,6 +176,8 @@ fun ConnectDeviceBottomSheet(
         linerManager.clearError()
         linerManager.discoverDevices()
         DezzyConnectSession.search()
+        playerConnection?.startWifiCastServer()
+        playerConnection?.discoverWifiCastTvs()
         onDispose { linerManager.stopDiscovery() }
     }
 
@@ -167,8 +199,12 @@ fun ConnectDeviceBottomSheet(
     }
 
     val linerDevices = discoveredDevices
-    val nothingFound = !isScanning && !dzSearching && linerDevices.none { it.isAvailable } &&
-        cast.routes.isEmpty() && dzDevices.none { it.available }
+    val nothingFound = !isScanning && !dzSearching && !wifiScanning &&
+        linerDevices.none { it.isAvailable } &&
+        cast.routes.isEmpty() &&
+        dzDevices.none { it.available } &&
+        wifiDlnaDevices.isEmpty() &&
+        wifiJoinUrl == null
 
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
@@ -198,18 +234,24 @@ fun ConnectDeviceBottomSheet(
                         onClick = {
                             linerManager.discoverDevices()
                             DezzyConnectSession.search()
+                            playerConnection?.discoverWifiCastTvs()
                         },
-                        enabled = !isScanning && !dzSearching,
+                        enabled = !isScanning && !dzSearching && !wifiScanning,
                     ) {
                         Icon(painterResource(R.drawable.cached), contentDescription = "Buscar de nuevo")
                     }
                 }
                 ScanStatusLine(
-                    isScanning = isScanning || dzSearching,
+                    isScanning = isScanning || dzSearching || wifiScanning,
                     isConnecting = isConnecting || dzBusy != null,
-                    isConnected = isConnectedToDesktop || dzActive,
-                    deviceName = connectedDeviceName ?: dzMembers.firstOrNull()?.name ?: dzHub?.name
-                        ?: dzDevices.firstOrNull { it.id == dzBusy }?.name ?: lastAttempt?.name,
+                    isConnected = isConnectedToDesktop || dzActive || anyCastConnected,
+                    deviceName = cast.selected?.name
+                        ?: wifiCastLabel.takeIf { wifiCastConnected }
+                        ?: connectedDeviceName
+                        ?: dzMembers.takeIf { it.isNotEmpty() }?.joinToString(", ") { it.name }
+                        ?: dzHub?.name
+                        ?: dzDevices.firstOrNull { it.id == dzBusy }?.name
+                        ?: lastAttempt?.name,
                     modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 12.dp),
                 )
             }
@@ -221,6 +263,17 @@ fun ConnectDeviceBottomSheet(
                         message = error,
                         onRetry = lastAttempt?.let { device -> { connectTo(device) } },
                         onDismiss = { linerManager.clearError() },
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                    )
+                }
+            }
+
+            dzError?.let { error ->
+                item(key = "dz_error") {
+                    ErrorBanner(
+                        message = error,
+                        onRetry = { DezzyConnectSession.search() },
+                        onDismiss = { DezzyConnect.clearError() },
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                     )
                 }
@@ -240,7 +293,38 @@ fun ConnectDeviceBottomSheet(
             // ── Escuchando en ──
             item(key = "now") {
                 val role = dzRole
-                if (role != null) {
+                val castRoute = cast.selected
+                if (castRoute != null) {
+                    val volume = rememberMusicVolume()
+                    NowPlayingOnCard(
+                        icon = R.drawable.cast_connected,
+                        title = castRoute.name,
+                        subtitle = "Google Cast · modo ${castDisplayModeLabel(castDisplayMode)}",
+                        trailing = {
+                            IconButton(onClick = { cast.stop() }) {
+                                Icon(painterResource(R.drawable.close), contentDescription = "Detener transmisión")
+                            }
+                        },
+                        output = null,
+                        volume = volume.value,
+                        onVolumeChange = { volume.value = it },
+                    )
+                } else if (wifiCastConnected) {
+                    val volume = rememberMusicVolume()
+                    NowPlayingOnCard(
+                        icon = R.drawable.tv,
+                        title = wifiCastLabel ?: "Pantalla Wi-Fi",
+                        subtitle = "Wi-Fi Cast · modo ${castDisplayModeLabel(castDisplayMode)}",
+                        trailing = {
+                            IconButton(onClick = { playerConnection?.stopWifiCasting() }) {
+                                Icon(painterResource(R.drawable.close), contentDescription = "Detener Wi-Fi Cast")
+                            }
+                        },
+                        output = null,
+                        volume = volume.value,
+                        onVolumeChange = { volume.value = it },
+                    )
+                } else if (role != null) {
                     DezzyActiveCard(
                         role = role,
                         members = dzMembers,
@@ -276,6 +360,19 @@ fun ConnectDeviceBottomSheet(
                         onOutputClick = { openSystemOutputSwitcher(context) },
                         volume = volume.value,
                         onVolumeChange = { volume.value = it },
+                    )
+                }
+            }
+
+            // ── Controles globales en pantalla del Cast (Música, Letra, Canvas, Video + QR) ──
+            if (anyCastConnected) {
+                item(key = "cast_display_controls") {
+                    CastDisplayControlsCard(
+                        mode = castDisplayMode,
+                        showQr = castShowQr,
+                        onSelectMode = { playerConnection?.setCastDisplayMode(it) },
+                        onToggleQr = { playerConnection?.setCastShowQr(it) },
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
                     )
                 }
             }
@@ -334,7 +431,10 @@ fun ConnectDeviceBottomSheet(
             if (nothingFound) {
                 item(key = "empty") {
                     EmptyNetworkState(
-                        onRetry = { linerManager.discoverDevices() },
+                        onRetry = {
+                            linerManager.discoverDevices()
+                            DezzyConnectSession.search()
+                        },
                         onConnectByIp = { showIpDialog = true },
                     )
                 }
@@ -346,7 +446,7 @@ fun ConnectDeviceBottomSheet(
             ) { device ->
                 val connectingThis = dzBusy == device.id
                 var menuOpen by remember { mutableStateOf(false) }
-                val canUse = device.available && dzBusy == null
+                val canUse = (device.available || device.canWake) && dzBusy == null
                 val now = if (device.available) device.now else null
                 val localLive = DezzyConnectSession.hasLivePlayback()
                 val localPlaying = playerConnection?.player?.playWhenReady == true &&
@@ -357,7 +457,9 @@ fun ConnectDeviceBottomSheet(
                         icon = if (device.kind == "phone") R.drawable.smartphone else R.drawable.desktop_windows,
                         title = device.name,
                         subtitle = when {
+                            connectingThis && !device.available -> "Iniciando Dezzy en ${device.name}…"
                             connectingThis -> "Conectando…"
+                            !device.available && device.canWake -> "En espera · toca para iniciar Dezzy en esta PC"
                             !device.available -> "No disponible ahora"
                             now != null -> buildString {
                                 append(if (now.playing) "▶ Sonando: " else "⏸ En pausa: ")
@@ -369,7 +471,7 @@ fun ConnectDeviceBottomSheet(
                         badge = if (now?.playing == true) "SONANDO" else if (device.kind == "phone") "MÓVIL" else "PC",
                         state = when {
                             connectingThis -> DeviceRowState.Connecting
-                            !device.available || dzBusy != null -> DeviceRowState.Unavailable
+                            (!device.available && !device.canWake) || dzBusy != null -> DeviceRowState.Unavailable
                             else -> DeviceRowState.Idle
                         },
                         onClick = {
@@ -502,7 +604,8 @@ fun ConnectDeviceBottomSheet(
                     subtitle = if (selected) {
                         "Transmitiendo · toca para detener"
                     } else {
-                        route.description?.toString()?.takeIf { it.isNotBlank() } ?: "Google Cast"
+                        route.description?.toString()?.takeIf { it.isNotBlank() }
+                            ?: "Google Cast · toca para encender y transmitir"
                     },
                     badge = "CAST",
                     state = when {
@@ -521,6 +624,34 @@ fun ConnectDeviceBottomSheet(
                         }
                     },
                 )
+            }
+
+            items(items = wifiDlnaDevices, key = { "wifi_tv_${it.id}" }) { tv ->
+                val selected = wifiActiveDlna?.id == tv.id
+                DeviceRow(
+                    icon = R.drawable.tv,
+                    title = tv.name,
+                    subtitle = if (selected) "Transmitiendo por Wi-Fi · toca para detener" else "${tv.ip} · Smart TV Wi-Fi",
+                    badge = "WI-FI TV",
+                    state = if (selected) DeviceRowState.Active else DeviceRowState.Idle,
+                    onClick = {
+                        if (selected) playerConnection?.stopWifiCasting()
+                        else playerConnection?.connectWifiDlnaTv(tv)
+                    },
+                )
+            }
+
+            wifiJoinUrl?.let { joinUrl ->
+                item(key = "wifi_screen_share") {
+                    WifiScreenShareCard(
+                        joinUrl = joinUrl,
+                        isConnected = wifiCastConnected && wifiActiveDlna == null,
+                        connectedLabel = wifiCastLabel,
+                        onShowQr = { showWifiQrDialog = true },
+                        onDisconnect = { playerConnection?.stopWifiCasting() },
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                    )
+                }
             }
 
             if (!nothingFound) {
@@ -612,6 +743,14 @@ fun ConnectDeviceBottomSheet(
                 showIpDialog = false
                 connectTo(DiscoveredDevice(name = ip, ip = ip, port = port))
             },
+        )
+    }
+
+    val activeJoinUrl = wifiJoinUrl
+    if (showWifiQrDialog && activeJoinUrl != null) {
+        WifiScreenQrDialog(
+            joinUrl = activeJoinUrl,
+            onDismiss = { showWifiQrDialog = false },
         )
     }
 
@@ -1027,6 +1166,7 @@ private fun EmptyNetworkState(onRetry: () -> Unit, onConnectByIp: () -> Unit) {
             Column(Modifier.padding(vertical = 6.dp)) {
                 Tip(R.drawable.wifi, "Los dos en la misma red Wi‑Fi")
                 Tip(R.drawable.desktop_windows, "Dezzy abierto en la PC o la tele")
+                Tip(R.drawable.qr_code_scanner, "Vincula tu PC desde Ajustes → Cuenta → Vincular escritorio")
                 Tip(R.drawable.info, "Las redes de invitados suelen bloquearlo")
             }
         }

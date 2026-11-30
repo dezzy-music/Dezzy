@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dezzy Wi-Fi Cast · Música y Video en tu red</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Flex:opsz,wght@8..144,400..900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,300..600,0..1,0&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="reproductor-estilos-base.css">
+<style>
+  :root {
+    --live: #5EE0B4;
+    --live-bg: #163C35;
+    --sheet: #1E2324;
+    --sheet-high: #283032;
+    --sheet-highest: #323B3D;
+    --tv-bg: #0c0c10;
+  }
+  .bg-player { position:absolute; inset:0; background:linear-gradient(180deg,#1F5C66 0%,#0E2B31 55%,#121212 100%); }
+  .scrim { position:absolute; inset:0; background:rgba(0,0,0,.55); z-index:2; }
+  .sheet {
+    position:absolute; left:0; right:0; bottom:0; top:76px;
+    background:var(--sheet); border-radius:28px 28px 0 0; z-index:3;
+    display:flex; flex-direction:column; overflow:hidden;
+  }
+  .handle { width:32px; height:4px; border-radius:2px; background:rgba(255,255,255,.3); margin:10px auto 4px; flex:none; }
+  .sh-head { display:flex; align-items:center; justify-content:space-between; padding:6px 14px 4px 20px; }
+  .sh-head h2 { font-size:20px; font-weight:700; }
+  .scan-line { display:flex; align-items:center; gap:8px; margin:0 20px 10px; font-size:12.5px; color:var(--on-var); }
+  .dot-live { width:10px; height:10px; border-radius:50%; background:var(--live); box-shadow:0 0 0 4px rgba(94,224,180,.2); }
+
+  .now-card { margin:0 14px 8px; border-radius:20px; background:var(--live-bg); padding:12px 14px; }
+  .now-lbl { font-size:11px; font-weight:700; letter-spacing:.5px; color:var(--live); display:flex; align-items:center; gap:6px; }
+  .now-dev { display:flex; align-items:center; gap:10px; margin-top:8px; }
+  .now-dev .ic { width:42px; height:42px; border-radius:12px; background:rgba(94,224,180,.18); color:var(--live); display:grid; place-items:center; flex:none; }
+  .now-dev .tx { flex:1; min-width:0; }
+  .now-dev b { display:block; font-size:15.5px; }
+  .now-dev small { display:block; font-size:12px; color:var(--on-var); }
+
+  .mode-pills { display:flex; gap:6px; margin-top:10px; }
+  .mode-pill {
+    flex:1; height:32px; border-radius:10px; display:flex; align-items:center; justify-content:center; gap:5px;
+    font-size:12px; font-weight:600; background:rgba(255,255,255,.08); color:var(--on-var); cursor:pointer; border:none;
+  }
+  .mode-pill.on { background:var(--live); color:#0D2A24; }
+
+  .vol-row { display:flex; align-items:center; gap:8px; margin-top:10px; color:var(--on-var); }
+  .vol-row .track { flex:1; }
+
+  .sec { display:flex; align-items:center; gap:8px; padding:10px 20px 4px; font-size:12px; font-weight:600; color:var(--on-var); letter-spacing:.3px; }
+  .dev-row { display:flex; align-items:center; gap:12px; padding:8px 16px; }
+  .dev-row .ic { width:38px; height:38px; border-radius:11px; background:var(--sheet-high); display:grid; place-items:center; flex:none; }
+  .dev-row .tx { flex:1; min-width:0; }
+  .dev-row b { display:block; font-size:14.5px; font-weight:500; }
+  .dev-row small { display:block; font-size:12px; color:var(--on-var); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tag-chip { font-size:10px; font-weight:700; padding:3px 7px; border-radius:6px; background:var(--sheet-highest); color:var(--on-var); letter-spacing:.4px; }
+  .tag-chip.wifi { background:rgba(94,224,180,.16); color:var(--live); }
+
+  .web-card {
+    margin:8px 14px 4px; border-radius:16px; background:var(--sheet-high);
+    padding:12px; display:flex; align-items:center; gap:12px; border:1px solid rgba(255,255,255,.08);
+  }
+  .qr-box {
+    width:52px; height:52px; border-radius:10px; background:#fff; padding:5px; flex:none;
+    display:grid; grid-template-columns:repeat(7,1fr); gap:1px;
+  }
+  .qr-box i { display:block; background:#111; border-radius:1px; }
+  .qr-box i.w { background:#fff; }
+
+  /* ── TV 16:9 ── */
+  .tvwrap { flex:1 1 720px; min-width:320px; max-width:900px; }
+  .tv {
+    position:relative; aspect-ratio:16/9; width:100%; border-radius:12px; overflow:hidden; background:var(--tv-bg); color:#fff;
+    box-shadow:0 0 0 12px #111, 0 0 0 13px #333, 0 24px 50px rgba(0,0,0,.35);
+    container-type:inline-size; font-family:Roboto,system-ui,sans-serif;
+  }
+  .stand { width:22%; height:10px; margin:20px auto 0; background:#222; border-radius:0 0 8px 8px; }
+  .abs { position:absolute; }
+  .tv-bg-blur { position:absolute; inset:-10%; filter:blur(5cqw) saturate(1.25); opacity:.85; }
+  .tv-shade { position:absolute; inset:0; background:linear-gradient(120deg,rgba(8,10,14,.55),rgba(8,10,14,.8)); }
+  .wifi-badge {
+    display:inline-flex; align-items:center; gap:.6cqw; padding:.5cqw 1.1cqw; border-radius:5cqw;
+    background:rgba(0,0,0,.45); backdrop-filter:blur(8px); font-size:1.15cqw; font-weight:600; color:#d7fff2;
+    border:1px solid rgba(94,224,180,.35);
+  }
+  .wifi-badge .dot { width:.65cqw; height:.65cqw; border-radius:50%; background:var(--live); }
+  .tv-prog { height:.45cqw; border-radius:1cqw; background:rgba(255,255,255,.24); position:relative; overflow:hidden; }
+  .tv-prog i { position:absolute; left:0; top:0; bottom:0; width:44%; background:#fff; border-radius:1cqw; }
+
+  /* Video simulation */
+  .video-stage {
+    position:absolute; inset:0;
+    background:
+      radial-gradient(circle at 65% 35%, rgba(237,85,100,.45) 0%, transparent 45%),
+      radial-gradient(circle at 30% 60%, rgba(94,224,180,.3) 0%, transparent 50%),
+      linear-gradient(135deg, #101828 0%, #1d1024 55%, #07080d 100%);
+  }
+  .video-stage::after {
+    content:""; position:absolute; inset:0;
+    background:linear-gradient(0deg, rgba(0,0,0,.86) 0%, rgba(0,0,0,.22) 38%, rgba(0,0,0,.35) 100%);
+  }
+  .video-sil {
+    position:absolute; left:50%; top:46%; transform:translate(-50%,-50%);
+    display:flex; flex-direction:column; align-items:center; gap:1cqw; z-index:1; opacity:.9;
+  }
+  .video-play-ring {
+    width:7.5cqw; height:7.5cqw; border-radius:50%;
+    border:.25cqw solid rgba(255,255,255,.55); background:rgba(0,0,0,.35);
+    display:grid; place-items:center; backdrop-filter:blur(6px);
+  }
+  .lyric-sub {
+    position:absolute; left:10%; right:10%; bottom:16%; text-align:center; z-index:2;
+    font-family:'Roboto Flex',Roboto; font-size:2.3cqw; font-weight:700;
+    text-shadow:0 2px 14px rgba(0,0,0,.85);
+  }
+  .pin-digits { display:flex; gap:1.2cqw; margin-top:2.2cqw; }
+  .pin-digits span {
+    width:5.4cqw; height:6.8cqw; border-radius:1.2cqw; background:rgba(255,255,255,.08);
+    border:1px solid rgba(255,255,255,.18); display:grid; place-items:center;
+    font-family:'Roboto Flex',Roboto; font-size:3.6cqw; font-weight:800;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="styles">
+    <a href="dispositivos-bocetos.html">Hoja de dispositivos</a>
+    <a href="dezzy-connect-control-compartido-bocetos.html">Control compartido</a>
+    <a href="dezzy-android-transmitir-chromecast-bocetos.html">Cast anterior</a>
+    <a class="on" href="dezzy-wifi-cast-video-bocetos.html">Wi-Fi Cast + Video</a>
+  </nav>
+
+  <header class="top">
+    <h1>Dezzy Wi-Fi Cast · Transmisión local de música y video</h1>
+    <p class="lead">
+      Diseño de un sistema propio que funciona <b>únicamente en la red Wi-Fi del usuario</b>, sin depender de servidores externos ni de Google Cast. El teléfono actúa como servidor local HTTP + WebSocket en la LAN y la tele (Smart TV, navegador, Fire TV o Dezzy Desktop) recibe carátula, letras en vivo y <b>videoclip real</b>.
+    </p>
+    <div class="today">
+      <h4>Por qué fallaba el Cast anterior y cómo lo resuelve este diseño</h4>
+      <ul>
+        <li><b>Pantalla negra en video:</b> en <code>cast-receiver/index.html</code> la etiqueta <code>&lt;cast-media-player&gt;</code> tenía <code>display: none;</code>, y además muchas Smart TV (Samsung Tizen, LG webOS, Roku, Fire TV) no soportan Google Cast ni permiten transmitir pantalla por ahí.</li>
+        <li><b>100 % Wi-Fi local:</b> el teléfono abre un servidor ligero en la red (p. ej. <code>http://192.168.1.42:47840</code>) con un receptor web embebido y un proxy de audio/video en streaming (soporte HTTP <code>Range</code> para adelantar video sin cortes).</li>
+        <li><b>Dos formas de conectar sin cables extra:</b> (1) detección automática por <b>SSDP / DLNA</b> para TVs compatibles en la red, y (2) <b>Modo Pantalla Web / QR</b> que funciona en <i>cualquier</i> navegador de Smart TV, Fire Stick, tablet o PC en la misma Wi-Fi.</li>
+      </ul>
+    </div>
+  </header>
+
+  <!-- ═════════ BOCETO A: MÓVIL ═════════ -->
+  <section class="sketch">
+    <div class="sk-head">
+      <span class="sk-tag">A</span>
+      <h3>Hoja de dispositivos en el móvil (selector Música / Letra / Video)</h3>
+      <p>Dentro de la misma hoja «Conectar a un dispositivo», aparecen las TVs detectadas por Wi-Fi (DLNA/Web) y el acceso rápido «Transmitir a cualquier pantalla». Cuando estás transmitiendo, eliges al instante si en la tele se ve carátula, letra o el videoclip.</p>
+    </div>
+    <div class="sk-body">
+      <div>
+        <div class="phone">
+          <div class="bg-player"></div>
+          <div class="scrim"></div>
+          <div class="statusbar"><span>9:41</span><span class="ic"><span class="ms s14">wifi</span><span class="ms s14">battery_full</span></span></div>
+          <div class="sheet">
+            <div class="handle"></div>
+            <div class="sh-head">
+              <h2>Conectar a un dispositivo</h2>
+              <span class="ms s22" style="color:var(--on-var)">refresh</span>
+            </div>
+            <div class="scan-line"><span class="dot-live"></span><span>Transmitiendo por Wi-Fi · TV Sala</span></div>
+
+            <!-- Tarjeta activa -->
+            <div class="now-card">
+              <div class="now-lbl"><span class="ms s16">wifi</span>ESCUCHANDO EN TU WI-FI</div>
+              <div class="now-dev">
+                <div class="ic"><span class="ms f">tv</span></div>
+                <div class="tx">
+                  <b>Samsung Smart TV (Sala)</b>
+                  <small>192.168.1.42 · Modo Video 720p</small>
+                </div>
+                <span class="ms s20" style="color:var(--on-var)">close</span>
+              </div>
+              <div class="mode-pills" id="phoneModes">
+                <button class="mode-pill" onclick="pickMode(this)"><span class="ms s16">album</span>Música</button>
+                <button class="mode-pill" onclick="pickMode(this)"><span class="ms s16">lyrics</span>Letra</button>
+                <button class="mode-pill on" onclick="pickMode(this)"><span class="ms s16">smart_display</span>Video</button>
+              </div>
+              <div class="vol-row">
+                <span class="ms s18">volume_down</span>
+                <div class="track"><i style="width:72%"></i></div>
+                <span class="ms s18">volume_up</span>
+              </div>
+            </div>
+
+            <div class="sec"><span class="ms s18">wifi</span><span>EN TU RED WI-FI</span></div>
+
+            <div class="dev-row">
+              <div class="ic"><span class="ms">desktop_windows</span></div>
+              <div class="tx"><b>PC de Dezzy</b><small>▶ Sonando: Midnight City</small></div>
+              <span class="tag-chip">DEZZY</span>
+            </div>
+
+            <div class="dev-row">
+              <div class="ic"><span class="ms">tv</span></div>
+              <div class="tx"><b>LG webOS TV (Cuarto)</b><small>Receptor Wi-Fi · Audio y Video</small></div>
+              <span class="tag-chip wifi">WI-FI TV</span>
+            </div>
+
+            <!-- Tarjeta abrir en cualquier navegador / Smart TV -->
+            <div class="web-card">
+              <div class="qr-box" aria-hidden="true">
+                <i></i><i></i><i></i><i class="w"></i><i></i><i></i><i></i>
+                <i></i><i class="w"></i><i></i><i class="w"></i><i></i><i class="w"></i><i></i>
+                <i></i><i></i><i></i><i class="w"></i><i></i><i></i><i></i>
+                <i class="w"></i><i class="w"></i><i class="w"></i><i></i><i class="w"></i><i></i><i class="w"></i>
+                <i></i><i></i><i></i><i class="w"></i><i></i><i class="w"></i><i></i>
+                <i></i><i class="w"></i><i></i><i></i><i class="w"></i><i></i><i class="w"></i>
+                <i></i><i></i><i></i><i class="w"></i><i></i><i></i><i></i>
+              </div>
+              <div style="flex:1;min-width:0">
+                <b style="display:block;font-size:13.5px">Cualquier pantalla (Navegador / TV)</b>
+                <small style="display:block;font-size:11.5px;color:var(--on-var);margin-top:2px">Abre <b>192.168.1.42:47840</b> · Código <b>4829</b></small>
+              </div>
+              <span class="ms s20" style="color:var(--live)">open_in_new</span>
+            </div>
+
+            <div class="sec"><span class="ms s18">bluetooth</span><span>BLUETOOTH Y OTRAS SALIDAS</span></div>
+            <div class="dev-row">
+              <div class="ic"><span class="ms">speaker</span></div>
+              <div class="tx"><b>Echo Dot de Sala</b><small>Vinculado · toca para cambiar salida</small></div>
+              <span class="tag-chip">BT</span>
+            </div>
+          </div>
+          <div class="gesture"><i></i></div>
+        </div>
+        <p class="cap">El selector <b>Música / Letra / Video</b> cambia al vuelo lo que muestra el receptor en la TV sin cortar la canción.</p>
+      </div>
+
+      <div class="notes">
+        <h4>Cómo funciona en la app</h4>
+        <ul>
+          <li><b>Misma hoja unificada:</b> no agrega otra pantalla separada; vive dentro de <code>ConnectDeviceBottomSheet</code>.</li>
+          <li><b>Modo Video con fallback automático:</b> si la canción actual tiene videoclip resuelto por <code>MusicVideoResolver</code>, la tele reproduce el MP4/WebM en <code>720p</code>/<code>1080p</code>. Si no tiene videoclip, cambia sola al modo <b>Música + Letras</b> (nunca queda en negro).</li>
+          <li><b>Proxy local Wi-Fi:</b> las URLs de YouTube Music expiran o bloquean la IP de la TV; al servirlas desde el teléfono por HTTP en la LAN con soporte <code>Range</code>, la TV reproduce fluido sin errores de CORS ni 403.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═════════ BOCETO B: TV MODO MÚSICA + LETRAS ═════════ -->
+  <section class="sketch">
+    <div class="sk-head">
+      <span class="sk-tag">B</span>
+      <h3>Receptor TV por Wi-Fi · Modo Música y Letras</h3>
+      <p>Interfaz servida directamente desde el teléfono al navegador de la tele o Smart TV por WebSocket local: carátula, paleta dinámica, barra de tiempo sincronizada y letras en vivo.</p>
+    </div>
+    <div class="sk-body">
+      <div class="tvwrap">
+        <div class="tv">
+          <div class="tv-bg-blur art-a"></div>
+          <div class="tv-shade"></div>
+
+          <div class="abs wifi-badge" style="left:5%;top:6%">
+            <span class="dot"></span>
+            <span>Dezzy Wi-Fi · 192.168.1.42</span>
+          </div>
+          <div class="abs" style="right:5%;top:6.5%;font-size:1.25cqw;color:rgba(255,255,255,.7);font-weight:600">
+            POCO C71 · MODO MÚSICA
+          </div>
+
+          <!-- Izquierda: carátula + título -->
+          <div class="abs" style="left:6%;top:18%;width:34%;display:flex;flex-direction:column">
+            <div class="art-a" style="width:100%;aspect-ratio:1;border-radius:1.4cqw;box-shadow:0 2cqw 5cqw rgba(0,0,0,.55)"></div>
+            <div style="font-family:'Roboto Flex';font-size:2.9cqw;font-weight:800;margin-top:1.6cqw;line-height:1.08">Luces de neón</div>
+            <div style="font-size:1.6cqw;color:rgba(255,255,255,.72);margin-top:.4cqw">Aurora Vega · Noches de ciudad</div>
+            <div style="margin-top:1.8cqw">
+              <div class="tv-prog"><i></i></div>
+              <div style="display:flex;justify-content:space-between;font-size:1.15cqw;color:rgba(255,255,255,.65);margin-top:.5cqw">
+                <span>1:42</span><span>3:41</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Derecha: letras sincronizadas -->
+          <div class="abs" style="left:46%;right:6%;top:22%;font-family:'Roboto Flex';font-weight:800;font-size:2.95cqw;line-height:1.35">
+            <p style="color:rgba(255,255,255,.28)">Bajo la lluvia de la avenida</p>
+            <p style="color:#fff">y la ciudad se enciende para los dos</p>
+            <p style="color:rgba(255,255,255,.38)">no hay semáforo que nos detenga</p>
+            <p style="color:rgba(255,255,255,.22)">bailando en rojo, en verde, en azul</p>
+          </div>
+        </div>
+        <div class="stand"></div>
+        <p class="cap" style="max-width:none">Actualización instantánea por WebSocket local (play, pausa, seek, siguiente canción y cambio de letra).</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═════════ BOCETO C: TV MODO VIDEO ═════════ -->
+  <section class="sketch">
+    <div class="sk-head">
+      <span class="sk-tag">C</span>
+      <h3>Receptor TV por Wi-Fi · Modo Video (Videoclip a pantalla completa)</h3>
+      <p>Cuando el usuario activa «Video» en el móvil, el receptor cambia el contenedor a un reproductor <code>&lt;video&gt;</code> real a pantalla completa usando el stream resuelto y servido por el teléfono en la LAN, con letras flotantes opcionales y barra que se oculta sola.</p>
+    </div>
+    <div class="sk-body">
+      <div class="tvwrap">
+        <div class="tv">
+          <div class="video-stage"></div>
+          <div class="video-sil">
+            <div class="video-play-ring"><span class="ms f" style="font-size:3.2cqw">smart_display</span></div>
+            <div style="font-size:1.35cqw;color:rgba(255,255,255,.78);font-weight:500">Stream de video MP4 · Proxy local Wi-Fi (720p)</div>
+          </div>
+
+          <div class="abs wifi-badge" style="left:5%;top:6%;z-index:2">
+            <span class="dot"></span>
+            <span>VIDEO HD · 720p · WI-FI LOCAL</span>
+          </div>
+
+          <div class="lyric-sub">«y la ciudad se enciende para los dos»</div>
+
+          <!-- HUD inferior que desaparece tras 3 s -->
+          <div class="abs" style="left:5%;right:5%;bottom:5%;z-index:2">
+            <div style="display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:.9cqw">
+              <div>
+                <div style="font-family:'Roboto Flex';font-size:2.3cqw;font-weight:800">Luces de neón (Video Oficial)</div>
+                <div style="font-size:1.35cqw;color:rgba(255,255,255,.75)">Aurora Vega</div>
+              </div>
+              <div style="font-size:1.25cqw;color:rgba(255,255,255,.8);font-weight:600">1:42 / 3:41</div>
+            </div>
+            <div class="tv-prog"><i style="background:var(--live)"></i></div>
+          </div>
+        </div>
+        <div class="stand"></div>
+        <p class="cap" style="max-width:none">Nunca muestra pantalla negra: si un video falla o tarda, mantiene la carátula hasta que el primer fotograma esté listo.</p>
+      </div>
+
+      <div class="notes">
+        <h4>Arquitectura técnica prevista</h4>
+        <ul>
+          <li><b>Servidor embebido en Kotlin:</b> HTTP + WebSocket sobre el Wi-Fi local (puerto <code>47840</code>), sin librerías pesadas externas.</li>
+          <li><b>Rutas del servidor local:</b>
+            <br><code>GET /</code> → receptor HTML/JS único (auto-contenido, funciona offline en la LAN)
+            <br><code>GET /media/{id}</code> → stream de audio o video con soporte <code>Range: bytes=...</code>
+            <br><code>WS /ws</code> → sincronización de estado, posición, letras, cambio Música ↔ Video y ping/latencia.
+          </li>
+          <li><b>Compatibilidad DLNA / UPnP:</b> para TVs donde el usuario no quiera abrir navegador, SSDP <code>M-SEARCH</code> descubre renderizadores TV en la red y les pasa la misma URL <code>http://&lt;ip&gt;:47840/media/{id}</code> vía <code>SetAVTransportURI</code>.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═════════ BOCETO D: EMPAREJAMIENTO QR / CÓDIGO ═════════ -->
+  <section class="sketch">
+    <div class="sk-head">
+      <span class="sk-tag">D</span>
+      <h3>Emparejamiento en pantalla (QR o código de 4 dígitos en la misma red)</h3>
+      <p>Si alguien abre la dirección local desde la tele, navegador o consola, pide un código de 4 dígitos (o confirmación en el móvil) para que ningún vecino en una red compartida pueda controlar o ver tu música.</p>
+    </div>
+    <div class="sk-body">
+      <div class="tvwrap">
+        <div class="tv" style="background:radial-gradient(circle at 30% 30%,#1B3B42 0%,#0c0c10 72%)">
+          <div class="abs" style="inset:0;display:flex;align-items:center;justify-content:center;gap:6cqw;padding:0 8%">
+            <div style="background:#fff;padding:1.4cqw;border-radius:1.8cqw;box-shadow:0 2cqw 5cqw rgba(0,0,0,.45)">
+              <div style="width:16cqw;height:16cqw;display:grid;grid-template-columns:repeat(7,1fr);gap:.35cqw">
+                <div style="background:#111"></div><div style="background:#111"></div><div style="background:#111"></div><div></div><div style="background:#111"></div><div style="background:#111"></div><div style="background:#111"></div>
+                <div style="background:#111"></div><div></div><div style="background:#111"></div><div></div><div style="background:#111"></div><div></div><div style="background:#111"></div>
+                <div style="background:#111"></div><div style="background:#111"></div><div style="background:#111"></div><div style="background:#111"></div><div style="background:#111"></div><div style="background:#111"></div><div style="background:#111"></div>
+                <div></div><div style="background:#111"></div><div></div><div style="background:#111"></div><div></div><div style="background:#111"></div><div></div>
+                <div style="background:#111"></div><div style="background:#111"></div><div style="background:#111"></div><div></div><div style="background:#111"></div><div style="background:#111"></div><div style="background:#111"></div>
+                <div style="background:#111"></div><div></div><div style="background:#111"></div><div style="background:#111"></div><div></div><div></div><div style="background:#111"></div>
+                <div style="background:#111"></div><div style="background:#111"></div><div style="background:#111"></div><div></div><div style="background:#111"></div><div style="background:#111"></div><div style="background:#111"></div>
+              </div>
+            </div>
+            <div style="max-width:48%">
+              <div class="wifi-badge"><span class="dot"></span><span>RED WI-FI LOCAL</span></div>
+              <div style="font-family:'Roboto Flex';font-size:3.4cqw;font-weight:800;margin-top:1.4cqw;line-height:1.1">Conecta esta pantalla a Dezzy</div>
+              <div style="font-size:1.45cqw;color:rgba(255,255,255,.72);margin-top:.8cqw">
+                Escanea el QR o acepta este código en tu móvil en <b>Conectar a un dispositivo</b>:
+              </div>
+              <div class="pin-digits">
+                <span>4</span><span>8</span><span>2</span><span>9</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="stand"></div>
+        <p class="cap" style="max-width:none">Una vez aceptado, la tele recuerda la sesión en esa red Wi-Fi.</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+  function pickMode(btn) {
+    document.querySelectorAll('#phoneModes .mode-pill').forEach(b => b.classList.remove('on'));
+    btn.classList.add('on');
+  }
+</script>
+</body>
+</html>
