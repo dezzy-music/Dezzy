@@ -183,11 +183,15 @@ import com.dezzy.music.constants.DefaultOpenTabKey
 import com.dezzy.music.constants.DisableBlurKey
 import com.dezzy.music.constants.DisableScreenshotKey
 import com.dezzy.music.constants.DynamicThemeKey
+import com.dezzy.music.constants.ExternalPlatformTokensJsonKey
 import com.dezzy.music.constants.FloatingToolbarBottomPadding
 import com.dezzy.music.constants.DockedNavigationBarHeight
 import com.dezzy.music.constants.FloatingToolbarHeight
 import com.dezzy.music.constants.FloatingToolbarHorizontalPadding
 import com.dezzy.music.constants.HasPressedStarKey
+import com.dezzy.music.constants.HasShownPlatformExpansionWelcomeKey
+import com.dezzy.music.constants.HasShownWelcomeLoginKey
+import com.dezzy.music.constants.InnerTubeCookieKey
 import com.dezzy.music.constants.LaunchCountKey
 import com.dezzy.music.constants.LiquidGlassIntensity
 import com.dezzy.music.constants.LiquidGlassIntensityKey
@@ -205,6 +209,7 @@ import com.dezzy.music.constants.SearchSource
 import com.dezzy.music.constants.SearchSourceKey
 import com.dezzy.music.constants.SlimFloatingToolbarHeight
 import com.dezzy.music.constants.SlimNavBarKey
+import com.dezzy.music.constants.SpotifySpDcKey
 import com.dezzy.music.constants.StopMusicOnTaskClearKey
 import com.dezzy.music.constants.UseNewMiniPlayerDesignKey
 import com.dezzy.music.constants.UseUnifiedDockKey
@@ -261,7 +266,11 @@ import com.dezzy.music.ui.screens.musicrecognition.openMusicRecognition
 import com.dezzy.music.ui.screens.navigationBuilder
 import com.dezzy.music.ui.screens.p2p.openP2PChat
 import com.dezzy.music.p2p.P2PNotifications
+import com.dezzy.music.ui.screens.WelcomeDisplayMode
+import com.dezzy.music.ui.screens.WelcomePlatform
 import com.dezzy.music.ui.screens.WelcomeScreen
+import com.dezzy.music.ui.screens.detectConnectedWelcomePlatforms
+import com.dezzy.music.ui.screens.resolveWelcomeDisplayState
 import com.dezzy.music.ui.screens.search.LocalSearchScreen
 import com.dezzy.music.ui.screens.search.OnlineSearchScreen
 import com.dezzy.music.ui.screens.settings.DarkMode
@@ -965,6 +974,9 @@ class MainActivity : AppCompatActivity() {
                     val (hasShownWelcomeLogin, setHasShownWelcomeLogin) = rememberPreference(
                         com.dezzy.music.constants.HasShownWelcomeLoginKey, defaultValue = false
                     )
+                    val (hasShownPlatformExpansion, setHasShownPlatformExpansion) = rememberPreference(
+                        com.dezzy.music.constants.HasShownPlatformExpansionWelcomeKey, defaultValue = false
+                    )
                     // Si la función lossless se desactivó pero la fuente quedó fijada en
                     // LOSSLESS, la tratamos como ONLINE.
                     val effectiveSearchSource =
@@ -1398,14 +1410,74 @@ class MainActivity : AppCompatActivity() {
                                 }
                             }
 
-                            // Bienvenida de la primera vez (boceto A). Se oculta mientras se inicia
-                            // sesión y vuelve al regresar al inicio, con la tarjeta ya «Conectado».
-                            if (!hasShownWelcomeLogin && navBackStackEntry?.destination?.route == Screens.Home.route) {
-                                WelcomeScreen(
-                                    onSpotifyLogin = { navController.navigate("settings/spotify") },
-                                    onYoutubeMusicLogin = { navController.navigate(buildLoginRoute()) },
-                                    onFinish = { setHasShownWelcomeLogin(true) },
+                            // Bienvenida multi-plataforma en 2 modos (Propuesta A):
+                            // Modo 1 (primerizo): todas las tarjetas de inicio de sesión.
+                            // Modo 2 (usuario existente): detecta servicios conectados y muestra solo faltantes.
+                            val welcomePrefsSnapshot by dataStore.data.collectAsState(initial = null)
+                            var welcomeBaseline by remember { mutableStateOf<Set<WelcomePlatform>?>(null) }
+                            val loadedWelcomePrefs = welcomePrefsSnapshot
+                            if (loadedWelcomePrefs != null) {
+                                val connectedWelcomePlatforms = remember(
+                                    loadedWelcomePrefs[SpotifySpDcKey],
+                                    loadedWelcomePrefs[InnerTubeCookieKey],
+                                    loadedWelcomePrefs[ExternalPlatformTokensJsonKey],
+                                ) {
+                                    detectConnectedWelcomePlatforms(
+                                        spotifySpDc = loadedWelcomePrefs[SpotifySpDcKey].orEmpty(),
+                                        innerTubeCookie = loadedWelcomePrefs[InnerTubeCookieKey].orEmpty(),
+                                        externalTokensJson = loadedWelcomePrefs[ExternalPlatformTokensJsonKey].orEmpty(),
+                                    )
+                                }
+                                val baseline = welcomeBaseline
+                                    ?: connectedWelcomePlatforms.also { welcomeBaseline = it }
+                                val welcomeState = resolveWelcomeDisplayState(
+                                    hasShownWelcomeLogin = loadedWelcomePrefs[HasShownWelcomeLoginKey] ?: false,
+                                    hasShownPlatformExpansion =
+                                        loadedWelcomePrefs[HasShownPlatformExpansionWelcomeKey] ?: false,
+                                    connectedPlatforms = connectedWelcomePlatforms,
+                                    baselineBeforeSession = baseline,
                                 )
+                                LaunchedEffect(
+                                    welcomeState.mode,
+                                    loadedWelcomePrefs[HasShownWelcomeLoginKey],
+                                    loadedWelcomePrefs[HasShownPlatformExpansionWelcomeKey],
+                                ) {
+                                    if (loadedWelcomePrefs[HasShownWelcomeLoginKey] == true &&
+                                        loadedWelcomePrefs[HasShownPlatformExpansionWelcomeKey] != true &&
+                                        welcomeState.mode == WelcomeDisplayMode.HIDDEN
+                                    ) {
+                                        setHasShownPlatformExpansion(true)
+                                    }
+                                }
+                                if (welcomeState.shouldShow &&
+                                    navBackStackEntry?.destination?.route == Screens.Home.route
+                                ) {
+                                    WelcomeScreen(
+                                        mode = welcomeState.mode,
+                                        connectedPlatforms = connectedWelcomePlatforms,
+                                        baselineBeforeSession = baseline,
+                                        onPlatformLogin = { platform ->
+                                            when (platform) {
+                                                WelcomePlatform.YOUTUBE_MUSIC ->
+                                                    navController.navigate(buildLoginRoute())
+                                                WelcomePlatform.SPOTIFY ->
+                                                    navController.navigate("settings/spotify/login")
+                                                WelcomePlatform.DEEZER ->
+                                                    navController.navigate("settings/platform/deezer/login")
+                                                WelcomePlatform.SOUNDCLOUD ->
+                                                    navController.navigate("settings/platform/soundcloud/login")
+                                                WelcomePlatform.APPLE_MUSIC ->
+                                                    navController.navigate("settings/platform/apple_music/login")
+                                                WelcomePlatform.TIDAL ->
+                                                    navController.navigate("settings/platform/tidal/login")
+                                            }
+                                        },
+                                        onFinish = {
+                                            if (!hasShownWelcomeLogin) setHasShownWelcomeLogin(true)
+                                            if (!hasShownPlatformExpansion) setHasShownPlatformExpansion(true)
+                                        },
+                                    )
+                                }
                             }
 
                             Scaffold(

@@ -298,7 +298,7 @@ fun LastFMSettings(
                 )
             },
             description = null,
-            icon = { Icon(painterResource(R.drawable.token), null) },
+            icon = { Icon(painterResource(R.drawable.ic_brand_lastfm), null) },
             trailingContent = {
                 if (isLoggedIn) {
                     OutlinedButton(onClick = {

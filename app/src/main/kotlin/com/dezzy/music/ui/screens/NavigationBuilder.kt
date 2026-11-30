@@ -571,6 +571,31 @@ fun NavGraphBuilder.navigationBuilder(
     composable("settings/spotify/login") {
         SpotifyLoginScreen(navController)
     }
+    composable(
+        route = "settings/platform/{platformId}",
+        arguments = listOf(navArgument("platformId") { type = NavType.StringType }),
+    ) { entry ->
+        val platform = com.dezzy.music.platforms.ExternalPlatform.fromId(
+            entry.arguments?.getString("platformId"),
+        ) ?: com.dezzy.music.platforms.ExternalPlatform.DEEZER
+        com.dezzy.music.ui.screens.settings.PlatformSettingsScreen(
+            navController = navController,
+            scrollBehavior = scrollBehavior,
+            platform = platform,
+        )
+    }
+    composable(
+        route = "settings/platform/{platformId}/login",
+        arguments = listOf(navArgument("platformId") { type = NavType.StringType }),
+    ) { entry ->
+        val platform = com.dezzy.music.platforms.ExternalPlatform.fromId(
+            entry.arguments?.getString("platformId"),
+        ) ?: com.dezzy.music.platforms.ExternalPlatform.DEEZER
+        com.dezzy.music.ui.screens.PlatformLoginScreen(
+            navController = navController,
+            platform = platform,
+        )
+    }
     composable(Screens.DownloadQueue.route) {
         DownloadQueueScreen(navController)
     }

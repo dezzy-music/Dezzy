@@ -242,6 +242,110 @@ class SpotifyYouTubeMapper(
     }
 
     /**
+     * Maps any external platform track (Deezer, SoundCloud, Apple Music, Tidal)
+     * to a YouTube [MediaMetadata], reusing the persistent match cache and fuzzy matcher.
+     */
+    suspend fun mapExternalTrack(
+        platformPrefix: String,
+        remoteId: String,
+        title: String,
+        artist: String,
+        durationMs: Int,
+        thumbnailUrl: String? = null,
+        albumTitle: String? = null,
+        explicit: Boolean = false,
+        isrc: String? = null,
+    ): MediaMetadata? = withContext(Dispatchers.IO) {
+        val cacheKey = "${platformPrefix}_$remoteId"
+        memoryCache[cacheKey]?.let { mem ->
+            return@withContext MediaMetadata(
+                id = mem.youtubeId,
+                title = mem.title.ifEmpty { title },
+                artists = listOf(MediaMetadata.Artist(id = null, name = mem.artist.ifEmpty { artist })),
+                duration = (durationMs / 1000).coerceAtLeast(0),
+                thumbnailUrl = thumbnailUrl ?: "https://i.ytimg.com/vi/${mem.youtubeId}/hqdefault.jpg",
+                album = albumTitle?.let { MediaMetadata.Album(id = "", title = it) },
+                explicit = explicit,
+            )
+        }
+        SpotifyMatchFileCache.getMatch(cacheKey)?.let { cached ->
+            memoryCache[cacheKey] = CachedMatch(
+                cached.youtubeId, cached.title, cached.artist, cached.isManualOverride,
+            )
+            return@withContext MediaMetadata(
+                id = cached.youtubeId,
+                title = cached.title.ifEmpty { title },
+                artists = listOf(MediaMetadata.Artist(id = null, name = cached.artist.ifEmpty { artist })),
+                duration = (durationMs / 1000).coerceAtLeast(0),
+                thumbnailUrl = thumbnailUrl ?: "https://i.ytimg.com/vi/${cached.youtubeId}/hqdefault.jpg",
+                album = albumTitle?.let { MediaMetadata.Album(id = "", title = it) },
+                explicit = explicit,
+            )
+        }
+
+        val query = if (artist.isBlank()) title else "$title $artist"
+        val searchResult = YouTube.searchSummary(query.trim()).getOrNull() ?: return@withContext null
+        val precomputed = SpotifyMapper.precompute(title = title, artist = artist, durationMs = durationMs)
+        val songs = searchResult.summaries.flatMap { it.items }.filterIsInstance<SongItem>()
+
+        var bestCandidate: MatchCandidate? = null
+        val earlyExit = SpotifyMapper.earlyExitThreshold()
+        for (song in songs) {
+            val score = SpotifyMapper.matchScorePrecomputed(
+                precomputed = precomputed,
+                candidateTitle = song.title,
+                candidateArtist = song.artists.firstOrNull()?.name ?: "",
+                candidateDurationSec = song.duration,
+            )
+            if (bestCandidate == null || score > bestCandidate.score) {
+                bestCandidate = MatchCandidate(
+                    id = song.id,
+                    title = song.title,
+                    artistName = song.artists.firstOrNull()?.name ?: "",
+                    artists = song.artists.map { MediaMetadata.Artist(id = it.id, name = it.name) },
+                    duration = song.duration ?: -1,
+                    thumbnailUrl = song.thumbnail,
+                    albumId = song.album?.id,
+                    albumTitle = song.album?.name,
+                    explicit = song.explicit,
+                    score = score,
+                )
+                if (score >= earlyExit) break
+            }
+        }
+
+        val match = bestCandidate?.takeIf { it.score >= MIN_MATCH_THRESHOLD } ?: return@withContext null
+        SpotifyMatchFileCache.putMatch(
+            SpotifyMatchFileCache.CachedMatch(
+                spotifyId = cacheKey,
+                youtubeId = match.id,
+                title = match.title,
+                artist = match.artistName,
+                matchScore = match.score,
+                cachedAt = System.currentTimeMillis(),
+                isrc = isrc,
+                artistId = match.artists.firstOrNull()?.id,
+                albumId = match.albumId,
+            ),
+        )
+        memoryCache[cacheKey] = CachedMatch(match.id, match.title, match.artistName)
+
+        MediaMetadata(
+            id = match.id,
+            title = match.title.ifEmpty { title },
+            artists = if (match.artists.isNotEmpty()) match.artists else listOf(MediaMetadata.Artist(id = null, name = artist)),
+            duration = (durationMs / 1000).coerceAtLeast(if (match.duration > 0) match.duration else 0),
+            thumbnailUrl = thumbnailUrl ?: match.thumbnailUrl ?: "https://i.ytimg.com/vi/${match.id}/hqdefault.jpg",
+            album = if (match.albumId != null && match.albumTitle != null) {
+                MediaMetadata.Album(id = match.albumId, title = match.albumTitle)
+            } else {
+                albumTitle?.let { MediaMetadata.Album(id = "", title = it) }
+            },
+            explicit = explicit || match.explicit,
+        )
+    }
+
+    /**
      * Resolves a Spotify track to a MediaItem suitable for the player queue.
      */
     suspend fun resolveToMediaItem(track: SpotifyTrack): androidx.media3.common.MediaItem? {

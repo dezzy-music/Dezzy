@@ -10,10 +10,10 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
-import android.util.Base64
 import kotlinx.coroutines.delay
 import timber.log.Timber
 import java.security.KeyStore
+import java.util.Base64
 import java.util.concurrent.ConcurrentHashMap
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -99,7 +99,7 @@ object SessionCrypto {
             val combined = ByteArray(iv.size + ciphertext.size)
             System.arraycopy(iv, 0, combined, 0, iv.size)
             System.arraycopy(ciphertext, 0, combined, iv.size, ciphertext.size)
-            PREFIX_V1 + Base64.encodeToString(combined, Base64.NO_WRAP)
+            PREFIX_V1 + Base64.getEncoder().encodeToString(combined)
         } catch (e: Exception) {
             Timber.e(e, "SessionCrypto: encryption failed")
             plaintext
@@ -146,7 +146,7 @@ object SessionCrypto {
 
     /** `null` = valor mal formado (no se arregla reintentando); lanza si falla el Keystore. */
     private fun decryptOnce(ciphertext: String): String? {
-        val combined = Base64.decode(ciphertext.removePrefix(PREFIX_V1), Base64.NO_WRAP)
+        val combined = Base64.getMimeDecoder().decode(ciphertext.removePrefix(PREFIX_V1))
         if (combined.size < GCM_IV_LENGTH_BYTES) return null
         val iv = combined.copyOfRange(0, GCM_IV_LENGTH_BYTES)
         val encryptedBytes = combined.copyOfRange(GCM_IV_LENGTH_BYTES, combined.size)

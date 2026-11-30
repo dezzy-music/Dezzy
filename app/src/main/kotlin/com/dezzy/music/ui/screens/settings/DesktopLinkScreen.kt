@@ -161,9 +161,9 @@ fun DesktopLinkScreen(navController: NavController) {
         val current = sessions
         val shared = buildList {
             if (current?.youtubeCookie != null) {
-                add(Triple(R.drawable.person, "YouTube Music", current.youtubeName ?: "Tu cuenta"))
+                add(Triple(R.drawable.ic_brand_youtube_music, "YouTube Music", current.youtubeName ?: "Tu cuenta"))
             }
-            if (current?.spotifySpDc != null) add(Triple(R.drawable.link, "Spotify", "Tu biblioteca"))
+            if (current?.spotifySpDc != null) add(Triple(R.drawable.ic_brand_spotify, "Spotify", "Tu biblioteca"))
             if (current?.socialKey != null && com.dezzy.music.constants.SocialFeatures.ENABLED) add(Triple(R.drawable.group, "Red social", "Tu perfil, publicaciones y chats"))
         }
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {

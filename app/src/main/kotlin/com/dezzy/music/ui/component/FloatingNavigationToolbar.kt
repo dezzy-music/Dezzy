@@ -11,6 +11,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColor
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.animateDpAsState
@@ -83,12 +84,16 @@ import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.Density
+import kotlinx.coroutines.CoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.border
@@ -243,6 +248,174 @@ private fun StandardFloatingToolbar(
     }
 }
 
+@Stable
+internal class NavBubbleDragController(
+    val density: Density,
+    val scope: CoroutineScope,
+    private val itemPositions: Map<Screens, Dp>,
+    private val itemWidths: Map<Screens, Dp>,
+    private val tabsState: State<List<Screens>>,
+    private val activeScreenState: State<Screens?>,
+    private val targetPosPxState: State<Float>,
+    private val targetWidthPxState: State<Float>,
+    private val onItemClickState: State<(Screens, Boolean) -> Unit>,
+) {
+    var isDragging by mutableStateOf(false)
+    var hoveredScreen by mutableStateOf<Screens?>(null)
+    val dragOffsetPx: Animatable<Float, AnimationVector1D> = Animatable(0f)
+    var latestDragPx: Float = 0f
+    var velocityStretch by mutableFloatStateOf(0f)
+    var rowWidthPx by mutableFloatStateOf(0f)
+
+    val currentTabs: List<Screens> get() = tabsState.value
+    val currentActiveScreen: Screens? get() = activeScreenState.value
+    val currentTargetPosPx: Float get() = targetPosPxState.value
+    val currentTargetWidthPx: Float get() = targetWidthPxState.value
+
+    fun tabPosPxOrDefault(screen: Screens?, fallback: Float): Float {
+        if (screen == null) return fallback
+        val dp = itemPositions[screen] ?: return fallback
+        return with(density) { dp.toPx() }
+    }
+
+    fun tabWidthPxOrDefault(screen: Screens?, fallback: Float): Float {
+        if (screen == null) return fallback
+        val dp = itemWidths[screen] ?: return fallback
+        return with(density) { dp.toPx() }
+    }
+
+    fun resolveTabAtDrag(dragLeftPx: Float): Screens? {
+        val tabs = currentTabs
+        if (tabs.isEmpty()) return null
+        val pillW = currentTargetWidthPx.coerceAtLeast(1f)
+        val centerPx = dragLeftPx + pillW / 2f
+        val inside = tabs.firstOrNull { screen ->
+            val pos = tabPosPxOrDefault(screen, Float.NaN)
+            val width = tabWidthPxOrDefault(screen, Float.NaN)
+            !pos.isNaN() && !width.isNaN() && centerPx in pos..(pos + width)
+        }
+        if (inside != null) return inside
+        return tabs.minByOrNull { screen ->
+            val pos = tabPosPxOrDefault(screen, 0f)
+            val width = tabWidthPxOrDefault(screen, 0f)
+            abs(centerPx - (pos + width / 2f))
+        }
+    }
+
+    fun dispatchTargetClick(target: Screens?) {
+        if (target != null && target != currentActiveScreen) {
+            onItemClickState.value(target, false)
+        }
+    }
+}
+
+@Composable
+internal fun rememberNavBubbleDragController(
+    tabs: List<Screens>,
+    activeScreen: Screens?,
+    targetPosPx: Float,
+    targetWidthPx: Float,
+    itemPositions: Map<Screens, Dp>,
+    itemWidths: Map<Screens, Dp>,
+    onItemClick: (Screens, Boolean) -> Unit,
+): NavBubbleDragController {
+    val density = LocalDensity.current
+    val scope = rememberCoroutineScope()
+    val tabsState = rememberUpdatedState(tabs)
+    val activeScreenState = rememberUpdatedState(activeScreen)
+    val targetPosPxState = rememberUpdatedState(targetPosPx)
+    val targetWidthPxState = rememberUpdatedState(targetWidthPx)
+    val onItemClickState = rememberUpdatedState(onItemClick)
+    return remember(density, scope, itemPositions, itemWidths) {
+        NavBubbleDragController(
+            density = density,
+            scope = scope,
+            itemPositions = itemPositions,
+            itemWidths = itemWidths,
+            tabsState = tabsState,
+            activeScreenState = activeScreenState,
+            targetPosPxState = targetPosPxState,
+            targetWidthPxState = targetWidthPxState,
+            onItemClickState = onItemClickState,
+        )
+    }
+}
+
+internal fun Modifier.navBubbleHorizontalDrag(
+    tabs: List<Screens>,
+    controller: NavBubbleDragController,
+): Modifier = pointerInput(tabs, controller) {
+    detectHorizontalDragGestures(
+        onDragStart = { startOffset ->
+            val pillW = controller.currentTargetWidthPx.coerceAtLeast(1f)
+            val curPos = controller.currentTargetPosPx
+            val maxOffset = (controller.rowWidthPx - pillW).coerceAtLeast(0f)
+            val startPx = if (startOffset.x in curPos..(curPos + pillW)) {
+                curPos
+            } else {
+                (startOffset.x - pillW / 2f).coerceIn(0f, maxOffset)
+            }
+            controller.latestDragPx = startPx
+            controller.isDragging = true
+            controller.velocityStretch = 0.04f
+            controller.hoveredScreen = controller.resolveTabAtDrag(startPx)
+            controller.scope.launch {
+                controller.dragOffsetPx.snapTo(startPx)
+            }
+        },
+        onHorizontalDrag = { change, dragAmount ->
+            change.consume()
+            val pillW = controller.currentTargetWidthPx.coerceAtLeast(1f)
+            val maxOffset = (controller.rowWidthPx - pillW).coerceAtLeast(0f)
+            val next = (controller.latestDragPx + dragAmount).coerceIn(0f, maxOffset)
+            controller.latestDragPx = next
+            controller.velocityStretch = (abs(dragAmount) / 60f).coerceIn(0f, 0.12f)
+            controller.hoveredScreen = controller.resolveTabAtDrag(next)
+            controller.scope.launch {
+                controller.dragOffsetPx.snapTo(next)
+            }
+        },
+        onDragEnd = {
+            val target = controller.resolveTabAtDrag(controller.latestDragPx)
+            val snappedPx = controller.tabPosPxOrDefault(target, controller.currentTargetPosPx)
+            controller.dispatchTargetClick(target)
+            controller.scope.launch {
+                try {
+                    controller.dragOffsetPx.animateTo(
+                        targetValue = snappedPx,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioLowBouncy,
+                            stiffness = Spring.StiffnessMediumLow,
+                        ),
+                    )
+                } finally {
+                    controller.isDragging = false
+                    controller.velocityStretch = 0f
+                    controller.hoveredScreen = null
+                }
+            }
+        },
+        onDragCancel = {
+            val resetPx = controller.currentTargetPosPx
+            controller.scope.launch {
+                try {
+                    controller.dragOffsetPx.animateTo(
+                        targetValue = resetPx,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioLowBouncy,
+                            stiffness = Spring.StiffnessMediumLow,
+                        ),
+                    )
+                } finally {
+                    controller.isDragging = false
+                    controller.velocityStretch = 0f
+                    controller.hoveredScreen = null
+                }
+            }
+        },
+    )
+}
+
 @Composable
 private fun ToolbarItemsContainer(
     items: List<Screens>,
@@ -254,7 +427,6 @@ private fun ToolbarItemsContainer(
     val density = LocalDensity.current
     val isGlass = isLiquidGlassTheme()
     val isNothing = isNothingTheme()
-    val coroutineScope = rememberCoroutineScope()
     val itemWidths = remember { mutableStateMapOf<Screens, Dp>() }
     val itemPositions = remember { mutableStateMapOf<Screens, Dp>() }
 
@@ -262,16 +434,27 @@ private fun ToolbarItemsContainer(
     val targetWidth = itemWidths[activeScreen] ?: 0.dp
     val targetPosition = itemPositions[activeScreen] ?: 0.dp
 
-    var isDraggingLens by remember { mutableStateOf(false) }
-    val dragOffsetPx = remember { Animatable(0f) }
-    var dragVelocityStretch by remember { mutableFloatStateOf(0f) }
-    var rowWidthPx by remember { mutableFloatStateOf(0f) }
-
     val targetPosPx = with(density) { targetPosition.toPx() }
     val targetWidthPx = with(density) { targetWidth.toPx() }
 
+    val dragController = rememberNavBubbleDragController(
+        tabs = items,
+        activeScreen = activeScreen,
+        targetPosPx = targetPosPx,
+        targetWidthPx = targetWidthPx,
+        itemPositions = itemPositions,
+        itemWidths = itemWidths,
+        onItemClick = onItemClick,
+    )
+    val isDraggingLens = dragController.isDragging
+    val dragOffsetPx = dragController.dragOffsetPx
+    val dragVelocityStretch = dragController.velocityStretch
+    val hoveredDragScreen = dragController.hoveredScreen
+
+    val visualTargetWidth = (hoveredDragScreen?.let { itemWidths[it] } ?: targetWidth)
+
     val slidingPillWidth by animateDpAsState(
-        targetValue = targetWidth,
+        targetValue = visualTargetWidth,
         animationSpec = spring(
             dampingRatio = if (isGlass) Spring.DampingRatioLowBouncy else Spring.DampingRatioNoBouncy,
             stiffness = Spring.StiffnessMediumLow
@@ -301,86 +484,29 @@ private fun ToolbarItemsContainer(
         label = "lensStretchY",
     )
 
-    // Determine which item the dragged lens is hovering over for live 1.08x magnification
-    val hoveredDragScreen: Screens? = if (isDraggingLens && items.isNotEmpty()) {
-        val centerPx = dragOffsetPx.value + targetWidthPx / 2f
-        items.minByOrNull { screen ->
-            val posPx = with(density) { (itemPositions[screen] ?: 0.dp).toPx() }
-            val wPx = with(density) { (itemWidths[screen] ?: 0.dp).toPx() }
-            abs(centerPx - (posPx + wPx / 2f))
-        }
-    } else null
-
     val barBackdrop = rememberLayerBackdrop()
     val disableBlur = LocalDisableBlur.current
     val intensity = LocalLiquidGlassIntensity.current
     val vsyncClock = LocalLiquidGlassVsyncClock.current
 
+    val activePillOffsetDp = if (isDraggingLens) {
+        with(density) { dragOffsetPx.value.toDp() }
+    } else {
+        slidingPillOffset
+    }
+
     Box(
         modifier = Modifier
             .height(IntrinsicSize.Min)
             .onGloballyPositioned { coords ->
-                rowWidthPx = coords.size.width.toFloat()
+                dragController.rowWidthPx = coords.size.width.toFloat()
             }
-            .then(
-                if (isGlass) {
-                    Modifier.pointerInput(items, activeScreen) {
-                        detectHorizontalDragGestures(
-                            onDragStart = { startOffset ->
-                                isDraggingLens = true
-                                dragVelocityStretch = 0.04f
-                                val maxOffset = (rowWidthPx - targetWidthPx).coerceAtLeast(0f)
-                                val clamped = (startOffset.x - targetWidthPx / 2f).coerceIn(0f, maxOffset)
-                                coroutineScope.launch {
-                                    dragOffsetPx.snapTo(clamped)
-                                }
-                            },
-                            onHorizontalDrag = { change, dragAmount ->
-                                change.consume()
-                                dragVelocityStretch = (abs(dragAmount) / 60f).coerceIn(0f, 0.12f)
-                                val maxOffset = (rowWidthPx - targetWidthPx).coerceAtLeast(0f)
-                                val next = (dragOffsetPx.value + dragAmount).coerceIn(0f, maxOffset)
-                                coroutineScope.launch {
-                                    dragOffsetPx.snapTo(next)
-                                }
-                            },
-                            onDragEnd = {
-                                val target = hoveredDragScreen
-                                val snappedPx = if (target != null) {
-                                    with(density) { (itemPositions[target] ?: 0.dp).toPx() }
-                                } else {
-                                    targetPosPx
-                                }
-                                coroutineScope.launch {
-                                    dragOffsetPx.animateTo(
-                                        targetValue = snappedPx,
-                                        animationSpec = spring(
-                                            dampingRatio = Spring.DampingRatioLowBouncy,
-                                            stiffness = Spring.StiffnessMediumLow,
-                                        ),
-                                    )
-                                    isDraggingLens = false
-                                    dragVelocityStretch = 0f
-                                }
-                                if (target != null && target != activeScreen) {
-                                    onItemClick(target, false)
-                                }
-                            },
-                            onDragCancel = {
-                                isDraggingLens = false
-                                dragVelocityStretch = 0f
-                            },
-                        )
-                    }
-                } else {
-                    Modifier
-                }
-            )
+            .navBubbleHorizontalDrag(items, dragController)
     ) {
         if (!isGlass && targetWidth > 0.dp) {
             Box(
                 modifier = Modifier
-                    .offset(x = slidingPillOffset)
+                    .offset(x = activePillOffsetDp)
                     .width(slidingPillWidth)
                     .fillMaxHeight()
                     .background(
@@ -420,11 +546,6 @@ private fun ToolbarItemsContainer(
         }
 
         if (isGlass && targetWidth > 0.dp) {
-            val activePillOffsetDp = if (isDraggingLens) {
-                with(density) { dragOffsetPx.value.toDp() }
-            } else {
-                slidingPillOffset
-            }
             val dropletShape = CircleShape
             val lensScaleBoost = if (isDraggingLens) 1.04f else 1f
             val dropletModifier = if (!disableBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

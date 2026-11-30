@@ -1390,20 +1390,19 @@ private fun rememberAudioBands(active: Boolean, isPlaying: Boolean): Pair<FloatA
             PackageManager.PERMISSION_GRANTED
     }
     val engine = remember { AudioSpectrumEngine() }
-    var running by remember { mutableStateOf(false) }
+    val useInternalTap = active && isPlaying
 
-    DisposableEffect(active, hasPermission) {
-        if (active && hasPermission && playerConnection != null) {
+    DisposableEffect(active, hasPermission, useInternalTap) {
+        if (active && playerConnection != null) {
             val sessionId = runCatching { playerConnection.player.audioSessionId }.getOrDefault(0)
-            running = sessionId > 0 && engine.start(sessionId)
+            engine.start(audioSessionId = sessionId, hasRecordPermission = hasPermission)
         }
         onDispose {
             engine.release()
-            running = false
         }
     }
 
-    LaunchedEffect(active, isPlaying, running) {
+    LaunchedEffect(active, isPlaying) {
         if (!active) return@LaunchedEffect
         val rest = floatArrayOf(0.24f, 0.36f, 0.28f, 0.40f, 0.22f)
         if (!isPlaying) {
@@ -1425,22 +1424,24 @@ private fun rememberAudioBands(active: Boolean, isPlaying: Boolean): Pair<FloatA
         var last = 0L
         while (isActive) {
             withFrameNanos { now ->
-                val dt = if (last == 0L) 0f else ((now - last) / 1_000_000_000f).coerceAtMost(0.05f)
+                val dt = if (last == 0L) (1f / 60f) else ((now - last) / 1_000_000_000f).coerceIn(0.001f, 0.05f)
                 last = now
                 time += dt
+                engine.stepFrame(dtSec = dt, sensitivity = 1.15f, smoothing = 0.35f)
+                val hasReal = engine.activeSource != com.dezzy.music.utils.AudioSpectrumSource.IDLE
                 for (i in bands.indices) {
-                    val target = if (running) {
-                        val b0 = i * 4
+                    val target = if (hasReal) {
+                        val b0 = i * 8
                         var sum = 0f
-                        for (j in b0 until minOf(b0 + 4, engine.bands.size)) {
+                        for (j in b0 until minOf(b0 + 8, engine.bands.size)) {
                             sum += engine.bands[j]
                         }
-                        (sum / 4f * 1.7f + 0.16f).coerceIn(0.16f, 1f)
+                        (sum / 8f * 1.45f + 0.16f).coerceIn(0.16f, 1f)
                     } else {
                         val phase = time * (3.2f + i * 0.65f) + i * 1.15f
                         (0.30f + 0.56f * (0.5f + 0.5f * sin(phase)))
                     }
-                    val k = if (target > bands[i]) 0.45f else 0.12f
+                    val k = if (target > bands[i]) 0.48f else 0.16f
                     bands[i] += (target - bands[i]) * k
                 }
                 frameVersion.intValue++

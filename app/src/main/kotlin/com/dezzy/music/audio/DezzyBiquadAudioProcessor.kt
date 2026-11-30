@@ -78,6 +78,7 @@ class DezzyBiquadAudioProcessor : AudioProcessor {
         // Fast bit-perfect bypass when no DSP stage is active
         if (!currentSnapshot.hasActiveProcessing()) {
             val savedLimit = inputBuffer.limit()
+            val inputOrder = inputBuffer.order()
             if (alignedBytes < remaining) {
                 inputBuffer.limit(inputBuffer.position() + alignedBytes)
             }
@@ -86,6 +87,14 @@ class DezzyBiquadAudioProcessor : AudioProcessor {
             buffer.flip()
             outputBuffer = buffer
             DezzyEqManager.reportLimiterGainReduction(0f)
+            com.dezzy.music.utils.LiveAudioSpectrumTap.pushPcmBuffer(
+                buffer = buffer,
+                byteLength = alignedBytes,
+                channels = channels,
+                isFloat = isFloat,
+                sampleRate = inputAudioFormat.sampleRate,
+                byteOrder = inputOrder,
+            )
             return
         }
 
@@ -105,12 +114,26 @@ class DezzyBiquadAudioProcessor : AudioProcessor {
                 buffer.position(0)
                 outputBuffer = buffer
                 DezzyEqManager.reportLimiterGainReduction(grDb)
+                com.dezzy.music.utils.LiveAudioSpectrumTap.pushPcmBuffer(
+                    buffer = buffer,
+                    byteLength = alignedBytes,
+                    channels = channels,
+                    isFloat = isFloat,
+                    sampleRate = inputAudioFormat.sampleRate,
+                )
                 return
             }
         }
 
         // Clean Kotlin 64-bit TDF-II fallback (for non-direct / big-endian buffers / JVM tests)
         processWithFallback(inputBuffer, alignedBytes, isFloat)
+        com.dezzy.music.utils.LiveAudioSpectrumTap.pushPcmBuffer(
+            buffer = buffer,
+            byteLength = alignedBytes,
+            channels = channels,
+            isFloat = isFloat,
+            sampleRate = inputAudioFormat.sampleRate,
+        )
     }
 
     private fun processWithFallback(inputBuffer: ByteBuffer, alignedBytes: Int, isFloat: Boolean) {

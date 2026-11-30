@@ -1031,6 +1031,15 @@ val VisualizerStyleKey = stringPreferencesKey("visualizerStyle")
 /** Deslizar a izquierda/derecha en la pantalla del visualizador cambia de estilo. */
 val VisualizerSwipeKey = booleanPreferencesKey("visualizerSwipe")
 
+/** Sensibilidad de reacción al audio del visualizador (0.5f .. 2.5f). */
+val VisualizerSensitivityKey = floatPreferencesKey("visualizerSensitivity")
+
+/** Factor de suavizado / fluidez temporal del visualizador (0f .. 1f). */
+val VisualizerSmoothingKey = floatPreferencesKey("visualizerSmoothing")
+
+/** Paleta de color del visualizador (DYNAMIC, CYBERPUNK, AURORA, SOLAR, PURE). */
+val VisualizerColorModeKey = stringPreferencesKey("visualizerColorMode")
+
 val AuroraColor1Key = intPreferencesKey("auroraColor1")
 val AuroraColor2Key = intPreferencesKey("auroraColor2")
 val AuroraColor3Key = intPreferencesKey("auroraColor3")
@@ -1449,6 +1458,8 @@ val RemindAfterKey = intPreferencesKey("remind_after")
 
 val HasShownWelcomeLoginKey = booleanPreferencesKey("hasShownWelcomeLogin")
 
+val HasShownPlatformExpansionWelcomeKey = booleanPreferencesKey("hasShownPlatformExpansionWelcome")
+
 
 
 // Update settings
@@ -1857,3 +1868,9 @@ val DjNameKey = stringPreferencesKey("djName")
 val UsernameKey = stringPreferencesKey("username")
 
 val DjLanguageKey = stringPreferencesKey("djLanguage")
+
+/** Cifrado Keystore AES-256-GCM con sesiones externas (Deezer, SoundCloud, Apple Music, Tidal). */
+val ExternalPlatformTokensJsonKey = stringPreferencesKey("external_platform_tokens_enc")
+
+/** Metadatos públicos (sin cookies/tokens) de cuentas externas conectadas. */
+val ExternalPlatformProfilesJsonKey = stringPreferencesKey("external_platform_profiles")

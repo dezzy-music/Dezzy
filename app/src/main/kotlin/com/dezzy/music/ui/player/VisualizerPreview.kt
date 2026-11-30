@@ -56,15 +56,19 @@ import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.sin
 
-/** Espectro sintético (el mismo de los bocetos): graves que laten y agudos que bailan. */
+/** Espectro y onda sintéticos (graves que laten y agudos que bailan para las vistas previas). */
 class FakeSpectrum {
     val bands = FloatArray(AudioSpectrumEngine.BANDS)
+    val waveform = FloatArray(AudioSpectrumEngine.WAVEFORM_SIZE)
     var loudness = 0f
+        private set
+    var beatPulse = 0f
         private set
 
     fun step(t: Float) {
         val beat = max(0f, sin(t * PI.toFloat() * 2f / 0.5f)).pow(12)
         loudness = loudness * 0.85f + beat * 0.15f
+        beatPulse = if (beat > beatPulse) beat else beatPulse * 0.90f
         val n = bands.size
         for (i in 0 until n) {
             val f = i / n.toFloat()
@@ -73,8 +77,16 @@ class FakeSpectrum {
                 0.18f * abs(sin(t * 5.3f + i * 1.3f)) * f
             bands[i] = bands[i] * 0.6f + min(1f, base) * 0.4f
         }
+        val wn = waveform.size
+        for (i in 0 until wn) {
+            val x = i / wn.toFloat() * TWO_PI_PREVIEW
+            val w = 0.55f * sin(x * 3f + t * 7.5f) + 0.30f * sin(x * 7f - t * 11f) * (0.5f + beat)
+            waveform[i] = w.coerceIn(-1f, 1f)
+        }
     }
 }
+
+private const val TWO_PI_PREVIEW = 6.2831855f
 
 /** Un visualizador en pequeño, animándose solo mientras está en pantalla. */
 @Composable
@@ -89,10 +101,16 @@ fun VisualizerPreview(
     val ridge = remember(style) { RidgeState() }
     val tunnel = remember(style) { TunnelState() }
     val mirror = remember(style) { MirrorState() }
+    val wave = remember(style) { WaveState() }
+    val orbit = remember(style) { OrbitState() }
     var time by remember { mutableFloatStateOf(0f) }
+    var dtSec by remember { mutableFloatStateOf(1f / 60f) }
     LaunchedEffect(Unit) {
         val start = withFrameNanos { it }
+        var prev = start
         while (true) withFrameNanos { now ->
+            dtSec = ((now - prev) / 1_000_000_000f).coerceIn(0.001f, 0.05f)
+            prev = now
             time = (now - start) / 1_000_000_000f
             spectrum.step(time)
         }
@@ -100,12 +118,13 @@ fun VisualizerPreview(
     Canvas(modifier.background(Color(0xFF07080B))) {
         val t = time // ata el redibujado al bucle de fotogramas
         when (style) {
-            VisualizerStyle.ESFERA -> drawEsfera(t, spectrum.bands, spectrum.loudness, color, esfera)
-            VisualizerStyle.CORDILLERA -> drawCordillera(t, spectrum.bands, palette, ridge)
-            VisualizerStyle.TUNEL -> drawTunel(t, spectrum.bands, palette, tunnel)
-            VisualizerStyle.ESPEJO -> if (t >= 0f) drawEspejo(spectrum.bands, palette, mirror)
+            VisualizerStyle.ESFERA -> drawEsfera(t, spectrum.bands, spectrum.loudness, color, esfera, spectrum.beatPulse)
+            VisualizerStyle.CORDILLERA -> drawCordillera(t, spectrum.bands, spectrum.beatPulse, palette, ridge)
+            VisualizerStyle.TUNEL -> drawTunel(t, spectrum.bands, spectrum.beatPulse, palette, tunnel)
+            VisualizerStyle.ESPEJO -> if (t >= 0f) drawEspejo(dtSec, spectrum.bands, palette, mirror)
+            VisualizerStyle.ONDA -> drawOnda(t, spectrum.waveform, spectrum.bands, spectrum.loudness, spectrum.beatPulse, palette, wave)
+            VisualizerStyle.ORBITA -> drawOrbita(t, spectrum.bands, spectrum.loudness, spectrum.beatPulse, palette, orbit)
         }
-        Unit
     }
 }
 

@@ -123,7 +123,7 @@ fun SpotifySettings(
                 )
             },
             description = null,
-            icon = { Icon(painterResource(R.drawable.ic_music), null) },
+            icon = { Icon(painterResource(R.drawable.ic_brand_spotify), null) },
             trailingContent = {
                 if (isLoggedIn) {
                     OutlinedButton(onClick = {
@@ -269,7 +269,7 @@ fun SpotifySettings(
                 description = "Precarga en caché tus pistas de Spotify en la base de datos",
                 icon = {
                     Icon(
-                        painterResource(R.drawable.ic_music),
+                        painterResource(R.drawable.ic_brand_spotify),
                         contentDescription = null,
                     )
                 },

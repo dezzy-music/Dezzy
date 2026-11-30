@@ -413,11 +413,13 @@ constructor(
     database: MusicDatabase,
     private val syncUtils: SyncUtils,
     private val spotifyLibrarySync: com.dezzy.music.spotify.SpotifyLibrarySync,
+    private val externalLibrarySync: com.dezzy.music.platforms.ExternalLibrarySync,
 ) : ViewModel() {
     val syncAllLibrary = {
          viewModelScope.launch(Dispatchers.IO) {
              try {
                  spotifyLibrarySync.requestSync()
+                 externalLibrarySync.requestSyncAll()
                  syncUtils.performFullSync()
              } catch (e: Exception) {
                  timber.log.Timber.e(e, "Error during manual sync")

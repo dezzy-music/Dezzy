@@ -122,6 +122,9 @@ fun UpdateScreen(
     var nightlyInstallUrl by remember {
         mutableStateOf(Updater.cachedNightlyDownloadUrl)
     }
+    var stableReleaseInfo by remember {
+        mutableStateOf<com.dezzy.music.utils.ReleaseInfo?>(null)
+    }
 
     val (enableUpdateNotification, onEnableUpdateNotificationChange) = rememberPreference(
         EnableUpdateNotificationKey, defaultValue = true
@@ -227,38 +230,53 @@ fun UpdateScreen(
     }
 
     LaunchedEffect(Unit) {
-        coroutineScope.launch {
-            Updater.checkForUpdate(BuildConfig.VERSION_NAME)
-                .onSuccess { info ->
-                    if (info != null) {
-                        latestVersion = info.versionName
-                        pendingUpdateInfo = info
-                        updateCheckState = UpdateCheckState.UpdateAvailable(info)
-                    } else {
-                        latestVersion = BuildConfig.VERSION_NAME
-                        if (updateCheckState == UpdateCheckState.Idle) {
-                            updateCheckState = UpdateCheckState.UpToDate
-                        }
-                    }
-                }
-                .onFailure {
-                    Updater.getLatestVersionName().onSuccess { latestVersion = it }
-                }
-            Updater.getCommitHistory(30).onSuccess { commits = it }.onFailure { commits = emptyList() }
-            isLoadingCommits = false
-        }
+        Updater.getCommitHistory(30).onSuccess { commits = it }.onFailure { commits = emptyList() }
+        isLoadingCommits = false
     }
 
     LaunchedEffect(updateChannel) {
-        if (updateChannel == UpdateChannel.NIGHTLY) {
-            coroutineScope.launch {
-                Updater.getLatestReleaseInfo().onSuccess { info ->
-                    nightlyInstallUrl = info.htmlUrl
+        updateCheckState = UpdateCheckState.Loading
+        Updater.getLatestReleaseInfo()
+            .onSuccess { info ->
+                if (updateChannel == UpdateChannel.NIGHTLY) {
+                    nightlyInstallUrl = info.downloadUrl.ifBlank { info.htmlUrl }
+                } else {
+                    stableReleaseInfo = info
                 }
             }
-        } else {
-            nightlyInstallUrl = Updater.cachedNightlyDownloadUrl
-        }
+        Updater.checkForUpdate(BuildConfig.VERSION_NAME)
+            .onSuccess { info ->
+                if (info != null) {
+                    latestVersion = info.versionName
+                    pendingUpdateInfo = info
+                    updateCheckState = UpdateCheckState.UpdateAvailable(info)
+                } else {
+                    latestVersion = BuildConfig.VERSION_NAME
+                    updateCheckState = UpdateCheckState.UpToDate
+                }
+            }
+            .onFailure { err ->
+                val cachedTag = stableReleaseInfo?.tagName
+                if (updateChannel == UpdateChannel.STABLE && !cachedTag.isNullOrBlank()) {
+                    latestVersion = cachedTag
+                    updateCheckState = if (Updater.isNewerVersion(cachedTag, BuildConfig.VERSION_NAME)) {
+                        val fallbackInfo = UpdateInfo(
+                            tagName = cachedTag,
+                            versionName = cachedTag,
+                            downloadUrl = stableReleaseInfo?.downloadUrl.orEmpty().ifBlank { Updater.cachedStableDownloadUrl },
+                            releasePageUrl = stableReleaseInfo?.htmlUrl.orEmpty(),
+                            releaseNotes = stableReleaseInfo?.body,
+                            publishedAt = stableReleaseInfo?.publishedAt.orEmpty(),
+                        )
+                        pendingUpdateInfo = fallbackInfo
+                        UpdateCheckState.UpdateAvailable(fallbackInfo)
+                    } else {
+                        UpdateCheckState.UpToDate
+                    }
+                } else {
+                    updateCheckState = UpdateCheckState.Error(err.message ?: "Error desconocido")
+                }
+            }
     }
 
     val rotationAngle by animateFloatAsState(if (isExpanded) 180f else 0f, label = "rotation")
@@ -428,7 +446,59 @@ fun UpdateScreen(
                 }
             }
 
-            // ── Card nightly ──────────────────────────────────────────────────
+            // ── Card canal activo (Estable o Experimental/Nightly) ────────────
+            item {
+                AnimatedVisibility(visible = updateChannel == UpdateChannel.STABLE && stableReleaseInfo != null) {
+                    val info = stableReleaseInfo
+                    val targetVer = info?.tagName?.ifBlank { BuildConfig.VERSION_NAME } ?: BuildConfig.VERSION_NAME
+                    val hasNewerStable = info != null && Updater.isNewerVersion(targetVer, BuildConfig.VERSION_NAME)
+                    val stableApkUrl = info?.downloadUrl.orEmpty().ifBlank { Updater.cachedStableDownloadUrl }
+                    Card(
+                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+                        )
+                    ) {
+                        Column(Modifier.padding(16.dp)) {
+                            Text("Canal Estable oficial", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                if (hasNewerStable) {
+                                    "Nueva versión estable Dezzy $targetVer disponible lista para descargar e instalar dentro de la app."
+                                } else {
+                                    "Estás en la última compilación estable ($targetVer). Puedes volver a descargar e instalar este APK si lo necesitas."
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(Modifier.height(10.dp))
+                            Text(
+                                "v$targetVer • GitHub Releases",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontFamily = FontFamily.Monospace,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Spacer(Modifier.height(14.dp))
+                            Button(
+                                onClick = {
+                                    InAppUpdateManager.startDownload(
+                                        context = context,
+                                        version = targetVer,
+                                        downloadUrl = stableApkUrl,
+                                    )
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Icon(painterResource(R.drawable.download), null, Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(if (hasNewerStable) "Descargar e instalar v$targetVer" else "Reinstalar APK estable (v$targetVer)")
+                            }
+                        }
+                    }
+                }
+            }
+
             item {
                 AnimatedVisibility(visible = updateChannel == UpdateChannel.NIGHTLY) {
                     val latestHash = commits.firstOrNull()?.sha ?: "—"
