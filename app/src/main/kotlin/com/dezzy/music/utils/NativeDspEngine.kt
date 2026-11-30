@@ -58,6 +58,10 @@ object NativeDspEngine {
         limiterEnabled: Boolean,
         vocalMix: Float,
         vocalBassGuard: Boolean,
+        muffledAmount: Float = 0f,
+        reverbMix: Float = 0f,
+        reverbRoomSize: Float = 0.72f,
+        reverbDamping: Float = 0.50f,
     ) {
         if (!isLoaded || ctxPtr == 0L) return
         runCatching {
@@ -78,6 +82,10 @@ object NativeDspEngine {
                 limiterEnabled = limiterEnabled,
                 vocalMix = vocalMix,
                 vocalBassGuard = vocalBassGuard,
+                muffledAmount = muffledAmount,
+                reverbMix = reverbMix,
+                reverbRoomSize = reverbRoomSize,
+                reverbDamping = reverbDamping,
             )
         }
     }
@@ -127,6 +135,10 @@ object NativeDspEngine {
         limiterEnabled: Boolean,
         vocalMix: Float,
         vocalBassGuard: Boolean,
+        muffledAmount: Float,
+        reverbMix: Float,
+        reverbRoomSize: Float,
+        reverbDamping: Float,
     )
 
     external fun processAudioDirectNative(

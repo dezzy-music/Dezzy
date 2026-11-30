@@ -153,14 +153,6 @@ fun buildSettingsGroups(
                         keywords = listOf("dj", "voz", "voice", "elevenlabs", "openai", "gemini", "clave", "api", "key", "locutor"),
                         onClick = { resetSearch(); navController.navigate("settings/dj") },
                     ),
-                    SettingsItem(
-                        icon = painterResource(R.drawable.token),
-                        title = stringResource(R.string.po_token_generation),
-                        subtitle = stringResource(R.string.po_token_generation_subtitle),
-                        accentColor = MaterialTheme.colorScheme.tertiary,
-                        keywords = listOf("po token", "token", "web client", "visitor data", "gvs", "player"),
-                        onClick = { resetSearch(); navController.navigate("settings/po_token") },
-                    ),
                 ),
             ),
         )
@@ -252,12 +244,12 @@ fun buildSettingsGroups(
                     }
                     add(
                         SettingsItem(
-                            icon = painterResource(R.drawable.experiment),
-                            title = stringResource(R.string.experiment_settings),
-                            subtitle = stringResource(R.string.misc),
-                            accentColor = MaterialTheme.colorScheme.tertiary,
-                            keywords = listOf("experimental", "debug", "developer", "labs", "internal"),
-                            onClick = { resetSearch(); navController.navigate("settings/misc") },
+                            icon = painterResource(R.drawable.description),
+                            title = stringResource(R.string.logs_title),
+                            subtitle = stringResource(R.string.logs_entry_subtitle),
+                            accentColor = MaterialTheme.colorScheme.primary,
+                            keywords = listOf("logs", "registros", "playback", "reproducción", "artwork", "carátulas", "notificaciones", "errores"),
+                            onClick = { resetSearch(); navController.navigate("settings/logs") },
                         ),
                     )
                     add(

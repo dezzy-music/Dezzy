@@ -163,6 +163,7 @@ kashif-mehmood-km-backdrop = { group = "io.github.kashif-mehmood-km", name = "ba
 dev-haze = { group = "dev.chrisbanes.haze", name = "haze", version.ref = "hazeVersion" }
 okhttp-dnsoverhttps = { group = "com.squareup.okhttp3", name = "okhttp-dnsoverhttps", version.ref = "okhttp" }
 androidx-browser = { group = "androidx.browser", name = "browser", version.ref = "browser" }
+innertubex = { group = "com.github.MetrolistGroup.innertubex", name = "innertubex", version = "v0.7.0" }
 
 
 [plugins]

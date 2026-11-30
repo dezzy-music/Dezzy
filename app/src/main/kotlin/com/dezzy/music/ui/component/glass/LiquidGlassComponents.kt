@@ -1509,7 +1509,7 @@ fun DezzyGlassContainer(
     shape: Shape = RoundedCornerShape(24.dp),
     prominent: Boolean = false,
     tintColor: Color = Color.Unspecified,
-    useBackdrop: Boolean = true,
+    useBackdrop: Boolean = false,
     onClick: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {

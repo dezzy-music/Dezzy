@@ -21,7 +21,10 @@ import io.ktor.client.request.headers
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -38,7 +41,8 @@ data class ReleaseInfo(
     val name: String,
     val body: String?,
     val publishedAt: String,
-    val htmlUrl: String
+    val htmlUrl: String,
+    val downloadUrl: String = "",
 )
 
 data class NightlyInfo(
@@ -197,6 +201,29 @@ object Updater {
         }
     }
 
+    internal fun isNewerVersion(candidate: String, current: String): Boolean {
+        val candidateSemVer = parseSemVerOrNull(candidate)
+        val currentSemVer = parseSemVerOrNull(current)
+        return if (candidateSemVer != null && currentSemVer != null) {
+            candidateSemVer > currentSemVer
+        } else {
+            !isSameVersion(candidate, current)
+        }
+    }
+
+    private fun pickApkAssetUrl(assets: JSONArray?): String {
+        if (assets == null || assets.length() == 0) return ""
+        for (i in 0 until assets.length()) {
+            val asset = assets.optJSONObject(i) ?: continue
+            val assetName = asset.optString("name", "")
+            val url = asset.optString("browser_download_url", "")
+            if (url.isNotBlank() && assetName.endsWith(".apk", ignoreCase = true)) {
+                return url
+            }
+        }
+        return assets.optJSONObject(0)?.optString("browser_download_url", "").orEmpty()
+    }
+
     internal fun findLatestRelease(releases: List<ReleaseInfo>): ReleaseInfo? {
         if (releases.isEmpty()) return null
         val parsed =
@@ -214,20 +241,32 @@ object Updater {
     private fun preferredReleaseVersionNameOrNull(release: ReleaseInfo): String? =
         parseReleaseSemVerOrNull(release)?.normalizedName()
 
+    private fun parseReleaseObject(item: JSONObject): ReleaseInfo {
+        val rawTag = item.optString("tag_name", "")
+        val normalizedTag = rawTag.removePrefix("v")
+        val downloadUrl = pickApkAssetUrl(item.optJSONArray("assets"))
+        val htmlUrl = item.optString("html_url", "").ifBlank {
+            if (rawTag.isNotBlank()) {
+                "https://github.com/dezzy-music/Dezzy/releases/tag/$rawTag"
+            } else {
+                ""
+            }
+        }
+        return ReleaseInfo(
+            tagName = normalizedTag,
+            name = item.optString("name", ""),
+            body = if (item.has("body") && !item.isNull("body")) item.optString("body") else null,
+            publishedAt = item.optString("published_at", ""),
+            htmlUrl = htmlUrl,
+            downloadUrl = downloadUrl,
+        )
+    }
+
     private fun parseReleasesJson(json: String): List<ReleaseInfo> {
         val jsonArray = JSONArray(json)
         val releases = ArrayList<ReleaseInfo>(jsonArray.length())
         for (i in 0 until jsonArray.length()) {
-            val item = jsonArray.getJSONObject(i)
-            releases.add(
-                ReleaseInfo(
-                    tagName = item.optString("tag_name", ""),
-                    name = item.optString("name", ""),
-                    body = if (item.has("body")) item.optString("body") else null,
-                    publishedAt = item.optString("published_at", ""),
-                    htmlUrl = item.optString("html_url", "")
-                )
-            )
+            releases.add(parseReleaseObject(jsonArray.getJSONObject(i)))
         }
         return releases
     }
@@ -338,57 +377,59 @@ object Updater {
     }
 
     private suspend fun fetchNightlyJson(): Result<NightlyInfo> = runCatching {
-        // Primary: GitHub Releases API
-        try {
-            val request = okhttp3.Request.Builder()
-                .url("https://api.github.com/repos/dezzy-music/Dezzy/releases")
-                .header("User-Agent", "Dezzy-App")
-                .header("Accept", "application/vnd.github.v3+json")
-                .build()
-            val response = okHttpClient.newCall(request).execute()
-            if (response.isSuccessful) {
-                val bodyStr = response.body?.string()
-                if (!bodyStr.isNullOrBlank()) {
-                    val releasesArray = JSONArray(bodyStr)
-                    if (releasesArray.length() > 0) {
-                        val firstRelease = releasesArray.getJSONObject(0)
-                        val tagName = firstRelease.optString("tag_name", "3.0.6").removePrefix("v")
-                        val assets = firstRelease.optJSONArray("assets")
-                        var apkUrlVal = ""
-                        if (assets != null && assets.length() > 0) {
-                            apkUrlVal = assets.getJSONObject(0).optString("browser_download_url", "")
+        withContext(Dispatchers.IO) {
+            var lastError: Throwable? = null
+            // Primary: GitHub Releases API
+            try {
+                val request = okhttp3.Request.Builder()
+                    .url("https://api.github.com/repos/dezzy-music/Dezzy/releases?per_page=5")
+                    .header("User-Agent", "Dezzy-App")
+                    .header("Accept", "application/vnd.github.v3+json")
+                    .build()
+                okHttpClient.newCall(request).execute().use { response ->
+                    if (response.isSuccessful) {
+                        val bodyStr = response.body?.string()
+                        if (!bodyStr.isNullOrBlank()) {
+                            val releasesArray = JSONArray(bodyStr)
+                            if (releasesArray.length() > 0) {
+                                val firstRelease = releasesArray.getJSONObject(0)
+                                val rawTag = firstRelease.optString("tag_name", "")
+                                val tagName = rawTag.removePrefix("v")
+                                val apkUrlVal = pickApkAssetUrl(firstRelease.optJSONArray("assets"))
+                                    .ifBlank {
+                                        "https://github.com/dezzy-music/Dezzy/releases/download/$rawTag/Dezzy-$tagName.apk"
+                                    }
+                                cachedNightlyDownloadUrl = apkUrlVal
+                                return@withContext NightlyInfo(
+                                    versionName = tagName,
+                                    apkUrl = apkUrlVal,
+                                    changelog = firstRelease.optString("body", ""),
+                                    publishedAt = firstRelease.optString("published_at", "")
+                                )
+                            }
                         }
-                        if (apkUrlVal.isBlank()) {
-                            apkUrlVal = "https://github.com/dezzy-music/Dezzy/releases/download/$tagName/app-universal-release.apk"
-                        }
-                        cachedNightlyDownloadUrl = apkUrlVal
-                        return@runCatching NightlyInfo(
-                            versionName = tagName,
-                            apkUrl = apkUrlVal,
-                            changelog = firstRelease.optString("body", ""),
-                            publishedAt = firstRelease.optString("published_at", "")
-                        )
+                    } else {
+                        lastError = java.io.IOException("GitHub API HTTP ${response.code}")
                     }
                 }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                lastError = e
             }
-        } catch (_: Exception) { }
 
-        // Fallback: dezzy.space
-        val response = try {
-            fetchJsonUrl(
-                NIGHTLY_JSON_URL,
-                "https://pub-2218e6bbd5b948e1b5d882cf4d92086d.r2.dev/app-universal-release.apk"
-            )
-        } catch (e: Exception) {
-            return@runCatching NightlyInfo(
-                versionName = BuildConfig.VERSION_NAME,
-                apkUrl = cachedNightlyDownloadUrl,
-                changelog = null,
-                publishedAt = ""
-            )
-        }
+            // Fallback: dezzy.space
+            val response = try {
+                fetchJsonUrl(
+                    NIGHTLY_JSON_URL,
+                    null,
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                throw (lastError ?: e)
+            }
 
-        try {
             val json = JSONObject(response)
             val assets = json.optJSONArray("assets")
             val firstAssetUrl = if (assets != null && assets.length() > 0) {
@@ -396,80 +437,108 @@ object Updater {
             } else {
                 ""
             }
+            val versionName = json.optString("name", "").trim()
+            if (versionName.isEmpty()) {
+                throw (lastError ?: java.io.IOException("Nightly response missing version"))
+            }
             val apkUrlVal = firstAssetUrl.ifEmpty { cachedNightlyDownloadUrl }
             cachedNightlyDownloadUrl = apkUrlVal
 
             NightlyInfo(
-                versionName = json.optString("name", BuildConfig.VERSION_NAME),
+                versionName = versionName,
                 apkUrl = apkUrlVal,
                 changelog = json.optString("description", "").takeIf { it.isNotEmpty() },
                 publishedAt = json.optString("date", "")
-            )
-        } catch (e: Exception) {
-            NightlyInfo(
-                versionName = BuildConfig.VERSION_NAME,
-                apkUrl = cachedNightlyDownloadUrl,
-                changelog = null,
-                publishedAt = ""
             )
         }
     }
 
     private suspend fun fetchStableJson(): Result<ReleaseInfo> = runCatching {
-        // Primary: GitHub Releases API (most reliable, guaranteed up to date)
-        try {
-            val request = okhttp3.Request.Builder()
-                .url("https://api.github.com/repos/dezzy-music/Dezzy/releases/latest")
-                .header("User-Agent", "Dezzy-App")
-                .header("Accept", "application/vnd.github.v3+json")
-                .build()
-            val response = okHttpClient.newCall(request).execute()
-            if (response.isSuccessful) {
-                val bodyStr = response.body?.string()
-                if (!bodyStr.isNullOrBlank()) {
-                    val json = JSONObject(bodyStr)
-                    val tagName = json.optString("tag_name", "3.0.6").removePrefix("v")
-                    val name = json.optString("name", tagName)
-                    val body = json.optString("body", "")
-                    val publishedAt = json.optString("published_at", "")
-                    val assets = json.optJSONArray("assets")
-                    var downloadUrl = ""
-                    if (assets != null && assets.length() > 0) {
-                        downloadUrl = assets.getJSONObject(0).optString("browser_download_url", "")
+        withContext(Dispatchers.IO) {
+            var lastError: Throwable? = null
+
+            // Primary: GitHub Releases latest endpoint
+            try {
+                val request = okhttp3.Request.Builder()
+                    .url("https://api.github.com/repos/dezzy-music/Dezzy/releases/latest")
+                    .header("User-Agent", "Dezzy-App")
+                    .header("Accept", "application/vnd.github.v3+json")
+                    .build()
+                okHttpClient.newCall(request).execute().use { response ->
+                    if (response.isSuccessful) {
+                        val bodyStr = response.body?.string()
+                        if (!bodyStr.isNullOrBlank()) {
+                            val parsed = parseReleaseObject(JSONObject(bodyStr))
+                            if (parsed.tagName.isNotBlank()) {
+                                val resolvedDownload = parsed.downloadUrl.ifBlank {
+                                    "https://github.com/dezzy-music/Dezzy/releases/download/${parsed.tagName}/Dezzy-${parsed.tagName}.apk"
+                                }
+                                cachedStableDownloadUrl = resolvedDownload
+                                return@withContext parsed.copy(downloadUrl = resolvedDownload)
+                            }
+                        }
+                    } else {
+                        lastError = java.io.IOException("GitHub releases/latest HTTP ${response.code}")
                     }
-                    if (downloadUrl.isBlank()) {
-                        downloadUrl = "https://github.com/dezzy-music/Dezzy/releases/download/$tagName/app-universal-release.apk"
-                    }
-                    cachedStableDownloadUrl = downloadUrl
-                    return@runCatching ReleaseInfo(
-                        tagName = tagName,
-                        name = name,
-                        body = body,
-                        publishedAt = publishedAt,
-                        htmlUrl = downloadUrl
-                    )
                 }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                lastError = e
             }
-        } catch (_: Exception) { }
 
-        // Fallback: dezzy.space
-        val response = try {
-            fetchJsonUrl(
-                STABLE_JSON_URL,
-                "https://pub-815e6afa49994827a0d0cab5f802a819.r2.dev/app-universal-gms-release.apk"
-            )
-        } catch (e: Exception) {
-            return@runCatching ReleaseInfo(
-                tagName = BuildConfig.VERSION_NAME,
-                name = BuildConfig.VERSION_NAME,
-                body = null,
-                publishedAt = "",
-                htmlUrl = cachedStableDownloadUrl
-            )
-        }
+            // Secondary: GitHub Releases list (picks highest stable SemVer)
+            try {
+                val request = okhttp3.Request.Builder()
+                    .url("https://api.github.com/repos/dezzy-music/Dezzy/releases?per_page=10")
+                    .header("User-Agent", "Dezzy-App")
+                    .header("Accept", "application/vnd.github.v3+json")
+                    .build()
+                okHttpClient.newCall(request).execute().use { response ->
+                    if (response.isSuccessful) {
+                        val bodyStr = response.body?.string()
+                        if (!bodyStr.isNullOrBlank()) {
+                            val latest = findLatestRelease(parseReleasesJson(bodyStr))
+                            if (latest != null && latest.tagName.isNotBlank()) {
+                                val resolvedDownload = latest.downloadUrl.ifBlank {
+                                    "https://github.com/dezzy-music/Dezzy/releases/download/${latest.tagName}/Dezzy-${latest.tagName}.apk"
+                                }
+                                cachedStableDownloadUrl = resolvedDownload
+                                return@withContext latest.copy(downloadUrl = resolvedDownload)
+                            }
+                        }
+                    } else if (lastError == null) {
+                        lastError = java.io.IOException("GitHub releases list HTTP ${response.code}")
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (lastError == null) lastError = e
+            }
 
-        try {
+            // Fallback: dezzy.space JSON
+            val response = try {
+                fetchJsonUrl(STABLE_JSON_URL, null)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val failure = lastError ?: e
+                GlobalLog.log(
+                    category = LogCategory.SYSTEM,
+                    level = GlobalLog.LEVEL_WARN,
+                    tag = "Updater",
+                    message = "Stable update check failed across all endpoints",
+                    throwable = failure,
+                )
+                throw failure
+            }
+
             val json = JSONObject(response)
+            val version = json.optString("version", "").trim()
+            if (version.isEmpty()) {
+                throw (lastError ?: java.io.IOException("Fallback JSON missing version"))
+            }
             val assets = json.optJSONArray("assets")
             val firstAssetUrl = if (assets != null && assets.length() > 0) {
                 assets.getJSONObject(0).optString("url")
@@ -480,19 +549,12 @@ object Updater {
             cachedStableDownloadUrl = apkUrlVal
 
             ReleaseInfo(
-                tagName = json.optString("version", BuildConfig.VERSION_NAME),
-                name = json.optString("name", BuildConfig.VERSION_NAME),
+                tagName = version.removePrefix("v"),
+                name = json.optString("name", version),
                 body = json.optString("description", "").takeIf { it.isNotEmpty() },
                 publishedAt = json.optString("date", ""),
-                htmlUrl = apkUrlVal
-            )
-        } catch (e: Exception) {
-            ReleaseInfo(
-                tagName = BuildConfig.VERSION_NAME,
-                name = BuildConfig.VERSION_NAME,
-                body = null,
-                publishedAt = "",
-                htmlUrl = cachedStableDownloadUrl
+                htmlUrl = "https://github.com/dezzy-music/Dezzy/releases/tag/${version.removePrefix("v")}",
+                downloadUrl = apkUrlVal,
             )
         }
     }
@@ -542,7 +604,8 @@ object Updater {
                     name = nightly.versionName,
                     body = nightly.changelog,
                     publishedAt = nightly.publishedAt,
-                    htmlUrl = nightly.apkUrl
+                    htmlUrl = nightly.apkUrl,
+                    downloadUrl = nightly.apkUrl,
                 )
             }
         }
@@ -554,8 +617,8 @@ object Updater {
      * Comprueba si hay una versión más reciente que [currentVersionName].
      *
      * - Detecta el canal activo automáticamente.
-     * - STABLE: Consulta el JSON remoto de dezzy.space.
-     * - NIGHTLY: Consulta el JSON remoto de dezzy.space.
+     * - STABLE: Consulta GitHub Releases y usa dezzy.space como respaldo.
+     * - NIGHTLY: Consulta GitHub Releases y usa dezzy.space como respaldo.
      * - Devuelve `null` dentro del [Result] cuando ya se tiene la versión más
      *   reciente instalada.
      */
@@ -573,15 +636,18 @@ object Updater {
             preferredReleaseVersionNameOrNull(latest)
                 ?: latest.name.ifBlank { latest.tagName }
 
-        if (isSameVersion(latestVersionName, currentVersionName)) return null
+        if (!isNewerVersion(latestVersionName, currentVersionName)) return null
 
-        val downloadUrl = latest.htmlUrl
+        val downloadUrl = latest.downloadUrl.ifBlank { latest.htmlUrl }
+        val releasePageUrl = latest.htmlUrl.ifBlank {
+            "https://github.com/dezzy-music/Dezzy/releases/tag/${latest.tagName}"
+        }
 
         return UpdateInfo(
             tagName        = latest.tagName,
             versionName    = latestVersionName,
             downloadUrl    = downloadUrl,
-            releasePageUrl = latest.htmlUrl,
+            releasePageUrl = releasePageUrl,
             releaseNotes   = latest.body,
             publishedAt    = latest.publishedAt,
         )
@@ -589,7 +655,7 @@ object Updater {
 
     private suspend fun checkForUpdateNightly(currentVersionName: String): UpdateInfo? {
         val nightly = fetchNightlyJson().getOrThrow()
-        return if (isSameVersion(nightly.versionName, currentVersionName)) {
+        return if (!isNewerVersion(nightly.versionName, currentVersionName)) {
             null
         } else {
             cachedNightlyInfo = nightly

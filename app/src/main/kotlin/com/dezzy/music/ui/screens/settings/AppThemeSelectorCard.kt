@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import com.dezzy.music.R
 import com.dezzy.music.constants.AppInterfaceTheme
 import com.dezzy.music.constants.LiquidGlassIntensity
+import com.dezzy.music.ui.theme.LocalLiquidGlassVsyncClock
 import com.dezzy.music.ui.theme.NothingBoneWhite
 import com.dezzy.music.ui.theme.NothingCardLight
 import com.dezzy.music.ui.theme.NothingCharcoal
@@ -51,6 +52,7 @@ import com.dezzy.music.ui.theme.NothingElevatedDark
 import com.dezzy.music.ui.theme.NothingVermilion
 import com.dezzy.music.ui.theme.dezzyStyledSurface
 import com.dezzy.music.ui.theme.liquidGlassSurface
+import kotlin.math.roundToInt
 
 /**
  * Selector visual de "Tema de la aplicación" (Normal, LiquidGlass o Nothing OS) con vista previa
@@ -187,6 +189,22 @@ fun AppThemeSelectorCard(
                                 )
                             }
                         }
+                    }
+
+                    val vsyncInfo = LocalLiquidGlassVsyncClock.current?.displayInfo
+                    if (vsyncInfo != null) {
+                        val hz = vsyncInfo.refreshRateHz.roundToInt()
+                        val pipelineLabel = when {
+                            vsyncInfo.usesAgslHardwareShader -> "GPU Hardware (AGSL)"
+                            vsyncInfo.isHardwareAccelerated -> "GPU Hardware"
+                            else -> "Estándar"
+                        }
+                        Text(
+                            text = "$pipelineLabel · $hz Hz · Choreographer VSync",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 2.dp),
+                        )
                     }
                 }
             }

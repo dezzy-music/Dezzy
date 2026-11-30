@@ -86,6 +86,8 @@ import com.dezzy.music.ui.component.PreferenceGroupTitle
 import com.dezzy.music.ui.component.SwitchPreference
 import com.dezzy.music.ui.utils.backToMain
 import com.dezzy.music.utils.GitCommit
+import com.dezzy.music.utils.InAppUpdateManager
+import com.dezzy.music.utils.InAppUpdateState
 import com.dezzy.music.utils.UpdateInfo
 import com.dezzy.music.utils.UpdateNotificationManager
 import com.dezzy.music.utils.Updater
@@ -166,8 +168,10 @@ fun UpdateScreen(
             Updater.checkForUpdate(BuildConfig.VERSION_NAME)
                 .onSuccess { info ->
                     if (info == null) {
+                        latestVersion = BuildConfig.VERSION_NAME
                         updateCheckState = UpdateCheckState.UpToDate
                     } else {
+                        latestVersion = info.versionName
                         pendingUpdateInfo = info
                         updateCheckState = UpdateCheckState.UpdateAvailable(info)
                         showUpdateDialog = true
@@ -184,7 +188,14 @@ fun UpdateScreen(
         pendingUpdateInfo?.let { info ->
             UpdateAvailableDialog(
                 info = info,
-                onDownload    = { showUpdateDialog = false; uriHandler.openUri(info.downloadUrl) },
+                onDownload = {
+                    showUpdateDialog = false
+                    InAppUpdateManager.startDownload(
+                        context = context,
+                        version = info.versionName,
+                        downloadUrl = info.downloadUrl,
+                    )
+                },
                 onViewRelease = { showUpdateDialog = false; uriHandler.openUri(info.releasePageUrl) },
                 onDismiss     = { showUpdateDialog = false }
             )
@@ -217,7 +228,22 @@ fun UpdateScreen(
 
     LaunchedEffect(Unit) {
         coroutineScope.launch {
-            Updater.getLatestVersionName().onSuccess { latestVersion = it }
+            Updater.checkForUpdate(BuildConfig.VERSION_NAME)
+                .onSuccess { info ->
+                    if (info != null) {
+                        latestVersion = info.versionName
+                        pendingUpdateInfo = info
+                        updateCheckState = UpdateCheckState.UpdateAvailable(info)
+                    } else {
+                        latestVersion = BuildConfig.VERSION_NAME
+                        if (updateCheckState == UpdateCheckState.Idle) {
+                            updateCheckState = UpdateCheckState.UpToDate
+                        }
+                    }
+                }
+                .onFailure {
+                    Updater.getLatestVersionName().onSuccess { latestVersion = it }
+                }
             Updater.getCommitHistory(30).onSuccess { commits = it }.onFailure { commits = emptyList() }
             isLoadingCommits = false
         }
@@ -320,7 +346,15 @@ fun UpdateScreen(
                         // Botón con estado animado
                         UpdateCheckButton(
                             state = updateCheckState,
-                            onClick = ::checkForUpdate
+                            onClick = {
+                                val available = updateCheckState as? UpdateCheckState.UpdateAvailable
+                                if (available != null) {
+                                    pendingUpdateInfo = available.info
+                                    showUpdateDialog = true
+                                } else {
+                                    checkForUpdate()
+                                }
+                            },
                         )
 
                         // Feedback textual bajo el botón
@@ -416,7 +450,16 @@ fun UpdateScreen(
                             Spacer(Modifier.height(10.dp))
                             Text(latestHash, style = MaterialTheme.typography.labelMedium, fontFamily = FontFamily.Monospace, color = MaterialTheme.colorScheme.primary)
                             Spacer(Modifier.height(14.dp))
-                            Button(onClick = { uriHandler.openUri(nightlyInstallUrl) }, modifier = Modifier.fillMaxWidth()) {
+                            Button(
+                                onClick = {
+                                    InAppUpdateManager.startDownload(
+                                        context = context,
+                                        version = "nightly",
+                                        downloadUrl = nightlyInstallUrl,
+                                    )
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
                                 Text("Install")
                             }
                         }

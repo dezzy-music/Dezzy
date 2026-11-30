@@ -198,6 +198,7 @@ fun BottomSheetPlayer(
     lyricsSyncOffset: Int,
     modifier: Modifier = Modifier,
     pureBlack: Boolean,
+    hideCollapsedBar: Boolean = false,
 ) {
     timber.log.Timber.tag("BottomSheetPlayerDiag").d("Composing BottomSheetPlayer")
     val context = LocalContext.current
@@ -887,6 +888,7 @@ fun BottomSheetPlayer(
                 }
             }
         },
+        hideCollapsedBar = hideCollapsedBar,
         onDismiss = {
             playerConnection.service.stopAndClearPlayback()
         },
@@ -982,6 +984,7 @@ fun BottomSheetPlayer(
         }
 
         val isGlass = isLiquidGlassTheme()
+        val canUsePlayerBackdrop = isGlass && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU
         val usesSharedBackdrop = playerDesignStyle != PlayerDesignStyle.V5 &&
             playerDesignStyle != PlayerDesignStyle.V7 &&
             playerDesignStyle != PlayerDesignStyle.IPOD &&
@@ -998,7 +1001,7 @@ fun BottomSheetPlayer(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .then(if (isGlass) Modifier.layerBackdrop(playerBackdrop) else Modifier),
+                    .then(if (canUsePlayerBackdrop) Modifier.layerBackdrop(playerBackdrop) else Modifier),
             ) {
                 PlayerBackground(
                     playerBackground = playerBackground,
@@ -1015,7 +1018,7 @@ fun BottomSheetPlayer(
         }
 
         androidx.compose.runtime.CompositionLocalProvider(
-            LocalLiquidGlassBackdrop provides if (isGlass && usesSharedBackdrop) playerBackdrop else null,
+            LocalLiquidGlassBackdrop provides if (canUsePlayerBackdrop && usesSharedBackdrop) playerBackdrop else null,
         ) {
         Box(modifier = Modifier.fillMaxSize()) {
 
@@ -1536,7 +1539,7 @@ fun BottomSheetPlayer(
             BottomSheet(
                 state = lyricsSheetState,
                 backgroundColor = Color.Transparent,
-                onDismiss = { /* Optional dismiss action */ },
+        onDismiss = { /* Optional dismiss action */ },
                 collapsedContent = {
                     // Empty collapsed content - fully hidden when collapsed
                 }
@@ -1568,7 +1571,7 @@ fun BottomSheetPlayer(
             BottomSheet(
                 state = canvasSheetState,
                 backgroundColor = Color.Transparent,
-                onDismiss = { },
+        onDismiss = { },
                 collapsedContent = { }
             ) {
                 Box(

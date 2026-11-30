@@ -6,6 +6,12 @@
 
 package com.dezzy.music.ui.theme
 
+import android.app.ActivityManager
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Paint
+import android.graphics.RadialGradient
+import android.graphics.Shader
 import android.os.Build
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -22,20 +28,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.dezzy.music.constants.AppInterfaceTheme
 import com.dezzy.music.constants.LiquidGlassIntensity
@@ -50,6 +61,7 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
+import kotlin.math.roundToInt
 
 val LocalAppInterfaceTheme = compositionLocalOf { AppInterfaceTheme.NORMAL }
 val LocalLiquidGlassIntensity = compositionLocalOf { LiquidGlassIntensity.PURE }
@@ -61,10 +73,80 @@ val LocalDisableBlur = compositionLocalOf { false }
 @ReadOnlyComposable
 fun isLiquidGlassTheme(): Boolean = LocalAppInterfaceTheme.current == AppInterfaceTheme.LIQUID_GLASS
 
+private const val BAKED_MESH_W = 144
+private const val BAKED_MESH_H = 320
+
+private fun isLowEndGlassDevice(context: Context): Boolean {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return true
+    val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+    if (am?.isLowRamDevice == true) return true
+    return Runtime.getRuntime().availableProcessors() <= 4
+}
+
+private fun bakeAmbientMeshBitmap(
+    baseColor: Color,
+    primaryGlow: Color,
+    tertiaryGlow: Color,
+    isDark: Boolean,
+    alphaScale: Float,
+): ImageBitmap {
+    val bmp = Bitmap.createBitmap(BAKED_MESH_W, BAKED_MESH_H, Bitmap.Config.ARGB_8888)
+    val canvas = android.graphics.Canvas(bmp)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
+    canvas.drawColor(baseColor.toArgb())
+
+    val w = BAKED_MESH_W.toFloat()
+    val h = BAKED_MESH_H.toFloat()
+    val maxDim = maxOf(w, h)
+
+    fun drawBloom(cx: Float, cy: Float, radius: Float, colors: IntArray, stops: FloatArray) {
+        paint.shader = RadialGradient(cx, cy, radius, colors, stops, Shader.TileMode.CLAMP)
+        canvas.drawCircle(cx, cy, radius, paint)
+    }
+
+    drawBloom(
+        cx = w * 0.18f,
+        cy = h * 0.14f,
+        radius = maxDim * 0.48f,
+        colors = intArrayOf(
+            primaryGlow.copy(alpha = (if (isDark) 0.30f else 0.34f) * alphaScale).toArgb(),
+            Color(0xFF24A8FF).copy(alpha = (if (isDark) 0.14f else 0.18f) * alphaScale).toArgb(),
+            Color.Transparent.toArgb(),
+        ),
+        stops = floatArrayOf(0f, 0.55f, 1f),
+    )
+
+    drawBloom(
+        cx = w * 0.88f,
+        cy = h * 0.28f,
+        radius = maxDim * 0.44f,
+        colors = intArrayOf(
+            Color(0xFF4F7CFF).copy(alpha = (if (isDark) 0.26f else 0.28f) * alphaScale).toArgb(),
+            Color.Transparent.toArgb(),
+        ),
+        stops = floatArrayOf(0f, 1f),
+    )
+
+    drawBloom(
+        cx = w * 0.68f,
+        cy = h * 0.78f,
+        radius = maxDim * 0.50f,
+        colors = intArrayOf(
+            tertiaryGlow.copy(alpha = (if (isDark) 0.24f else 0.26f) * alphaScale).toArgb(),
+            Color(0xFF28D68D).copy(alpha = (if (isDark) 0.12f else 0.16f) * alphaScale).toArgb(),
+            Color.Transparent.toArgb(),
+        ),
+        stops = floatArrayOf(0f, 0.55f, 1f),
+    )
+
+    bmp.prepareToDraw()
+    return bmp.asImageBitmap()
+}
+
 /**
  * Ambient luminous mesh backdrop placed behind NavHost screens when LiquidGlass is active.
- * Gives every Settings, Accounts, Services, Home, and Library glass surface real color & light
- * to refract through `kyant0:backdrop` without circular GraphicsLayer recording.
+ * Pre-baked once per theme palette into a tiny 144x320 GPU-filtered bitmap so Android 6 (API 23)
+ * through Android 16+ renders it in a single zero-FBO draw pass without re-invalidating backdrops.
  */
 @Composable
 fun AmbientLiquidGlassBackground(
@@ -76,65 +158,33 @@ fun AmbientLiquidGlassBackground(
     val primaryGlow = colorScheme.primary
     val tertiaryGlow = colorScheme.tertiary
 
-    Box(modifier = modifier.fillMaxSize()) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val baseColor = when {
-                pureBlack -> Color(0xFF030408)
-                isDark -> Color(0xFF060911)
-                else -> Color(0xFFE9EFF8)
-            }
-            drawRect(color = baseColor)
+    val baseColor = when {
+        pureBlack -> Color(0xFF030408)
+        isDark -> Color(0xFF060911)
+        else -> Color(0xFFE9EFF8)
+    }
+    val alphaScale = when {
+        pureBlack -> 0.55f
+        isDark -> 1f
+        else -> 0.85f
+    }
 
-            val alphaScale = when {
-                pureBlack -> 0.55f
-                isDark -> 1f
-                else -> 0.85f
-            }
+    val bakedMesh = remember(baseColor, primaryGlow, tertiaryGlow, isDark, alphaScale) {
+        bakeAmbientMeshBitmap(
+            baseColor = baseColor,
+            primaryGlow = primaryGlow,
+            tertiaryGlow = tertiaryGlow,
+            isDark = isDark,
+            alphaScale = alphaScale,
+        )
+    }
 
-            // Top-left cyan/primary optical light source
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        primaryGlow.copy(alpha = (if (isDark) 0.30f else 0.34f) * alphaScale),
-                        Color(0xFF24A8FF).copy(alpha = (if (isDark) 0.14f else 0.18f) * alphaScale),
-                        Color.Transparent,
-                    ),
-                    center = Offset(size.width * 0.18f, size.height * 0.14f),
-                    radius = size.maxDimension * 0.48f,
-                ),
-                center = Offset(size.width * 0.18f, size.height * 0.14f),
-                radius = size.maxDimension * 0.48f,
-            )
-
-            // Upper-right cobalt/indigo bloom
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        Color(0xFF4F7CFF).copy(alpha = (if (isDark) 0.26f else 0.28f) * alphaScale),
-                        Color.Transparent,
-                    ),
-                    center = Offset(size.width * 0.88f, size.height * 0.28f),
-                    radius = size.maxDimension * 0.44f,
-                ),
-                center = Offset(size.width * 0.88f, size.height * 0.28f),
-                radius = size.maxDimension * 0.44f,
-            )
-
-            // Lower emerald/tertiary caustic anchor
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        tertiaryGlow.copy(alpha = (if (isDark) 0.24f else 0.26f) * alphaScale),
-                        Color(0xFF28D68D).copy(alpha = (if (isDark) 0.12f else 0.16f) * alphaScale),
-                        Color.Transparent,
-                    ),
-                    center = Offset(size.width * 0.68f, size.height * 0.78f),
-                    radius = size.maxDimension * 0.50f,
-                ),
-                center = Offset(size.width * 0.68f, size.height * 0.78f),
-                radius = size.maxDimension * 0.50f,
-            )
-        }
+    Canvas(modifier = modifier.fillMaxSize()) {
+        drawImage(
+            image = bakedMesh,
+            dstSize = IntSize(size.width.roundToInt().coerceAtLeast(1), size.height.roundToInt().coerceAtLeast(1)),
+            filterQuality = FilterQuality.Medium,
+        )
     }
 }
 
@@ -157,16 +207,16 @@ fun rememberLiquidGlassPalette(
         else -> Color.White
     }
 
-    // Ultra-clear center fill so backdrop distortion & vibrancy stay visible instead of murky gray
+    // Ultra-clear center fill on dark; bright frosted milk on light so black text never muddies
     val topFillAlpha = when {
         prominent -> (0.14f + intensity.surfaceAlpha * 0.48f).coerceAtMost(0.42f)
         isDark -> (0.04f + intensity.surfaceAlpha * 0.26f).coerceAtMost(0.16f)
-        else -> (0.28f + intensity.surfaceAlpha * 0.45f).coerceAtMost(0.56f)
+        else -> (0.58f + intensity.surfaceAlpha * 0.28f).coerceAtMost(0.84f)
     }
     val bottomFillAlpha = when {
         prominent -> (0.05f + intensity.surfaceAlpha * 0.24f).coerceAtMost(0.24f)
         isDark -> (0.015f + intensity.surfaceAlpha * 0.08f).coerceAtMost(0.06f)
-        else -> (0.12f + intensity.surfaceAlpha * 0.22f).coerceAtMost(0.28f)
+        else -> (0.42f + intensity.surfaceAlpha * 0.26f).coerceAtMost(0.68f)
     }
 
     val rimTopAlpha = if (isDark) {
@@ -256,57 +306,63 @@ fun Modifier.liquidGlassSurface(
     borderWidth: Dp = 1.05.dp,
     chromaticRim: Boolean = true,
 ): Modifier = composed {
+    val context = LocalContext.current
     val intensity = LocalLiquidGlassIntensity.current
     val backdrop = LocalLiquidGlassBackdrop.current
     val hazeState = LocalLiquidGlassHazeState.current
     val disableBlur = LocalDisableBlur.current
     val palette = rememberLiquidGlassPalette(prominent = prominent, tintColor = tintColor)
+    val lowEndDevice = remember(context) { isLowEndGlassDevice(context) }
 
     val canUseBackdrop = useBackdrop && backdrop != null && !disableBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
     val canUseHaze = useBackdrop && !canUseBackdrop && hazeState != null && !disableBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
     when {
         canUseBackdrop -> {
-            // Keep blur gentle (0.62x) so underlying colors/shapes visibly bend through the meniscus
-            val blurDp = (intensity.blurDp * 0.62f * refractionScale).coerceAtLeast(6f).dp
-            val refractionHeightDp = (intensity.refractionDp * 1.15f * refractionScale).dp
-            val refractionAmountDp = (intensity.refractionDp * 1.85f * refractionScale).dp
-            val surfaceBrush = Brush.verticalGradient(listOf(palette.topFill, palette.bottomFill))
+            // Adaptive LOD: keep blur & refraction sharp at 60/120fps and reserve chromatic aberration for primary chrome.
+            val blurFactor = if (lowEndDevice) 0.42f else 0.54f
+            val blurDp = (intensity.blurDp * blurFactor * refractionScale).coerceIn(6f, 16f).dp
+            val refractionHeightDp = (intensity.refractionDp * 1.05f * refractionScale).dp
+            val refractionAmountDp = (intensity.refractionDp * 1.60f * refractionScale).dp
+            val surfaceBrush = remember(palette.topFill, palette.bottomFill) {
+                Brush.verticalGradient(listOf(palette.topFill, palette.bottomFill))
+            }
+            val innerSheenBrush = remember(palette.specularAlpha, palette.causticAlpha) {
+                Brush.verticalGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = palette.specularAlpha * 0.45f),
+                        Color.Transparent,
+                        Color(0xFF7AD8FF).copy(alpha = palette.causticAlpha * 0.22f),
+                    ),
+                )
+            }
+            val useChromatic = chromaticRim && prominent && !lowEndDevice
 
             this
                 .drawBackdrop(
                     backdrop = backdrop,
                     shape = { shape },
                     effects = {
-                        vibrancy()
+                        if (!lowEndDevice || prominent) vibrancy()
                         blur(blurDp.toPx(), TileMode.Clamp)
                         lens(
                             refractionHeight = refractionHeightDp.toPx(),
                             refractionAmount = refractionAmountDp.toPx(),
                             depthEffect = true,
-                            chromaticAberration = chromaticRim,
+                            chromaticAberration = useChromatic,
                         )
                     },
                     highlight = {
                         Highlight.Default.copy(alpha = (intensity.rimAlpha + 0.28f).coerceAtMost(0.95f))
                     },
-                    shadow = if (enableShadow) {
-                        { Shadow.Default.copy(alpha = if (palette.isDark) 0.34f else 0.18f) }
+                    shadow = if (enableShadow && prominent && !lowEndDevice) {
+                        { Shadow.Default.copy(alpha = if (palette.isDark) 0.30f else 0.16f) }
                     } else {
                         null
                     },
                     onDrawSurface = {
                         drawRect(brush = surfaceBrush)
-                        // Subtle upper inner meniscus specular crescent + lower caustic bounce
-                        drawRect(
-                            brush = Brush.verticalGradient(
-                                colors = listOf(
-                                    Color.White.copy(alpha = palette.specularAlpha * 0.45f),
-                                    Color.Transparent,
-                                    Color(0xFF7AD8FF).copy(alpha = palette.causticAlpha * 0.22f),
-                                ),
-                            ),
-                        )
+                        drawRect(brush = innerSheenBrush)
                     },
                 )
                 .border(width = borderWidth, brush = palette.borderBrush, shape = shape)
@@ -314,16 +370,17 @@ fun Modifier.liquidGlassSurface(
 
         canUseHaze -> {
             val fallbackBase = if (prominent) palette.baseTint else MaterialTheme.colorScheme.surfaceContainer
+            val blurFactor = if (lowEndDevice) 0.50f else 0.68f
             this
                 .clip(shape)
                 .hazeEffect(
                     state = hazeState,
                     style = HazeStyle(
-                        backgroundColor = fallbackBase.copy(alpha = 0.25f),
+                        backgroundColor = fallbackBase.copy(alpha = 0.28f),
                         tint = HazeTint(palette.topFill),
-                        blurRadius = (intensity.blurDp * 0.72f).dp,
-                        noiseFactor = 0.03f,
-                        fallbackTint = HazeTint(fallbackBase.copy(alpha = 0.68f)),
+                        blurRadius = (intensity.blurDp * blurFactor).coerceIn(6f, 18f).dp,
+                        noiseFactor = if (lowEndDevice) 0f else 0.025f,
+                        fallbackTint = HazeTint(fallbackBase.copy(alpha = 0.72f)),
                     ),
                 )
                 .drawMoldedSpecularOverlay(palette.specularAlpha, palette.causticAlpha, palette.isDark)
@@ -331,25 +388,34 @@ fun Modifier.liquidGlassSurface(
         }
 
         else -> {
-            val fallbackTint = when {
-                prominent -> Brush.verticalGradient(
-                    listOf(
-                        palette.baseTint.copy(alpha = if (palette.isDark) 0.34f else 0.48f),
-                        palette.baseTint.copy(alpha = if (palette.isDark) 0.18f else 0.26f),
-                    ),
-                )
-                palette.isDark -> Brush.verticalGradient(
-                    listOf(
-                        Color.White.copy(alpha = 0.13f + intensity.surfaceAlpha * 0.14f),
-                        Color(0xFF141824).copy(alpha = 0.48f + intensity.surfaceAlpha * 0.22f),
-                    ),
-                )
-                else -> Brush.verticalGradient(
-                    listOf(
-                        Color.White.copy(alpha = 0.68f),
-                        Color(0xFFDCE6F4).copy(alpha = 0.42f),
-                    ),
-                )
+            // Fast zero-FBO crystal path for inline controls & Android 6-11 (API 23-30):
+            // 0 CompositingStrategy.Offscreen, 0 RenderEffect, all shaders cached cleanly via drawWithCache.
+            val fallbackTint = remember(
+                prominent,
+                palette.baseTint,
+                palette.isDark,
+                intensity.surfaceAlpha,
+            ) {
+                when {
+                    prominent -> Brush.verticalGradient(
+                        listOf(
+                            palette.baseTint.copy(alpha = if (palette.isDark) 0.34f else 0.48f),
+                            palette.baseTint.copy(alpha = if (palette.isDark) 0.18f else 0.26f),
+                        ),
+                    )
+                    palette.isDark -> Brush.verticalGradient(
+                        listOf(
+                            Color.White.copy(alpha = 0.13f + intensity.surfaceAlpha * 0.14f),
+                            Color(0xFF141824).copy(alpha = 0.48f + intensity.surfaceAlpha * 0.22f),
+                        ),
+                    )
+                    else -> Brush.verticalGradient(
+                        listOf(
+                            Color.White.copy(alpha = 0.72f),
+                            Color(0xFFDCE6F4).copy(alpha = 0.46f),
+                        ),
+                    )
+                }
             }
 
             this
@@ -366,34 +432,28 @@ private fun Modifier.drawMoldedSpecularOverlay(
     causticAlpha: Float,
     isDark: Boolean,
 ): Modifier =
-    drawBehind {
-        // Upper molded Fresnel meniscus sheen
-        drawRect(
-            brush = Brush.verticalGradient(
-                colors = listOf(
-                    Color.White.copy(alpha = specularAlpha * 0.58f),
-                    Color.Transparent,
-                ),
-                startY = 0f,
-                endY = size.height * 0.42f,
+    drawWithCache {
+        val specularBrush = Brush.verticalGradient(
+            colors = listOf(
+                Color.White.copy(alpha = specularAlpha * 0.58f),
+                Color.Transparent,
             ),
-            topLeft = Offset.Zero,
-            size = size,
+            startY = 0f,
+            endY = size.height * 0.42f,
         )
-        // Lower internal caustic bounce (Pin 1 & Pin 3 light trap)
         val causticColor = if (isDark) Color(0xFF7AD8FF) else Color.White
-        drawRect(
-            brush = Brush.verticalGradient(
-                colors = listOf(
-                    Color.Transparent,
-                    causticColor.copy(alpha = causticAlpha * 0.32f),
-                ),
-                startY = size.height * 0.64f,
-                endY = size.height,
+        val causticBrush = Brush.verticalGradient(
+            colors = listOf(
+                Color.Transparent,
+                causticColor.copy(alpha = causticAlpha * 0.32f),
             ),
-            topLeft = Offset.Zero,
-            size = size,
+            startY = size.height * 0.64f,
+            endY = size.height,
         )
+        onDrawBehind {
+            drawRect(brush = specularBrush, topLeft = Offset.Zero, size = size)
+            drawRect(brush = causticBrush, topLeft = Offset.Zero, size = size)
+        }
     }
 
 /**

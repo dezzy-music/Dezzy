@@ -1713,26 +1713,30 @@ fun PlayerControlsContent(
                             codec.contains("VORBIS") -> "Vorbis"
                             else -> codec
                         }
-                        Surface(
-                            shape = RoundedCornerShape(4.dp),
-                            color = textBackgroundColor.copy(alpha = 0.12f),
+                        CodecMatrixTrigger(
+                            modifier = Modifier.clip(RoundedCornerShape(4.dp)),
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                            Surface(
+                                shape = RoundedCornerShape(4.dp),
+                                color = textBackgroundColor.copy(alpha = 0.12f),
                             ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.graphic_eq),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(14.dp),
-                                    tint = textBackgroundColor.copy(alpha = 0.8f),
-                                )
-                                Spacer(Modifier.width(4.dp))
-                                Text(
-                                    text = label,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = textBackgroundColor.copy(alpha = 0.8f),
-                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.graphic_eq),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(14.dp),
+                                        tint = textBackgroundColor.copy(alpha = 0.8f),
+                                    )
+                                    Spacer(Modifier.width(4.dp))
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = textBackgroundColor.copy(alpha = 0.8f),
+                                    )
+                                }
                             }
                         }
                     }

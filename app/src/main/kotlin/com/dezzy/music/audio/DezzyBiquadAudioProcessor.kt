@@ -46,7 +46,10 @@ class DezzyBiquadAudioProcessor : AudioProcessor {
 
         if (nativeCtxPtr == 0L && NativeDspEngine.isNativeSupported()) {
             nativeCtxPtr = NativeDspEngine.createAudioDspContext()
+        } else if (nativeCtxPtr != 0L) {
+            NativeDspEngine.resetAudioDspContext(nativeCtxPtr)
         }
+        fallbackEngine.resetStates()
         appliedVersion = -1L
         syncConfigIfNeeded()
         return outputAudioFormat
@@ -60,36 +63,45 @@ class DezzyBiquadAudioProcessor : AudioProcessor {
 
         syncConfigIfNeeded()
 
-        if (buffer.capacity() < remaining) {
-            buffer = ByteBuffer.allocateDirect(remaining).order(ByteOrder.nativeOrder())
+        val isFloat = inputAudioFormat.encoding == C.ENCODING_PCM_FLOAT
+        val channels = inputAudioFormat.channelCount.coerceAtLeast(1)
+        val frameBytes = channels * (if (isFloat) 4 else 2)
+        val alignedBytes = (remaining / frameBytes) * frameBytes
+        if (alignedBytes <= 0) return
+
+        if (buffer.capacity() < alignedBytes) {
+            buffer = ByteBuffer.allocateDirect(alignedBytes).order(ByteOrder.nativeOrder())
         } else {
             buffer.clear()
         }
 
         // Fast bit-perfect bypass when no DSP stage is active
         if (!currentSnapshot.hasActiveProcessing()) {
+            val savedLimit = inputBuffer.limit()
+            if (alignedBytes < remaining) {
+                inputBuffer.limit(inputBuffer.position() + alignedBytes)
+            }
             buffer.put(inputBuffer)
+            inputBuffer.limit(savedLimit)
             buffer.flip()
             outputBuffer = buffer
             DezzyEqManager.reportLimiterGainReduction(0f)
             return
         }
 
-        val isFloat = inputAudioFormat.encoding == C.ENCODING_PCM_FLOAT
-
-        // Fast zero-copy C++20 native DSP path when input buffer is direct
-        if (nativeCtxPtr != 0L && inputBuffer.isDirect) {
+        // Fast zero-copy C++20 native DSP path when buffer is direct & matches native byte order
+        if (nativeCtxPtr != 0L && inputBuffer.isDirect && inputBuffer.order() == ByteOrder.nativeOrder()) {
             val grDb = NativeDspEngine.processAudioDirect(
                 ctxPtr = nativeCtxPtr,
                 inBuffer = inputBuffer,
                 inOffsetBytes = inputBuffer.position(),
                 outBuffer = buffer,
-                lengthBytes = remaining,
+                lengthBytes = alignedBytes,
                 isFloat = isFloat,
             )
             if (grDb >= 0f) {
-                inputBuffer.position(inputBuffer.position() + remaining)
-                buffer.limit(remaining)
+                inputBuffer.position(inputBuffer.position() + alignedBytes)
+                buffer.limit(alignedBytes)
                 buffer.position(0)
                 outputBuffer = buffer
                 DezzyEqManager.reportLimiterGainReduction(grDb)
@@ -97,14 +109,14 @@ class DezzyBiquadAudioProcessor : AudioProcessor {
             }
         }
 
-        // Clean Kotlin 64-bit TDF-II fallback (for non-direct buffers / JVM tests)
-        processWithFallback(inputBuffer, remaining, isFloat)
+        // Clean Kotlin 64-bit TDF-II fallback (for non-direct / big-endian buffers / JVM tests)
+        processWithFallback(inputBuffer, alignedBytes, isFloat)
     }
 
-    private fun processWithFallback(inputBuffer: ByteBuffer, remaining: Int, isFloat: Boolean) {
+    private fun processWithFallback(inputBuffer: ByteBuffer, alignedBytes: Int, isFloat: Boolean) {
         val channels = inputAudioFormat.channelCount.coerceAtLeast(1)
         if (isFloat) {
-            val totalFloats = remaining / 4
+            val totalFloats = alignedBytes / 4
             val frames = totalFloats / channels
             if (scratchFloat.size < totalFloats) {
                 scratchFloat = FloatArray(totalFloats)
@@ -114,7 +126,7 @@ class DezzyBiquadAudioProcessor : AudioProcessor {
             buffer.asFloatBuffer().put(scratchFloat, 0, totalFloats)
             DezzyEqManager.reportLimiterGainReduction(grDb)
         } else {
-            val totalShorts = remaining / 2
+            val totalShorts = alignedBytes / 2
             val frames = totalShorts / channels
             if (scratchShort.size < totalShorts) {
                 scratchShort = ShortArray(totalShorts)
@@ -125,8 +137,8 @@ class DezzyBiquadAudioProcessor : AudioProcessor {
             DezzyEqManager.reportLimiterGainReduction(grDb)
         }
 
-        inputBuffer.position(inputBuffer.position() + remaining)
-        buffer.limit(remaining)
+        inputBuffer.position(inputBuffer.position() + alignedBytes)
+        buffer.limit(alignedBytes)
         buffer.position(0)
         outputBuffer = buffer
     }
@@ -169,6 +181,10 @@ class DezzyBiquadAudioProcessor : AudioProcessor {
                 limiterEnabled = latest.limiterEnabled,
                 vocalMix = latest.vocalMix,
                 vocalBassGuard = latest.vocalBassGuard,
+                muffledAmount = latest.muffledAmount,
+                reverbMix = latest.reverbMix,
+                reverbRoomSize = latest.reverbRoomSize,
+                reverbDamping = latest.reverbDamping,
             )
         }
     }

@@ -92,14 +92,14 @@ val gitCommit = fetchGitCommitHash()
 
 android {
     namespace = "com.dezzy.music"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.dezzy.music"
         minSdk = 26
         targetSdk = 36
-        versionCode = 140
-        versionName = "3.0.9"
+        versionCode = 142
+        versionName = "3.0.11"
 //        versionName = "3.0.2-$gitCommit"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -339,6 +339,7 @@ dependencies {
     implementation(libs.ktor.client.core)
     implementation(libs.ktor.client.okhttp)
     implementation(libs.ktor.serialization.json)
+    implementation(libs.innertubex)
     implementation(libs.kotlinx.serialization.protobuf)
     implementation(libs.ktor.client.websockets)
     implementation(libs.ktor.server.core)
@@ -381,6 +382,9 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach 
 
 configurations.configureEach {
     resolutionStrategy.force(
+        "org.jetbrains.kotlin:kotlin-stdlib:${libs.versions.kotlin.get()}",
+        "org.jetbrains.kotlin:kotlin-stdlib-jdk7:${libs.versions.kotlin.get()}",
+        "org.jetbrains.kotlin:kotlin-stdlib-jdk8:${libs.versions.kotlin.get()}",
         "androidx.compose.runtime:runtime:${libs.versions.compose.get()}",
         "androidx.compose.foundation:foundation:${libs.versions.compose.get()}",
         "androidx.compose.ui:ui:${libs.versions.compose.get()}",

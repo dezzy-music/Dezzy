@@ -76,6 +76,7 @@ import com.dezzy.music.ui.screens.settings.DarkMode
 import com.dezzy.music.ui.screens.settings.DiscordLoginScreen
 import com.dezzy.music.ui.screens.settings.DiscordSettings
 import com.dezzy.music.ui.screens.settings.DebugSettings
+import com.dezzy.music.ui.screens.settings.LogsScreen
 import com.dezzy.music.ui.screens.settings.IntegrationScreen
 import com.dezzy.music.ui.screens.settings.LastFMSettings
 import com.dezzy.music.ui.screens.settings.LosslessSettings
@@ -551,6 +552,9 @@ fun NavGraphBuilder.navigationBuilder(
     }
     composable("settings/misc") {
         DebugSettings(navController)
+    }
+    composable("settings/logs") {
+        LogsScreen(navController)
     }
     composable("settings/update") {
         UpdateScreen(navController, scrollBehavior)

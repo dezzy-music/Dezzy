@@ -566,20 +566,24 @@ fun DeezerPlayer(
                             }
                             if (page == pagerState.currentPage) {
                                 // "HQ" quality badge (bottom-left), like Deezer.
-                                Box(
+                                CodecMatrixTrigger(
                                     modifier = Modifier
                                         .align(Alignment.BottomStart)
                                         .padding(16.dp)
-                                        .clip(RoundedCornerShape(4.dp))
-                                        .background(Color(0xFF3A3A3A).copy(alpha = 0.85f))
-                                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                                        .clip(RoundedCornerShape(4.dp)),
                                 ) {
-                                    Text(
-                                        text = "HQ",
-                                        color = Color.White,
-                                        fontSize = 15.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .background(Color(0xFF3A3A3A).copy(alpha = 0.85f))
+                                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                                    ) {
+                                        Text(
+                                            text = "HQ",
+                                            color = Color.White,
+                                            fontSize = 15.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
                                 }
                                 // White "Letras" pill (bottom-right), like Deezer.
                                 Row(

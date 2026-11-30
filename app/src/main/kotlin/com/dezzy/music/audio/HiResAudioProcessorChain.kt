@@ -32,11 +32,17 @@ class HiResAudioProcessorChain(
     override fun getAudioProcessors(): Array<AudioProcessor> = processors
 
     override fun applyPlaybackParameters(playbackParameters: PlaybackParameters): PlaybackParameters {
+        val safeSpeed = if (kotlin.math.abs(playbackParameters.speed - 1f) < 0.005f) 1f else playbackParameters.speed
+        val safePitch = if (kotlin.math.abs(playbackParameters.pitch - 1f) < 0.005f) 1f else playbackParameters.pitch
         if (includeSonic) {
-            sonic.setSpeed(playbackParameters.speed)
-            sonic.setPitch(playbackParameters.pitch)
+            sonic.setSpeed(safeSpeed)
+            sonic.setPitch(safePitch)
         }
-        return playbackParameters
+        return if (safeSpeed == playbackParameters.speed && safePitch == playbackParameters.pitch) {
+            playbackParameters
+        } else {
+            PlaybackParameters(safeSpeed, safePitch)
+        }
     }
 
     override fun applySkipSilenceEnabled(skipSilenceEnabled: Boolean): Boolean = false

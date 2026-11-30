@@ -114,6 +114,8 @@ val BlurRadiusKey = floatPreferencesKey("blurRadius")
 
 val MiniPlayerLastAnchorKey = intPreferencesKey("miniPlayerLastAnchor")
 
+val UseUnifiedDockKey = booleanPreferencesKey("useUnifiedDock")
+
 val MiniPlayerStyleKey = stringPreferencesKey("miniPlayerStyle")
 
 
@@ -368,6 +370,15 @@ val PermanentShuffleKey = booleanPreferencesKey("permanentShuffle")
 val SkipSilenceKey = booleanPreferencesKey("skipSilence")
 
 val AudioNormalizationKey = booleanPreferencesKey("audioNormalization")
+
+val AudioNormalizationLoudnessKey = stringPreferencesKey("audioNormalizationLoudness")
+
+enum class LoudnessLevel(val targetLufs: Float) {
+    AGGRESSIVE(-7f),
+    HIGH(-11f),
+    BALANCED(-14f),
+    LOW(-19f),
+}
 
 val AudioOffload = booleanPreferencesKey("audioOffload")
 

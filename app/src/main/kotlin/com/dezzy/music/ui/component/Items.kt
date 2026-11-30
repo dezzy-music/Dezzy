@@ -49,6 +49,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import com.dezzy.music.ui.component.glass.DezzyTextButton as TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
@@ -64,6 +65,7 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -136,28 +138,40 @@ inline fun ListItem(
     modifier: Modifier = Modifier,
     title: String,
     noinline subtitle: (@Composable RowScope.() -> Unit)? = null,
-    thumbnailContent: @Composable () -> Unit,
-    trailingContent: @Composable RowScope.() -> Unit = {},
+    crossinline thumbnailContent: @Composable () -> Unit,
+    crossinline trailingContent: @Composable RowScope.() -> Unit = {},
     isActive: Boolean = false
 ) {
+    val activeBg = MaterialTheme.colorScheme.secondaryContainer
+    val activeContentColor = if (activeBg.luminance() < 0.45f) Color.White else Color(0xFF0E1015)
+    val rowContentColor = if (isActive) activeContentColor else MaterialTheme.colorScheme.onSurface
+    val rowSubtitleColor = if (isActive) activeContentColor.copy(alpha = 0.78f) else MaterialTheme.colorScheme.onSurfaceVariant
+
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .height(ListItemHeight)
             .padding(horizontal = 8.dp)
-            .then(if (isActive) Modifier.clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.secondaryContainer) else Modifier)
+            .then(if (isActive) Modifier.clip(RoundedCornerShape(8.dp)).background(activeBg) else Modifier)
     ) {
-        Box(Modifier.padding(6.dp), contentAlignment = Alignment.Center) { thumbnailContent() }
-        Column(Modifier.weight(1f).padding(horizontal = 6.dp)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1, overflow = TextOverflow.Ellipsis
-            )
-            if (subtitle != null) Row(verticalAlignment = Alignment.CenterVertically) { subtitle() }
+        CompositionLocalProvider(LocalContentColor provides rowContentColor) {
+            Box(Modifier.padding(6.dp), contentAlignment = Alignment.Center) { thumbnailContent() }
+            Column(Modifier.weight(1f).padding(horizontal = 6.dp)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = rowContentColor,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis
+                )
+                if (subtitle != null) {
+                    CompositionLocalProvider(LocalContentColor provides rowSubtitleColor) {
+                        Row(verticalAlignment = Alignment.CenterVertically) { subtitle() }
+                    }
+                }
+            }
+            trailingContent()
         }
-        trailingContent()
     }
 }
 
@@ -170,19 +184,29 @@ fun ListItem(
     thumbnailContent: @Composable () -> Unit,
     trailingContent: @Composable RowScope.() -> Unit = {},
     isActive: Boolean = false
-) = ListItem(
-    title = title,
-    modifier = modifier,
-    isActive = isActive,
-    subtitle = {
-        badges()
-        if (!subtitle.isNullOrEmpty()) {
-            Text(text = subtitle, color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-    },
-    thumbnailContent = thumbnailContent,
-    trailingContent = trailingContent
-)
+) {
+    val activeBg = MaterialTheme.colorScheme.secondaryContainer
+    val activeContentColor = if (activeBg.luminance() < 0.45f) Color.White else Color(0xFF0E1015)
+    ListItem(
+        title = title,
+        modifier = modifier,
+        isActive = isActive,
+        subtitle = {
+            badges()
+            if (!subtitle.isNullOrEmpty()) {
+                Text(
+                    text = subtitle,
+                    color = if (isActive) activeContentColor.copy(alpha = 0.78f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        },
+        thumbnailContent = thumbnailContent,
+        trailingContent = trailingContent,
+    )
+}
 
 @Composable
 fun GridItem(

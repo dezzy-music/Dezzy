@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -38,19 +39,27 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import com.dezzy.music.ui.component.glass.DezzyGlassContainer
 import com.dezzy.music.ui.component.glass.DezzySwitch as Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import com.dezzy.music.ui.theme.NothingLedBadge
 import com.dezzy.music.ui.theme.dezzyStyledSurface
 import com.dezzy.music.ui.theme.isCustomStyledTheme
 import com.dezzy.music.ui.theme.isNothingTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -59,6 +68,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -90,6 +100,8 @@ import com.dezzy.music.constants.ListenBrainzTokenKey
 import com.dezzy.music.constants.PauseListenHistoryKey
 import com.dezzy.music.constants.SpotifySpDcKey
 import com.dezzy.music.security.SessionCrypto
+import com.dezzy.music.utils.AppRestartHelper
+import com.dezzy.music.utils.GlobalLog
 import com.dezzy.music.utils.rememberEnumPreference
 import com.dezzy.music.utils.rememberPreference
 import com.dezzy.music.viewmodels.HomeViewModel
@@ -610,6 +622,10 @@ fun rememberDezzySettingsGroups(
     val spotifyConnected = remember(spotifySpDc) {
         runCatching { SessionCrypto.decrypt(spotifySpDc).isNotEmpty() }.getOrDefault(false)
     }
+    val allLogs by GlobalLog.logs.collectAsState()
+    val hasLogErrors = remember(allLogs) { allLogs.any { it.level >= GlobalLog.LEVEL_ERROR } }
+    val logsTitle = stringResource(R.string.logs_title)
+    val logsSubtitle = stringResource(R.string.logs_entry_subtitle)
 
     val appearanceValue = buildList {
         add(
@@ -701,8 +717,17 @@ fun rememberDezzySettingsGroups(
                     ),
                 )
             }
-            add(DezzySettingsEntry("po_token", R.drawable.token, "Token de reproducción", "PoToken y datos del cliente web", DezzyIconTone.NEUTRAL, onClick = go("settings/po_token")))
-            add(DezzySettingsEntry("misc", R.drawable.experiment, "Experimentos", "Funciones en pruebas y depuración", DezzyIconTone.NEUTRAL, onClick = go("settings/misc")))
+            add(
+                DezzySettingsEntry(
+                    key = "logs",
+                    icon = R.drawable.description,
+                    title = logsTitle,
+                    subtitle = logsSubtitle,
+                    tone = DezzyIconTone.PRIMARY,
+                    showDot = hasLogErrors,
+                    onClick = go("settings/logs"),
+                ),
+            )
             add(
                 DezzySettingsEntry(
                     "updates", R.drawable.update, "Actualizaciones",
@@ -735,6 +760,43 @@ fun DezzySettingsHome(
     topPadding: Dp,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+    var showRestartConfirm by remember { mutableStateOf(false) }
+
+    if (showRestartConfirm) {
+        AlertDialog(
+            onDismissRequest = { showRestartConfirm = false },
+            icon = {
+                Icon(
+                    painter = painterResource(R.drawable.replay),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error,
+                )
+            },
+            title = { Text(stringResource(R.string.logs_restart_confirm_title)) },
+            text = { Text(stringResource(R.string.logs_restart_confirm_desc)) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showRestartConfirm = false
+                        AppRestartHelper.restartApplication(context)
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError,
+                    ),
+                ) {
+                    Text(stringResource(R.string.logs_restart_now))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRestartConfirm = false }) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+            },
+        )
+    }
+
     LazyColumn(
         state = listState,
         modifier = modifier
@@ -779,6 +841,33 @@ fun DezzySettingsHome(
                 entries = group,
                 modifier = Modifier.widthIn(max = MaxContentWidth).padding(top = 20.dp),
             )
+        }
+        item(key = "restart_app", contentType = "restart") {
+            Button(
+                onClick = { showRestartConfirm = true },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                ),
+                shape = RoundedCornerShape(24.dp),
+                modifier = Modifier
+                    .widthIn(max = MaxContentWidth)
+                    .fillMaxWidth()
+                    .padding(top = 24.dp)
+                    .height(54.dp),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.replay),
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text = stringResource(R.string.logs_restart_app),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
         }
     }
 }

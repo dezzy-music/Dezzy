@@ -431,31 +431,38 @@ fun CodecInfoRow(
     textColor: Color,
     modifier: Modifier = Modifier
 ) {
-    Row(
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
+    CodecMatrixTrigger(
         modifier = modifier
             .fillMaxWidth()
             .padding(start = 30.dp, end = 30.dp, top = 6.dp, bottom = 2.dp)
+            .clip(RoundedCornerShape(8.dp)),
     ) {
-        Text(
-            text = buildString {
-                append(codec)
-                if (bitrate != "Unknown") {
-                    append(" • ")
-                    append(bitrate)
-                }
-                if (fileSize.isNotEmpty()) {
-                    append(" • ")
-                    append(fileSize)
-                }
-            },
-            style = MaterialTheme.typography.labelSmall,
-            fontFamily = FontFamily.Monospace,
-            color = textColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+        Row(
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 2.dp)
+        ) {
+            Text(
+                text = buildString {
+                    append(codec)
+                    if (bitrate != "Unknown") {
+                        append(" • ")
+                        append(bitrate)
+                    }
+                    if (fileSize.isNotEmpty()) {
+                        append(" • ")
+                        append(fileSize)
+                    }
+                },
+                style = MaterialTheme.typography.labelSmall,
+                fontFamily = FontFamily.Monospace,
+                color = textColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }
 

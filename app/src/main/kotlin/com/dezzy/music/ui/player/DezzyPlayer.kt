@@ -1005,12 +1005,17 @@ fun DezzyPlayer(
                                 fontSize = 11.sp,
                             )
                             if (showCodecOnPlayer && qualityLabel != null) {
-                                Text(
-                                    text = qualityLabel,
-                                    color = Color.White.copy(alpha = 0.55f),
-                                    fontFamily = MaterialTheme.typography.bodyLarge.fontFamily,
-                                    fontSize = 10.sp,
-                                )
+                                CodecMatrixTrigger(
+                                    modifier = Modifier.clip(RoundedCornerShape(8.dp)),
+                                ) {
+                                    Text(
+                                        text = qualityLabel,
+                                        color = Color.White.copy(alpha = 0.72f),
+                                        fontFamily = MaterialTheme.typography.bodyLarge.fontFamily,
+                                        fontSize = 10.sp,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                    )
+                                }
                             }
                             Text(
                                 text = makeTimeString(duration),

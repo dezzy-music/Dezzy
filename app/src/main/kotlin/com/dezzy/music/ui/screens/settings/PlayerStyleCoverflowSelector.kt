@@ -48,14 +48,17 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -63,6 +66,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -90,29 +95,54 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
+private val PreviewOswaldFont = FontFamily(Font(R.font.oswald, weight = FontWeight.Bold))
+
+internal data class PreviewTrackInfo(
+    val title: String,
+    val artist: String,
+    val coverUrl: String?,
+)
+
+@Composable
+internal fun rememberPreviewTrackInfo(): PreviewTrackInfo {
+    val playerConnection = LocalPlayerConnection.current
+    val liveMetadata = playerConnection?.mediaMetadata?.collectAsState()?.value
+    return PreviewTrackInfo(
+        title = liveMetadata?.title?.takeIf { it.isNotBlank() } ?: "Billie Jean",
+        artist = liveMetadata?.artists
+            ?.joinToString(", ") { it.name }
+            ?.takeIf { it.isNotBlank() }
+            ?: "Michael Jackson",
+        coverUrl = liveMetadata?.thumbnailUrl,
+    )
+}
+
 private data class PlayerStyleMeta(
     val gradientStart: Color,
     val gradientEnd: Color,
     val accent: Color,
-    val circularArt: Boolean = false,
-    val isIpod: Boolean = false,
+    val isDarkStage: Boolean = true,
 )
 
-private fun metaForStyle(style: PlayerDesignStyle): PlayerStyleMeta =
+private fun metaForStyle(style: PlayerDesignStyle, darkSystem: Boolean): PlayerStyleMeta =
     when (style) {
         PlayerDesignStyle.V1 -> PlayerStyleMeta(Color(0xFF4338CA), Color(0xFF14122E), Color(0xFFA5B4FC))
-        PlayerDesignStyle.V2 -> PlayerStyleMeta(Color(0xFF0F172A), Color(0xFF1E293B), Color(0xFF38BDF8), circularArt = true)
-        PlayerDesignStyle.V3 -> PlayerStyleMeta(Color(0xFF334155), Color(0xFF0F172A), Color(0xFFE2E8F0))
-        PlayerDesignStyle.V4 -> PlayerStyleMeta(Color(0xFF701A75), Color(0xFF09090B), Color(0xFFF472B6))
-        PlayerDesignStyle.V5 -> PlayerStyleMeta(Color(0xFF7C2D12), Color(0xFF140D0B), Color(0xFFFDBA74))
-        PlayerDesignStyle.V6 -> PlayerStyleMeta(Color(0xFF065F46), Color(0xFF042F2E), Color(0xFF34D399))
-        PlayerDesignStyle.V7 -> PlayerStyleMeta(Color(0xFF7E22CE), Color(0xFF18181B), Color(0xFFE879F9))
-        PlayerDesignStyle.IPOD -> PlayerStyleMeta(Color(0xFFD5DCE4), Color(0xFF64748B), Color(0xFF1E293B), isIpod = true)
-        PlayerDesignStyle.SPOTIFY -> PlayerStyleMeta(Color(0xFF14532D), Color(0xFF09090B), Color(0xFF22C55E))
-        PlayerDesignStyle.CAR -> PlayerStyleMeta(Color(0xFF991B1B), Color(0xFF09090B), Color(0xFFEF4444))
-        PlayerDesignStyle.APPLE_MUSIC -> PlayerStyleMeta(Color(0xFFBE123C), Color(0xFF4C0519), Color(0xFFFDA4AF))
-        PlayerDesignStyle.LIVE_MESH -> PlayerStyleMeta(Color(0xFF6D28D9), Color(0xFF0F766E), Color(0xFF34D399))
-        PlayerDesignStyle.AURORA -> PlayerStyleMeta(Color(0xFF0D9488), Color(0xFF312E81), Color(0xFF5EEAD4), circularArt = true)
+        PlayerDesignStyle.V2 -> PlayerStyleMeta(Color(0xFF101828), Color(0xFF0A0F1A), Color(0xFF7DD3FC))
+        PlayerDesignStyle.V3 -> if (darkSystem) {
+            PlayerStyleMeta(Color(0xFF161616), Color(0xFF161616), Color(0xFFECE9E4), isDarkStage = true)
+        } else {
+            PlayerStyleMeta(Color(0xFFF6F3EE), Color(0xFFF6F3EE), Color(0xFF141414), isDarkStage = false)
+        }
+        PlayerDesignStyle.V4 -> PlayerStyleMeta(Color(0xFF581C87), Color(0xFF050507), Color(0xFFFFE9B8))
+        PlayerDesignStyle.V5 -> PlayerStyleMeta(Color(0xFF3E2723), Color(0xFF1F120E), Color(0xFFFDBA74))
+        PlayerDesignStyle.V6 -> PlayerStyleMeta(Color(0xFF0A241E), Color(0xFF050E0C), Color(0xFF5EEAD4))
+        PlayerDesignStyle.V7 -> PlayerStyleMeta(Color(0xFFE9E7EE), Color(0xFFD8D5E0), Color(0xFF18181B), isDarkStage = false)
+        PlayerDesignStyle.IPOD -> PlayerStyleMeta(Color(0xFFD5DCE4), Color(0xFF64748B), Color(0xFF1E293B), isDarkStage = false)
+        PlayerDesignStyle.SPOTIFY -> PlayerStyleMeta(Color(0xFF2B2B2E), Color(0xFF121212), Color(0xFF1DB954))
+        PlayerDesignStyle.CAR -> PlayerStyleMeta(Color(0xFF050505), Color(0xFF000000), Color(0xFFEF4444))
+        PlayerDesignStyle.APPLE_MUSIC -> PlayerStyleMeta(Color(0xFF9F1239), Color(0xFF280510), Color(0xFFFF3B5C))
+        PlayerDesignStyle.LIVE_MESH -> PlayerStyleMeta(Color(0xFFEFECE3), Color(0xFFE5E1D6), Color(0xFF141414), isDarkStage = false)
+        PlayerDesignStyle.AURORA -> PlayerStyleMeta(Color(0xFF0D9488), Color(0xFF312E81), Color(0xFF5EEAD4))
     }
 
 @Composable
@@ -156,15 +186,10 @@ fun PlayerStyleCoverflowSelector(
     val haptic = LocalHapticFeedback.current
     val density = LocalDensity.current.density
 
-    val playerConnection = LocalPlayerConnection.current
-    val liveMetadata = playerConnection?.mediaMetadata?.collectAsState()?.value
-
-    val previewTitle = liveMetadata?.title?.takeIf { it.isNotBlank() } ?: "Billie Jean"
-    val previewArtist = liveMetadata?.artists
-        ?.joinToString(", ") { it.name }
-        ?.takeIf { it.isNotBlank() }
-        ?: "Michael Jackson"
-    val previewCoverUrl = liveMetadata?.thumbnailUrl
+    val track = rememberPreviewTrackInfo()
+    val previewTitle = track.title
+    val previewArtist = track.artist
+    val previewCoverUrl = track.coverUrl
 
     // Sync pager if active preference changes externally
     LaunchedEffect(selectedStyle) {
@@ -207,7 +232,7 @@ fun PlayerStyleCoverflowSelector(
                     Modifier.dezzyStyledSurface(
                         shape = outerShape,
                         prominent = false,
-                        useBackdrop = true,
+                        useBackdrop = false,
                         enableShadow = false,
                     )
                 } else {
@@ -362,7 +387,8 @@ private fun CoverflowPlayerStyleCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val meta = metaForStyle(style)
+    val darkSystem = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val meta = metaForStyle(style, darkSystem)
     val cardShape = RoundedCornerShape(20.dp)
     val rimAlpha = if (isCentered) 0.56f else 0.28f
     val isNothing = isNothingTheme()
@@ -379,19 +405,29 @@ private fun CoverflowPlayerStyleCard(
             .clickable(onClick = onClick),
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Visual Player Preview Stage (~72% height)
+            // Visual Player Preview Stage (~72% height) faithful to each style's real layout
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxWidth()
-                    .padding(10.dp),
+                    .fillMaxWidth(),
             ) {
-                // Top active pill
+                PlayerStylePreviewStage(
+                    style = style,
+                    meta = meta,
+                    trackTitle = trackTitle,
+                    trackArtist = trackArtist,
+                    coverUrl = coverUrl,
+                    isNothing = isNothing,
+                    modifier = Modifier.fillMaxSize(),
+                )
+
                 if (isActive) {
                     Surface(
-                        color = if (isNothing) NothingVermilion else Color.Black.copy(alpha = 0.48f),
+                        color = if (isNothing) NothingVermilion else Color.Black.copy(alpha = 0.56f),
                         shape = CircleShape,
-                        modifier = Modifier.align(Alignment.TopEnd),
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(8.dp),
                     ) {
                         Text(
                             text = stringResource(R.string.player_style_in_use),
@@ -402,137 +438,14 @@ private fun CoverflowPlayerStyleCard(
                         )
                     }
                 }
-
-                if (meta.isIpod) {
-                    // Authentic iPod Classic miniature: inset screen + Click Wheel
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.SpaceBetween,
-                        modifier = Modifier.fillMaxSize().padding(top = 6.dp),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(0.86f)
-                                .height(68.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(Color(0xFF0E131B))
-                                .border(1.dp, Color.Black.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
-                                .padding(5.dp),
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxSize()) {
-                                TrackArtworkBox(
-                                    coverUrl = coverUrl,
-                                    circular = false,
-                                    accent = Color(0xFF38BDF8),
-                                    modifier = Modifier.size(48.dp),
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                Column(Modifier.weight(1f)) {
-                                    Text(trackTitle, fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(trackArtist, fontSize = 8.sp, color = Color.White.copy(alpha = 0.72f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                }
-                            }
-                        }
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .size(62.dp)
-                                .clip(CircleShape)
-                                .background(Color(0xFFF3F4F6))
-                                .border(1.dp, Color(0xFF94A3B8), CircleShape),
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(22.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(0xFFCBD5E1)),
-                            )
-                        }
-                    }
-                } else {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                        modifier = Modifier.fillMaxSize(),
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            if (meta.circularArt && isNothing) {
-                                NothingDotRing(isPlaying = false, ringCount = 3, modifier = Modifier.size(106.dp))
-                            }
-                            TrackArtworkBox(
-                                coverUrl = coverUrl,
-                                circular = meta.circularArt,
-                                accent = meta.accent,
-                                modifier = Modifier
-                                    .size(if (style == PlayerDesignStyle.V5) 98.dp else 88.dp)
-                                    .then(
-                                        if (style == PlayerDesignStyle.V4) {
-                                            Modifier.border(1.5.dp, meta.accent, RoundedCornerShape(14.dp))
-                                        } else {
-                                            Modifier
-                                        },
-                                    ),
-                            )
-                        }
-                        Spacer(Modifier.height(10.dp))
-                        // Mini scrub line + controls hint
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(0.78f)
-                                .height(3.dp)
-                                .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.25f)),
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth(0.55f)
-                                    .height(3.dp)
-                                    .clip(CircleShape)
-                                    .background(meta.accent),
-                            )
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.skip_previous),
-                                contentDescription = null,
-                                tint = Color.White.copy(alpha = 0.8f),
-                                modifier = Modifier.size(13.dp),
-                            )
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .size(if (style == PlayerDesignStyle.CAR) 26.dp else 22.dp)
-                                    .clip(CircleShape)
-                                    .background(if (style == PlayerDesignStyle.SPOTIFY) meta.accent else Color.White),
-                            ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.play),
-                                    contentDescription = null,
-                                    tint = Color.Black,
-                                    modifier = Modifier.size(13.dp),
-                                )
-                            }
-                            Icon(
-                                painter = painterResource(R.drawable.skip_next),
-                                contentDescription = null,
-                                tint = Color.White.copy(alpha = 0.8f),
-                                modifier = Modifier.size(13.dp),
-                            )
-                        }
-                    }
-                }
             }
 
-            // Frosted footer matching the Pinterest pin bottom strip
+            // Frosted footer strip
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color(0xA6111014))
+                    .background(Color(0xB3111014))
                     .border(
                         width = 0.6.dp,
                         color = Color.White.copy(alpha = 0.14f),
@@ -566,14 +479,699 @@ private fun CoverflowPlayerStyleCard(
 }
 
 @Composable
-private fun TrackArtworkBox(
+private fun PlayerStylePreviewStage(
+    style: PlayerDesignStyle,
+    meta: PlayerStyleMeta,
+    trackTitle: String,
+    trackArtist: String,
+    coverUrl: String?,
+    isNothing: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    when (style) {
+        PlayerDesignStyle.V6 -> ExpressiveBentoMiniPreview(meta, trackTitle, trackArtist, coverUrl, modifier)
+        PlayerDesignStyle.V4 -> CinematicPosterMiniPreview(meta, trackTitle, trackArtist, coverUrl, modifier)
+        PlayerDesignStyle.V2 -> ModernGlassMiniPreview(meta, trackTitle, trackArtist, coverUrl, modifier)
+        PlayerDesignStyle.V3 -> MinimalPaperMiniPreview(meta, trackTitle, trackArtist, coverUrl, modifier)
+        PlayerDesignStyle.V5 -> LittleFillMiniPreview(meta, trackTitle, trackArtist, coverUrl, modifier)
+        PlayerDesignStyle.IPOD -> IpodMiniPreview(trackTitle, trackArtist, coverUrl, modifier)
+        PlayerDesignStyle.LIVE_MESH -> VinylTurntableMiniPreview(trackTitle, coverUrl, modifier)
+        PlayerDesignStyle.AURORA -> AuroraMiniPreview(meta, trackTitle, trackArtist, coverUrl, isNothing, modifier)
+        PlayerDesignStyle.SPOTIFY -> SpotifyMiniPreview(meta, trackTitle, trackArtist, coverUrl, modifier)
+        PlayerDesignStyle.V7 -> DeezerMiniPreview(trackTitle, trackArtist, coverUrl, modifier)
+        PlayerDesignStyle.CAR -> CarModeMiniPreview(meta, trackTitle, coverUrl, modifier)
+        PlayerDesignStyle.APPLE_MUSIC -> AppleMusicMiniPreview(meta, trackTitle, trackArtist, coverUrl, modifier)
+        PlayerDesignStyle.V1 -> ClassicMiniPreview(meta, trackTitle, trackArtist, coverUrl, modifier)
+    }
+}
+
+@Composable
+private fun MiniScrubber(activeColor: Color, trackColor: Color, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .height(3.dp)
+            .clip(CircleShape)
+            .background(trackColor),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(0.48f)
+                .height(3.dp)
+                .clip(CircleShape)
+                .background(activeColor),
+        )
+    }
+}
+
+@Composable
+private fun MiniTransportRow(
+    iconTint: Color,
+    playBg: Color,
+    playIconTint: Color,
+    playSize: Int = 22,
+    cornerRadiusDp: Int = 50,
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(painterResource(R.drawable.skip_previous), null, tint = iconTint, modifier = Modifier.size(12.dp))
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(playSize.dp)
+                .clip(if (cornerRadiusDp >= 50) CircleShape else RoundedCornerShape(cornerRadiusDp.dp))
+                .background(playBg),
+        ) {
+            Icon(painterResource(R.drawable.play), null, tint = playIconTint, modifier = Modifier.size(12.dp))
+        }
+        Icon(painterResource(R.drawable.skip_next), null, tint = iconTint, modifier = Modifier.size(12.dp))
+    }
+}
+
+/** V6 · Expresivo: Monolith Bento D (Cover + Spectrum + Codec tile + static Oswald + Tactile keys). */
+@Composable
+private fun ExpressiveBentoMiniPreview(
+    meta: PlayerStyleMeta,
+    trackTitle: String,
+    trackArtist: String,
+    coverUrl: String?,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        verticalArrangement = Arrangement.SpaceBetween,
+        modifier = modifier.padding(10.dp),
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(62.dp),
+        ) {
+            PreviewTrackArtwork(
+                coverUrl = coverUrl,
+                circular = false,
+                accent = meta.accent,
+                cornerRadiusDp = 10,
+                modifier = Modifier
+                    .weight(1.15f)
+                    .fillMaxSize(),
+            )
+            Column(
+                verticalArrangement = Arrangement.spacedBy(5.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxSize(),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(meta.accent.copy(alpha = 0.14f))
+                        .border(0.6.dp, meta.accent.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
+                        .padding(4.dp),
+                ) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        verticalAlignment = Alignment.Bottom,
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        listOf(0.45f, 0.9f, 0.65f, 1f, 0.5f).forEach { h ->
+                            Box(
+                                Modifier
+                                    .weight(1f)
+                                    .height((14 * h).dp)
+                                    .clip(RoundedCornerShape(2.dp))
+                                    .background(meta.accent),
+                            )
+                        }
+                    }
+                }
+                Box(
+                    contentAlignment = Alignment.CenterStart,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(meta.accent.copy(alpha = 0.14f))
+                        .border(0.6.dp, meta.accent.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
+                        .padding(horizontal = 5.dp),
+                ) {
+                    Text(
+                        text = "OPUS · 160",
+                        fontSize = 7.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = meta.accent,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+        Column {
+            Text(
+                text = trackTitle.uppercase(),
+                fontFamily = PreviewOswaldFont,
+                fontWeight = FontWeight.Bold,
+                fontSize = 15.sp,
+                lineHeight = 15.sp,
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(trackArtist, fontSize = 8.sp, color = Color.White.copy(alpha = 0.68f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        MiniScrubber(meta.accent, Color.White.copy(alpha = 0.2f), Modifier.fillMaxWidth())
+        Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(24.dp)
+                    .clip(RoundedCornerShape(7.dp))
+                    .background(Color.White.copy(alpha = 0.10f)),
+            ) { Icon(painterResource(R.drawable.skip_previous), null, tint = Color.White, modifier = Modifier.size(11.dp)) }
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(24.dp)
+                    .clip(RoundedCornerShape(7.dp))
+                    .background(meta.accent),
+            ) { Icon(painterResource(R.drawable.play), null, tint = Color(0xFF04241E), modifier = Modifier.size(12.dp)) }
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(24.dp)
+                    .clip(RoundedCornerShape(7.dp))
+                    .background(Color.White.copy(alpha = 0.10f)),
+            ) { Icon(painterResource(R.drawable.skip_next), null, tint = Color.White, modifier = Modifier.size(11.dp)) }
+        }
+    }
+}
+
+/** V4 · Cinemático: Portada edge-to-edge a sangre fundida en negro + créditos estilo póster. */
+@Composable
+private fun CinematicPosterMiniPreview(
+    meta: PlayerStyleMeta,
+    trackTitle: String,
+    trackArtist: String,
+    coverUrl: String?,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier = modifier) {
+        PreviewTrackArtwork(
+            coverUrl = coverUrl,
+            circular = false,
+            accent = meta.accent,
+            cornerRadiusDp = 0,
+            modifier = Modifier.fillMaxSize(),
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        0.0f to Color.Black.copy(alpha = 0.15f),
+                        0.45f to Color.Black.copy(alpha = 0.45f),
+                        1.0f to Color.Black.copy(alpha = 0.94f),
+                    ),
+                ),
+        )
+        Column(
+            verticalArrangement = Arrangement.Bottom,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(10.dp),
+        ) {
+            Text(
+                text = "${trackArtist.uppercase()} PRESENTA",
+                fontFamily = PreviewOswaldFont,
+                fontSize = 7.sp,
+                letterSpacing = 1.2.sp,
+                color = meta.accent,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = trackTitle.uppercase(),
+                fontFamily = PreviewOswaldFont,
+                fontSize = 15.sp,
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(5.dp))
+            MiniScrubber(Color.White, Color.White.copy(alpha = 0.25f), Modifier.fillMaxWidth())
+            Spacer(Modifier.height(6.dp))
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                MiniTransportRow(Color.White.copy(alpha = 0.85f), Color.White, Color.Black, playSize = 20)
+            }
+        }
+    }
+}
+
+/** V2 · Moderno: Fondo oscuro + carátula centrada + panel de cristal flotante inferior. */
+@Composable
+private fun ModernGlassMiniPreview(
+    meta: PlayerStyleMeta,
+    trackTitle: String,
+    trackArtist: String,
+    coverUrl: String?,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceBetween,
+        modifier = modifier.padding(10.dp),
+    ) {
+        PreviewTrackArtwork(
+            coverUrl = coverUrl,
+            circular = false,
+            accent = meta.accent,
+            cornerRadiusDp = 12,
+            modifier = Modifier
+                .size(66.dp)
+                .shadow(10.dp, RoundedCornerShape(12.dp)),
+        )
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color.White.copy(alpha = 0.13f))
+                .border(0.7.dp, Color.White.copy(alpha = 0.30f), RoundedCornerShape(12.dp))
+                .padding(horizontal = 8.dp, vertical = 7.dp),
+        ) {
+            Text(trackTitle, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(trackArtist, fontSize = 8.sp, color = Color.White.copy(alpha = 0.72f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(5.dp))
+            MiniScrubber(Color.White, Color.White.copy(alpha = 0.22f), Modifier.fillMaxWidth())
+            Spacer(Modifier.height(6.dp))
+            MiniTransportRow(Color.White.copy(alpha = 0.85f), Color.White, Color.Black, playSize = 20)
+        }
+    }
+}
+
+/** V3 · Mínimo: Papel plano crema/carbón sin degradado, barra fina y círculo fino. */
+@Composable
+private fun MinimalPaperMiniPreview(
+    meta: PlayerStyleMeta,
+    trackTitle: String,
+    trackArtist: String,
+    coverUrl: String?,
+    modifier: Modifier = Modifier,
+) {
+    val ink = meta.accent
+    val subInk = ink.copy(alpha = 0.58f)
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceEvenly,
+        modifier = modifier.padding(10.dp),
+    ) {
+        PreviewTrackArtwork(
+            coverUrl = coverUrl,
+            circular = false,
+            accent = ink,
+            cornerRadiusDp = 6,
+            modifier = Modifier.size(68.dp),
+        )
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(trackTitle, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(trackArtist, fontSize = 8.sp, color = subInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        MiniScrubber(ink, ink.copy(alpha = 0.18f), Modifier.fillMaxWidth(0.85f))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(painterResource(R.drawable.skip_previous), null, tint = subInk, modifier = Modifier.size(11.dp))
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(22.dp)
+                    .border(1.2.dp, ink, CircleShape),
+            ) {
+                Icon(painterResource(R.drawable.play), null, tint = ink, modifier = Modifier.size(11.dp))
+            }
+            Icon(painterResource(R.drawable.skip_next), null, tint = subInk, modifier = Modifier.size(11.dp))
+        }
+    }
+}
+
+/** V5 · Pequeño: Relleno vertical de progreso sobre la pantalla + controles centrados. */
+@Composable
+private fun LittleFillMiniPreview(
+    meta: PlayerStyleMeta,
+    trackTitle: String,
+    trackArtist: String,
+    coverUrl: String?,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier = modifier) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(68.dp)
+                .background(meta.accent.copy(alpha = 0.24f)),
+        )
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceEvenly,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(10.dp),
+        ) {
+            PreviewTrackArtwork(coverUrl, circular = false, accent = meta.accent, cornerRadiusDp = 12, modifier = Modifier.size(72.dp))
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(trackTitle, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(trackArtist, fontSize = 8.sp, color = Color.White.copy(alpha = 0.72f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            MiniTransportRow(Color.White.copy(alpha = 0.85f), meta.accent, Color(0xFF1F120E), playSize = 22)
+        }
+    }
+}
+
+/** IPOD · Pantalla LCD superior + Click Wheel clásica inferior. */
+@Composable
+private fun IpodMiniPreview(
+    trackTitle: String,
+    trackArtist: String,
+    coverUrl: String?,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceBetween,
+        modifier = modifier.padding(10.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(0.9f)
+                .height(64.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(Color(0xFF0E131B))
+                .border(1.dp, Color.Black.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
+                .padding(5.dp),
+        ) {
+            Column(verticalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxSize()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    PreviewTrackArtwork(coverUrl, circular = false, accent = Color(0xFF38BDF8), cornerRadiusDp = 4, modifier = Modifier.size(40.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(trackTitle, fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(trackArtist, fontSize = 8.sp, color = Color.White.copy(alpha = 0.72f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                MiniScrubber(Color(0xFF38BDF8), Color.White.copy(alpha = 0.2f), Modifier.fillMaxWidth())
+            }
+        }
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(66.dp)
+                .clip(CircleShape)
+                .background(Color(0xFFF3F4F6))
+                .border(1.dp, Color(0xFF94A3B8), CircleShape),
+        ) {
+            Text("MENU", fontSize = 6.sp, fontWeight = FontWeight.Bold, color = Color(0xFF64748B), modifier = Modifier.align(Alignment.TopCenter).padding(top = 5.dp))
+            Box(
+                modifier = Modifier
+                    .size(22.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFFCBD5E1)),
+            )
+        }
+    }
+}
+
+/** LIVE_MESH · Dezzy Style: Tornamesa de vinilo con disco surcado y brazo fonocaptor. */
+@Composable
+private fun VinylTurntableMiniPreview(
+    trackTitle: String,
+    coverUrl: String?,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceBetween,
+        modifier = modifier.padding(10.dp),
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(96.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(Color(0xFFF8F6EF))
+                .border(0.8.dp, Color(0xFFD6D2C4), RoundedCornerShape(14.dp)),
+        ) {
+            // Black vinyl record with center label art
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(76.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFF151515))
+                    .border(1.dp, Color.White.copy(alpha = 0.16f), CircleShape),
+            ) {
+                PreviewTrackArtwork(coverUrl, circular = true, accent = Color(0xFFF0A422), modifier = Modifier.size(34.dp))
+                Box(
+                    Modifier
+                        .size(6.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFFF8F6EF)),
+                )
+            }
+            // Tonearm diagonal across top-right
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                drawCircle(color = Color(0xFF8C8A82), radius = 4.dp.toPx(), center = Offset(size.width * 0.84f, size.height * 0.18f))
+                drawLine(
+                    color = Color(0xFF555555),
+                    start = Offset(size.width * 0.84f, size.height * 0.18f),
+                    end = Offset(size.width * 0.64f, size.height * 0.56f),
+                    strokeWidth = 2.dp.toPx(),
+                    cap = StrokeCap.Round,
+                )
+            }
+        }
+        Text(trackTitle, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF141414), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        MiniTransportRow(Color(0xFF333333), Color(0xFF141414), Color(0xFFEFECE3), playSize = 22)
+    }
+}
+
+/** AURORA · Orbes duales turquesa/índigo + carátula circular con halo y píldora Conectar. */
+@Composable
+private fun AuroraMiniPreview(
+    meta: PlayerStyleMeta,
+    trackTitle: String,
+    trackArtist: String,
+    coverUrl: String?,
+    isNothing: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceEvenly,
+        modifier = modifier.padding(10.dp),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            if (isNothing) {
+                NothingDotRing(isPlaying = false, ringCount = 3, modifier = Modifier.size(92.dp))
+            }
+            PreviewTrackArtwork(
+                coverUrl = coverUrl,
+                circular = true,
+                accent = meta.accent,
+                modifier = Modifier
+                    .size(76.dp)
+                    .border(1.5.dp, meta.accent.copy(alpha = 0.7f), CircleShape),
+            )
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(trackTitle, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(trackArtist, fontSize = 8.sp, color = Color.White.copy(alpha = 0.74f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        MiniScrubber(meta.accent, Color.White.copy(alpha = 0.25f), Modifier.fillMaxWidth(0.85f))
+        MiniTransportRow(Color.White.copy(alpha = 0.85f), Color.White, Color.Black, playSize = 22)
+    }
+}
+
+/** SPOTIFY · Fondo oscuro carbón + título alineado a la izquierda + verde #1DB954 + tarjeta de Letras. */
+@Composable
+private fun SpotifyMiniPreview(
+    meta: PlayerStyleMeta,
+    trackTitle: String,
+    trackArtist: String,
+    coverUrl: String?,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        verticalArrangement = Arrangement.SpaceBetween,
+        modifier = modifier.padding(10.dp),
+    ) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            PreviewTrackArtwork(coverUrl, circular = false, accent = meta.accent, cornerRadiusDp = 6, modifier = Modifier.size(66.dp))
+        }
+        Column(Modifier.fillMaxWidth()) {
+            Text(trackTitle, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(trackArtist, fontSize = 8.sp, color = Color.White.copy(alpha = 0.65f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        MiniScrubber(Color.White, Color.White.copy(alpha = 0.22f), Modifier.fillMaxWidth())
+        Row(
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Icon(painterResource(R.drawable.shuffle), null, tint = meta.accent, modifier = Modifier.size(11.dp))
+            MiniTransportRow(Color.White, Color.White, Color.Black, playSize = 22)
+            Icon(painterResource(R.drawable.repeat), null, tint = Color.White.copy(alpha = 0.6f), modifier = Modifier.size(11.dp))
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(14.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .background(Color(0xFF1F1F1F))
+                .padding(horizontal = 6.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Text("Letras", fontSize = 7.sp, fontWeight = FontWeight.Bold, color = Color.White.copy(alpha = 0.8f))
+        }
+    }
+}
+
+/** V7 · Deezer: Superficie piedra clara #E9E7EE + controles blancos y tinta oscura. */
+@Composable
+private fun DeezerMiniPreview(
+    trackTitle: String,
+    trackArtist: String,
+    coverUrl: String?,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceEvenly,
+        modifier = modifier.padding(10.dp),
+    ) {
+        PreviewTrackArtwork(coverUrl, circular = false, accent = Color(0xFFA238FF), cornerRadiusDp = 8, modifier = Modifier.size(72.dp))
+        Column(Modifier.fillMaxWidth()) {
+            Text(trackTitle, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFF18181B), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(trackArtist, fontSize = 8.sp, color = Color(0xFF52525B), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        MiniScrubber(Color(0xFF18181B), Color.Black.copy(alpha = 0.14f), Modifier.fillMaxWidth())
+        MiniTransportRow(Color(0xFF18181B), Color.White, Color(0xFF18181B), playSize = 24)
+    }
+}
+
+/** CAR · Modo conducción OLED negro + botones gigantes de alto contraste. */
+@Composable
+private fun CarModeMiniPreview(
+    meta: PlayerStyleMeta,
+    trackTitle: String,
+    coverUrl: String?,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceEvenly,
+        modifier = modifier.padding(10.dp),
+    ) {
+        PreviewTrackArtwork(coverUrl, circular = false, accent = meta.accent, cornerRadiusDp = 14, modifier = Modifier.size(64.dp))
+        Text(trackTitle, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.15f)),
+            ) { Icon(painterResource(R.drawable.skip_previous), null, tint = Color.White, modifier = Modifier.size(14.dp)) }
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .background(meta.accent),
+            ) { Icon(painterResource(R.drawable.play), null, tint = Color.White, modifier = Modifier.size(16.dp)) }
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.15f)),
+            ) { Icon(painterResource(R.drawable.skip_next), null, tint = Color.White, modifier = Modifier.size(14.dp)) }
+        }
+    }
+}
+
+/** APPLE_MUSIC · Malla carmesí + carátula flotante + favorito rosa #FF3B5C. */
+@Composable
+private fun AppleMusicMiniPreview(
+    meta: PlayerStyleMeta,
+    trackTitle: String,
+    trackArtist: String,
+    coverUrl: String?,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceEvenly,
+        modifier = modifier.padding(10.dp),
+    ) {
+        PreviewTrackArtwork(
+            coverUrl,
+            circular = false,
+            accent = meta.accent,
+            cornerRadiusDp = 10,
+            modifier = Modifier
+                .size(76.dp)
+                .shadow(12.dp, RoundedCornerShape(10.dp)),
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(trackTitle, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(trackArtist, fontSize = 8.sp, color = Color.White.copy(alpha = 0.72f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Icon(painterResource(R.drawable.favorite), null, tint = Color(0xFFFF3B5C), modifier = Modifier.size(11.dp))
+        }
+        MiniScrubber(Color.White.copy(alpha = 0.85f), Color.White.copy(alpha = 0.25f), Modifier.fillMaxWidth())
+        MiniTransportRow(Color.White, Color.White.copy(alpha = 0.18f), Color.White, playSize = 24)
+    }
+}
+
+/** V1 · Clásico: Degradado vivo + portada redondeada + controles M3. */
+@Composable
+private fun ClassicMiniPreview(
+    meta: PlayerStyleMeta,
+    trackTitle: String,
+    trackArtist: String,
+    coverUrl: String?,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceEvenly,
+        modifier = modifier.padding(10.dp),
+    ) {
+        PreviewTrackArtwork(coverUrl, circular = false, accent = meta.accent, cornerRadiusDp = 12, modifier = Modifier.size(76.dp))
+        Column(Modifier.fillMaxWidth()) {
+            Text(trackTitle, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(trackArtist, fontSize = 8.sp, color = Color.White.copy(alpha = 0.72f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        MiniScrubber(meta.accent, Color.White.copy(alpha = 0.22f), Modifier.fillMaxWidth())
+        MiniTransportRow(Color.White.copy(alpha = 0.85f), Color.White, Color.Black, playSize = 22, cornerRadiusDp = 8)
+    }
+}
+
+@Composable
+internal fun PreviewTrackArtwork(
     coverUrl: String?,
     circular: Boolean,
     accent: Color,
+    cornerRadiusDp: Int = 14,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val shape = if (circular) CircleShape else RoundedCornerShape(14.dp)
+    val shape = if (circular) CircleShape else RoundedCornerShape(cornerRadiusDp.dp)
 
     if (!coverUrl.isNullOrBlank()) {
         AsyncImage(

@@ -284,6 +284,11 @@ fun ColumnScope.PlayerMenu(
         VocalIsolationDialog(onDismiss = { showVocalIsolationDialog = false })
     }
 
+    var showAtmosphereDialog by rememberSaveable { mutableStateOf(false) }
+    if (showAtmosphereDialog) {
+        AtmosphereEffectsDialog(onDismiss = { showAtmosphereDialog = false })
+    }
+
     var showPitchTempoDialog by rememberSaveable { mutableStateOf(false) }
     if (showPitchTempoDialog) {
         TempoPitchDialog(onDismiss = { showPitchTempoDialog = false })
@@ -393,6 +398,7 @@ fun ColumnScope.PlayerMenu(
                     leadingIcon = { Icon(painterResource(R.drawable.share), null, Modifier.size(18.dp)) },
                 )
                 if (inPlayer) {
+                    val atm by com.dezzy.music.audio.DezzyEqManager.atmosphere.collectAsState()
                     AssistChip(
                         onClick = { showVocalIsolationDialog = true },
                         label = {
@@ -405,6 +411,20 @@ fun ColumnScope.PlayerMenu(
                             )
                         },
                         leadingIcon = { Icon(painterResource(R.drawable.mic), null, Modifier.size(18.dp)) },
+                    )
+                    AssistChip(
+                        onClick = { showAtmosphereDialog = true },
+                        label = {
+                            Text(
+                                when {
+                                    atm.muffledAmount >= 0.1f && atm.reverbMix >= 0.1f -> "Bajo el agua"
+                                    atm.muffledAmount >= 0.1f -> "Muffled"
+                                    atm.reverbMix >= 0.1f -> "Reverb"
+                                    else -> "Atmósfera"
+                                },
+                            )
+                        },
+                        leadingIcon = { Icon(painterResource(R.drawable.auto_awesome), null, Modifier.size(18.dp)) },
                     )
                 }
                 AssistChip(
@@ -501,17 +521,35 @@ fun ColumnScope.PlayerMenu(
             item {
                 val vocalMix by com.dezzy.music.audio.DezzyEqManager.vocalMix.collectAsState()
                 val vocalSummary = when {
-                    vocalMix <= -0.80f -> "Solo Instrumental (Karaoke)"
+                    vocalMix <= -0.80f -> "Solo instrumental (Karaoke)"
                     vocalMix <= -0.05f -> "Voz reducida (${(vocalMix * 100).roundToInt()}%)"
-                    vocalMix >= 0.80f -> "Solo Voz (Acapella)"
+                    vocalMix >= 0.80f -> "Solo voz (A capella)"
                     vocalMix >= 0.05f -> "Voz aislada (+${(vocalMix * 100).roundToInt()}%)"
-                    else -> "Original · 0 ms DSP"
+                    else -> "Original"
                 }
                 MenuGroupItem(
                     iconRes = R.drawable.mic,
-                    title = "Voz / Instrumental",
+                    title = "Separación de pistas",
                     supporting = vocalSummary,
                     onClick = { showVocalIsolationDialog = true },
+                )
+            }
+            item {
+                val atm by com.dezzy.music.audio.DezzyEqManager.atmosphere.collectAsState()
+                val atmSummary = when {
+                    atm.muffledAmount >= 0.01f && atm.reverbMix >= 0.01f ->
+                        "Muffled ${atm.muffledCutoffHz} Hz • Reverb ${(atm.reverbMix * 100).roundToInt()}%"
+                    atm.muffledAmount >= 0.01f ->
+                        "Muffled ${(atm.muffledAmount * 100).roundToInt()}% (${atm.muffledCutoffHz} Hz)"
+                    atm.reverbMix >= 0.01f ->
+                        "Reverb ${(atm.reverbMix * 100).roundToInt()}% • Sala ${(atm.reverbRoomSize * 100).roundToInt()}%"
+                    else -> "Original"
+                }
+                MenuGroupItem(
+                    iconRes = R.drawable.auto_awesome,
+                    title = "Atmósfera (Muffled & Reverb)",
+                    supporting = atmSummary,
+                    onClick = { showAtmosphereDialog = true },
                 )
             }
             item {
@@ -1643,23 +1681,23 @@ fun VocalIsolationDialog(onDismiss: () -> Unit) {
     val vocalBassGuard by com.dezzy.music.audio.DezzyEqManager.vocalBassGuard.collectAsState()
 
     val modeTitle = when {
-        vocalMix <= -0.80f -> "Solo Instrumental (Karaoke)"
+        vocalMix <= -0.80f -> "Solo instrumental (Karaoke)"
         vocalMix < -0.02f -> "Voz reducida (${(vocalMix * 100).roundToInt()}%)"
-        vocalMix >= 0.80f -> "Solo Voz (Acapella)"
-        vocalMix > 0.02f -> "Acapella (+${(vocalMix * 100).roundToInt()}%)"
-        else -> "Original (Sin separación)"
+        vocalMix >= 0.80f -> "Solo voz (A capella)"
+        vocalMix > 0.02f -> "Solo voz (+${(vocalMix * 100).roundToInt()}%)"
+        else -> "Original"
     }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Column {
-                Text(text = "Voz / Instrumental", style = MaterialTheme.typography.titleLarge)
+                Text(text = "Separación de pistas", style = MaterialTheme.typography.titleLarge)
                 Text(
                     text = if (com.dezzy.music.utils.NativeDspEngine.isNativeSupported()) {
-                        "Motor DSP C++20 · Tiempo real (0 ms)"
+                        "Motor espectral STFT · C++20"
                     } else {
-                        "Motor DSP 64-bit · Tiempo real (0 ms)"
+                        "Motor espectral STFT · 64-bit"
                     },
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
@@ -1679,24 +1717,24 @@ fun VocalIsolationDialog(onDismiss: () -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     FilterChip(
-                        selected = vocalMix <= -0.80f,
-                        onClick = { com.dezzy.music.audio.DezzyEqManager.setVocalIsolation(-1f, vocalBassGuard) },
-                        label = { Text("Karaoke") },
-                    )
-                    FilterChip(
-                        selected = vocalMix in -0.75f..-0.35f,
-                        onClick = { com.dezzy.music.audio.DezzyEqManager.setVocalIsolation(-0.6f, vocalBassGuard) },
-                        label = { Text("Voz guía") },
-                    )
-                    FilterChip(
                         selected = kotlin.math.abs(vocalMix) < 0.05f,
                         onClick = { com.dezzy.music.audio.DezzyEqManager.setVocalIsolation(0f, vocalBassGuard) },
                         label = { Text("Original") },
                     )
                     FilterChip(
+                        selected = vocalMix <= -0.80f,
+                        onClick = { com.dezzy.music.audio.DezzyEqManager.setVocalIsolation(-1f, vocalBassGuard) },
+                        label = { Text("Instrumental") },
+                    )
+                    FilterChip(
+                        selected = vocalMix in -0.75f..-0.35f,
+                        onClick = { com.dezzy.music.audio.DezzyEqManager.setVocalIsolation(-0.55f, vocalBassGuard) },
+                        label = { Text("Voz guía") },
+                    )
+                    FilterChip(
                         selected = vocalMix >= 0.80f,
                         onClick = { com.dezzy.music.audio.DezzyEqManager.setVocalIsolation(1f, vocalBassGuard) },
-                        label = { Text("Solo Voz") },
+                        label = { Text("Solo voz") },
                     )
                 }
 
@@ -1707,7 +1745,7 @@ fun VocalIsolationDialog(onDismiss: () -> Unit) {
                     ) {
                         Text("Instrumental", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text("Original", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text("Solo Voz", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Solo voz", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Slider(
                         value = vocalMix,
@@ -1722,36 +1760,32 @@ fun VocalIsolationDialog(onDismiss: () -> Unit) {
                     )
                 }
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Proteger bajo y bombo",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Text(
-                            text = "Conserva graves (< 175 Hz) en modo Karaoke",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                if (vocalMix < -0.02f) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Proteger graves",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                text = "Conserva bajo y bombo (< 165 Hz)",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Switch(
+                            checked = vocalBassGuard,
+                            onCheckedChange = { guard ->
+                                com.dezzy.music.audio.DezzyEqManager.setVocalIsolation(vocalMix, guard)
+                            },
                         )
                     }
-                    Spacer(Modifier.width(8.dp))
-                    Switch(
-                        checked = vocalBassGuard,
-                        onCheckedChange = { guard ->
-                            com.dezzy.music.audio.DezzyEqManager.setVocalIsolation(vocalMix, guard)
-                        },
-                    )
                 }
-
-                Text(
-                    text = "Aísla voz central e instrumentos estéreo al instante sobre streams y descargas (en pistas mono o en vivo la separación es menor).",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
         },
         dismissButton = {
@@ -1769,4 +1803,147 @@ fun VocalIsolationDialog(onDismiss: () -> Unit) {
             }
         },
     )
+}
+
+@Composable
+fun AtmosphereEffectsDialog(onDismiss: () -> Unit) {
+    val atm by com.dezzy.music.audio.DezzyEqManager.atmosphere.collectAsState()
+
+    val isOriginal = atm.muffledAmount < 0.01f && atm.reverbMix < 0.01f
+    val isUnderwater = abs(atm.muffledAmount - 0.78f) < 0.04f && abs(atm.reverbMix - 0.42f) < 0.04f
+    val isNextRoom = abs(atm.muffledAmount - 0.56f) < 0.04f && abs(atm.reverbMix - 0.28f) < 0.04f
+    val isEtherealDrop = atm.muffledAmount < 0.01f && abs(atm.reverbMix - 0.48f) < 0.04f && atm.reverbRoomSize >= 0.78f
+    val isCathedral = abs(atm.muffledAmount - 0.12f) < 0.04f && abs(atm.reverbMix - 0.58f) < 0.04f
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Column {
+                Text(text = "Atmósfera (Muffled & Reverb)", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    text = if (com.dezzy.music.utils.NativeDspEngine.isNativeSupported()) {
+                        "Butterworth 24 dB/oct + FDN Estéreo · C++20"
+                    } else {
+                        "Butterworth 24 dB/oct + FDN Estéreo · 64-bit"
+                    },
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+        },
+        text = {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    FilterChip(
+                        selected = isOriginal,
+                        onClick = { com.dezzy.music.audio.DezzyEqManager.setAtmosphere(0f, 0f) },
+                        label = { Text("Original") },
+                    )
+                    FilterChip(
+                        selected = isUnderwater,
+                        onClick = { com.dezzy.music.audio.DezzyEqManager.setAtmosphere(0.78f, 0.42f, 0.72f, 0.58f) },
+                        label = { Text("Bajo el agua") },
+                    )
+                    FilterChip(
+                        selected = isNextRoom,
+                        onClick = { com.dezzy.music.audio.DezzyEqManager.setAtmosphere(0.56f, 0.28f, 0.52f, 0.65f) },
+                        label = { Text("Cuarto contiguo") },
+                    )
+                    FilterChip(
+                        selected = isEtherealDrop,
+                        onClick = { com.dezzy.music.audio.DezzyEqManager.setAtmosphere(0f, 0.48f, 0.85f, 0.35f) },
+                        label = { Text("Drop Etéreo") },
+                    )
+                    FilterChip(
+                        selected = isCathedral,
+                        onClick = { com.dezzy.music.audio.DezzyEqManager.setAtmosphere(0.12f, 0.58f, 0.94f, 0.42f) },
+                        label = { Text("Catedral") },
+                    )
+                }
+
+                AtmosphereSlider(
+                    title = "Muffled (Ahogado · Paso bajo)",
+                    valueLabel = if (atm.muffledAmount < 0.01f) "Apagado" else "${atm.muffledCutoffHz} Hz",
+                    value = atm.muffledAmount,
+                    onValueChange = { v -> com.dezzy.music.audio.DezzyEqManager.setAtmosphere(muffledAmount = v) },
+                )
+
+                AtmosphereSlider(
+                    title = "Cantidad de Reverb",
+                    valueLabel = "${(atm.reverbMix * 100).roundToInt()}%",
+                    value = atm.reverbMix,
+                    onValueChange = { v -> com.dezzy.music.audio.DezzyEqManager.setAtmosphere(reverbMix = v) },
+                )
+
+                if (atm.reverbMix >= 0.01f) {
+                    AtmosphereSlider(
+                        title = "Tamaño de sala",
+                        valueLabel = "${(atm.reverbRoomSize * 100).roundToInt()}%",
+                        value = atm.reverbRoomSize,
+                        onValueChange = { v -> com.dezzy.music.audio.DezzyEqManager.setAtmosphere(reverbRoomSize = v) },
+                    )
+
+                    AtmosphereSlider(
+                        title = "Absorción cálida (Damping)",
+                        valueLabel = "${(atm.reverbDamping * 100).roundToInt()}%",
+                        value = atm.reverbDamping,
+                        onValueChange = { v -> com.dezzy.music.audio.DezzyEqManager.setAtmosphere(reverbDamping = v) },
+                    )
+                }
+            }
+        },
+        dismissButton = {
+            if (atm.isActive) {
+                TextButton(
+                    onClick = { com.dezzy.music.audio.DezzyEqManager.setAtmosphere(0f, 0f) },
+                ) {
+                    Text("Restaurar")
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = onDismiss) {
+                Text("Listo")
+            }
+        },
+    )
+}
+
+@Composable
+private fun AtmosphereSlider(
+    title: String,
+    valueLabel: String,
+    value: Float,
+    onValueChange: (Float) -> Unit,
+) {
+    Column {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(title, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
+            Text(
+                text = valueLabel,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+        Slider(
+            value = value,
+            onValueChange = onValueChange,
+            valueRange = 0f..1f,
+            colors = SliderDefaults.colors(
+                activeTrackColor = MaterialTheme.colorScheme.primary,
+                inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            ),
+        )
+    }
 }

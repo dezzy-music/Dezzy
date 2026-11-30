@@ -37,6 +37,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import com.dezzy.music.ui.component.glass.DezzyFloatingActionButton
 import com.dezzy.music.ui.theme.LocalDisableBlur
 import com.dezzy.music.ui.theme.LocalLiquidGlassIntensity
+import com.dezzy.music.ui.theme.LocalLiquidGlassVsyncClock
+import androidx.compose.ui.graphics.CompositingStrategy
+import kotlin.math.sin
 import com.dezzy.music.ui.theme.NothingBoneWhite
 import com.dezzy.music.ui.theme.NothingDotFontFamily
 import com.dezzy.music.ui.theme.NothingOledBlack
@@ -311,6 +314,7 @@ private fun ToolbarItemsContainer(
     val barBackdrop = rememberLayerBackdrop()
     val disableBlur = LocalDisableBlur.current
     val intensity = LocalLiquidGlassIntensity.current
+    val vsyncClock = LocalLiquidGlassVsyncClock.current
 
     Box(
         modifier = Modifier
@@ -447,7 +451,9 @@ private fun ToolbarItemsContainer(
                         highlight = { Highlight.Default.copy(alpha = 0.92f) },
                         shadow = { Shadow.Default.copy(alpha = 0.24f) },
                         onDrawSurface = {
-                            drawRect(Color.White.copy(alpha = 0.04f))
+                            val phase = vsyncClock?.phaseRadians ?: 0f
+                            val tintAlpha = if (vsyncClock != null) 0.035f + 0.02f * sin(phase) else 0.04f
+                            drawRect(Color.White.copy(alpha = tintAlpha))
                         },
                     )
                     .border(

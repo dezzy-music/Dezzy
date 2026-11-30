@@ -60,6 +60,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -206,7 +207,10 @@ import com.dezzy.music.constants.SlimFloatingToolbarHeight
 import com.dezzy.music.constants.SlimNavBarKey
 import com.dezzy.music.constants.StopMusicOnTaskClearKey
 import com.dezzy.music.constants.UseNewMiniPlayerDesignKey
+import com.dezzy.music.constants.UseUnifiedDockKey
 import com.dezzy.music.constants.UseSystemFontKey
+import com.dezzy.music.ui.component.UnifiedFloatingDock
+import com.dezzy.music.ui.component.rememberDockScrollConnection
 import com.dezzy.music.db.MusicDatabase
 import com.dezzy.music.db.entities.SearchHistory
 import com.dezzy.music.db.entities.Album
@@ -268,7 +272,9 @@ import com.dezzy.music.ui.theme.DezzyTheme
 import com.dezzy.music.ui.theme.AmbientLiquidGlassBackground
 import com.dezzy.music.ui.theme.LocalLiquidGlassBackdrop
 import com.dezzy.music.ui.theme.LocalLiquidGlassHazeState
+import com.dezzy.music.ui.theme.LocalLiquidGlassVsyncClock
 import com.dezzy.music.ui.theme.NothingDotMatrixBackground
+import com.dezzy.music.ui.theme.rememberLiquidGlassVsyncClock
 import com.dezzy.music.ui.theme.ColorSaver
 import com.dezzy.music.ui.theme.DefaultThemeColor
 import com.dezzy.music.ui.theme.ThemeSeedPalette
@@ -637,10 +643,13 @@ class MainActivity : AppCompatActivity() {
             val isLiquidGlass = appInterfaceTheme == AppInterfaceTheme.LIQUID_GLASS
             val isNothing = appInterfaceTheme == AppInterfaceTheme.NOTHING
             val isStyledTheme = isLiquidGlass || isNothing
-            // Fuente del desenfoque y refracción LiquidGlass para barras y hojas flotantes.
+            // Hardware rendering + optimal display refresh rate lock for LiquidGlass (zero idle loop).
+            val liquidGlassVsyncClock = rememberLiquidGlassVsyncClock(enabled = isLiquidGlass)
+            // Single capture pipeline per API level (API 33+ Backdrop, API 31-32 Haze, API 23-30 zero-capture).
+            val canUseBackdrop = isLiquidGlass && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+            val canUseHaze = isLiquidGlass && !canUseBackdrop && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
             val navHazeState = remember { HazeState() }
             val rootBackdrop = rememberLayerBackdrop()
-            val ambientBackdrop = rememberLayerBackdrop()
             val menuState = remember { MenuState() }
             val uriHandler = LocalUriHandler.current
             val releaseNotesState = remember { mutableStateOf<String?>(null) }
@@ -691,9 +700,12 @@ class MainActivity : AppCompatActivity() {
 
                 Button(
                     onClick = {
-                        try {
-                            uriHandler.openUri(Updater.getLatestDownloadUrl())
-                        } catch (_: Exception) {}
+                        com.dezzy.music.utils.InAppUpdateManager.startDownload(
+                            context = this@MainActivity,
+                            version = latestVersionName,
+                            downloadUrl = Updater.getLatestDownloadUrl(),
+                        )
+                        bottomSheetPageState.dismiss()
                     },
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -703,7 +715,7 @@ class MainActivity : AppCompatActivity() {
 
             // fetch release notes and show sheet when a new version is detected
             LaunchedEffect(latestVersionName) {
-                if (!Updater.isSameVersion(latestVersionName, BuildConfig.VERSION_NAME)) {
+                if (Updater.isNewerVersion(latestVersionName, BuildConfig.VERSION_NAME)) {
                     Updater.getLatestReleaseNotes().onSuccess {
                         releaseNotesState.value = it
                     }.onFailure {
@@ -910,6 +922,8 @@ class MainActivity : AppCompatActivity() {
                     val navigationItems = remember { Screens.MainScreens }
                     val (slimNav) = rememberPreference(SlimNavBarKey, defaultValue = false)
                     val (useNewMiniPlayerDesign) = rememberPreference(UseNewMiniPlayerDesignKey, defaultValue = true)
+                    val (useUnifiedDock) = rememberPreference(UseUnifiedDockKey, defaultValue = false)
+                    val dockScrollConnection = rememberDockScrollConnection()
                     val (savedMiniPlayerAnchor, setSavedMiniPlayerAnchor) = rememberPreference(
                         MiniPlayerLastAnchorKey,
                         defaultValue = COLLAPSED_ANCHOR
@@ -1318,8 +1332,9 @@ class MainActivity : AppCompatActivity() {
                         LocalSyncUtils provides syncUtils,
                         LocalBottomSheetPageState provides bottomSheetPageState,
                         LocalMenuState provides menuState,
-                        LocalLiquidGlassBackdrop provides if (isLiquidGlass) rootBackdrop else null,
-                        LocalLiquidGlassHazeState provides if (isLiquidGlass) navHazeState else null,
+                        LocalLiquidGlassBackdrop provides if (canUseBackdrop) rootBackdrop else null,
+                        LocalLiquidGlassHazeState provides if (canUseHaze) navHazeState else null,
+                        LocalLiquidGlassVsyncClock provides if (isLiquidGlass) liquidGlassVsyncClock else null,
                     ) {
                         Row {
                             AnimatedVisibility(useRail && shouldShowNavigationBar) {
@@ -1497,7 +1512,7 @@ class MainActivity : AppCompatActivity() {
                                                     }
                                                     IconButton(onClick = { navController.navigate("settings/accounts") }) {
                                                         BadgedBox(badge = {
-                                                            if (!Updater.isSameVersion(latestVersionName, BuildConfig.VERSION_NAME)) {
+                                                            if (Updater.isNewerVersion(latestVersionName, BuildConfig.VERSION_NAME)) {
                                                                 Badge()
                                                             }
                                                         }) {
@@ -1722,6 +1737,12 @@ class MainActivity : AppCompatActivity() {
                                 },
                                 bottomBar = {
                                     Box {
+                                        val showUnifiedDock =
+                                            useUnifiedDock &&
+                                                !useRail &&
+                                                shouldShowNavigationBar &&
+                                                currentRoute != "music_map" &&
+                                                currentRoute != "dj_dezzy"
                                         // Hide the mini player on the immersive Music Map screen.
                                         if (currentRoute != "music_map" && currentRoute != "dj_dezzy") {
                                             BottomSheetPlayer(
@@ -1729,10 +1750,63 @@ class MainActivity : AppCompatActivity() {
                                                 navController = navController,
                                                 pureBlack = pureBlack,
                                                 lyricsSyncOffset = lyricsSyncOffset,
+                                                hideCollapsedBar = showUnifiedDock,
                                             )
                                         }
 
                                         if(useRail) return@Box
+
+                                        if (showUnifiedDock) {
+                                            val dockSlideDistance = bottomInset + floatingBarsBottomPadding + 140.dp
+                                            Box(
+                                                contentAlignment = Alignment.BottomCenter,
+                                                modifier = Modifier
+                                                    .align(Alignment.BottomCenter)
+                                                    .fillMaxWidth()
+                                                    .offset {
+                                                        val slideOffset = dockSlideDistance *
+                                                            playerBottomSheetState.progress.coerceIn(0f, 1f)
+                                                        IntOffset(x = 0, y = slideOffset.roundToPx())
+                                                    }
+                                                    .padding(
+                                                        start = FloatingToolbarHorizontalPadding,
+                                                        end = FloatingToolbarHorizontalPadding,
+                                                        bottom = bottomInset + 10.dp,
+                                                    ),
+                                            ) {
+                                                UnifiedFloatingDock(
+                                                    items = navigationItems,
+                                                    scrollConnection = dockScrollConnection,
+                                                    pureBlack = pureBlack,
+                                                    isSelected = { screen ->
+                                                        navBackStackEntry?.destination?.hierarchy?.any { it.route == screen.route } == true
+                                                    },
+                                                    onItemClick = { screen, isSelected ->
+                                                        if (screen.route == Screens.Search.route) {
+                                                            onActiveChange(true)
+                                                        } else if (isSelected) {
+                                                            navController.currentBackStackEntry?.savedStateHandle?.set(
+                                                                "scrollToTop",
+                                                                true,
+                                                            )
+                                                            coroutineScope.launch {
+                                                                searchBarScrollBehavior.state.resetHeightOffset()
+                                                            }
+                                                        } else {
+                                                            navController.navigate(screen.route) {
+                                                                popUpTo(navController.graph.startDestinationId) {
+                                                                    saveState = true
+                                                                }
+                                                                launchSingleTop = true
+                                                                restoreState = true
+                                                            }
+                                                        }
+                                                    },
+                                                    onExpandPlayer = { playerBottomSheetState.expandSoft() },
+                                                )
+                                            }
+                                            return@Box
+                                        }
 
                                         val navSlideDistance =
                                             bottomInset + floatingBarsBottomPadding + navVisibleHeight
@@ -1881,7 +1955,7 @@ class MainActivity : AppCompatActivity() {
                                                 } else null,
                                                 musicRecognitionContentDescription = if (shouldShowHomeShuffleButton) stringResource(R.string.music_recognition) else "",
                                                 liquidGlass = isLiquidGlass,
-                                                hazeState = if (isLiquidGlass) navHazeState else null,
+                                                hazeState = if (canUseHaze) navHazeState else null,
                                                 isSelected = { screen ->
                                                     navBackStackEntry?.destination?.hierarchy?.any { it.route == screen.route } ==
                                                             true
@@ -1914,6 +1988,9 @@ class MainActivity : AppCompatActivity() {
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .nestedScroll(searchBarScrollBehavior.nestedScrollConnection)
+                                    .then(
+                                        if (useUnifiedDock) Modifier.nestedScroll(dockScrollConnection) else Modifier
+                                    )
                             ) {
                                 var transitionDirection =
                                     AnimatedContentTransitionScope.SlideDirection.Left
@@ -1943,32 +2020,27 @@ class MainActivity : AppCompatActivity() {
                                     modifier = Modifier
                                         .fillMaxSize()
                                         .then(
-                                            if (isLiquidGlass) {
-                                                Modifier
-                                                    .layerBackdrop(rootBackdrop)
-                                                    .hazeSource(navHazeState)
-                                            } else {
-                                                Modifier
+                                            when {
+                                                canUseBackdrop -> Modifier.layerBackdrop(rootBackdrop)
+                                                canUseHaze -> Modifier.hazeSource(navHazeState)
+                                                else -> Modifier
                                             }
                                         )
                                 ) {
                                     if (isLiquidGlass) {
                                         AmbientLiquidGlassBackground(
                                             pureBlack = pureBlack,
-                                            modifier = Modifier
-                                                .fillMaxSize()
-                                                .layerBackdrop(ambientBackdrop),
+                                            modifier = Modifier.fillMaxSize(),
                                         )
                                     } else if (isNothing) {
                                         NothingDotMatrixBackground(
                                             modifier = Modifier.fillMaxSize(),
                                         )
                                     }
-                                    // Inside NavHost screens, provide ambientBackdrop (captured behind NavHost)
-                                    // so Settings, Accounts, Services, and screen buttons get real Tier-1
-                                    // refraction without circular GraphicsLayer recording.
+                                    // Inside NavHost screens, inline widgets use zero-FBO crystalline fills
+                                    // while floating overlays outside NavHost (Dock, MiniPlayer, Sheets) use rootBackdrop.
                                     CompositionLocalProvider(
-                                        LocalLiquidGlassBackdrop provides if (isLiquidGlass) ambientBackdrop else null,
+                                        LocalLiquidGlassBackdrop provides null,
                                         LocalLiquidGlassHazeState provides null,
                                     ) {
                                         NavHost(
@@ -2033,6 +2105,17 @@ class MainActivity : AppCompatActivity() {
                             color = MaterialTheme.colorScheme.primary,
                             visible = !playerBottomSheetState.isExpanded && !isStyledTheme,
                             isDarkTheme = useDarkTheme,
+                        )
+
+                        com.dezzy.music.ui.component.FloatingUpdateProgressBanner(
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .windowInsetsPadding(
+                                    playerAwareWindowInsets.only(
+                                        WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
+                                    ),
+                                )
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
                         )
 
                         BottomSheetMenu(

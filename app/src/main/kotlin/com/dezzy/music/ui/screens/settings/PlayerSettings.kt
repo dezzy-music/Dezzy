@@ -44,6 +44,8 @@ import com.dezzy.music.constants.ArtistSeparatorsKey
 import com.dezzy.music.constants.ExternalDownloaderEnabledKey
 import com.dezzy.music.constants.ExternalDownloaderPackageKey
 import com.dezzy.music.constants.AudioNormalizationKey
+import com.dezzy.music.constants.AudioNormalizationLoudnessKey
+import com.dezzy.music.constants.LoudnessLevel
 import com.dezzy.music.constants.AudioOffload
 import com.dezzy.music.constants.AudioQuality
 import com.dezzy.music.constants.AudioQualityKey
@@ -117,6 +119,10 @@ fun PlayerSettings(
     val (audioNormalization, onAudioNormalizationChange) = rememberPreference(
         AudioNormalizationKey,
         defaultValue = true
+    )
+    val (loudnessLevel, onLoudnessLevelChange) = rememberEnumPreference(
+        AudioNormalizationLoudnessKey,
+        defaultValue = LoudnessLevel.BALANCED
     )
     val (audioOffload, onAudioOffloadChange) = rememberPreference(
         AudioOffload,
@@ -377,6 +383,22 @@ fun PlayerSettings(
             icon = { Icon(painterResource(R.drawable.volume_up), null) },
             checked = audioNormalization,
             onCheckedChange = onAudioNormalizationChange
+        )
+
+        EnumListPreference(
+            title = { Text("Nivel de sonoridad") },
+            icon = { Icon(painterResource(R.drawable.graphic_eq), null) },
+            selectedValue = loudnessLevel,
+            valueText = { level ->
+                when (level) {
+                    LoudnessLevel.AGGRESSIVE -> "Agresivo (-7 dB)"
+                    LoudnessLevel.HIGH -> "Alto (-11 dB)"
+                    LoudnessLevel.BALANCED -> "Equilibrado (-14 dB)"
+                    LoudnessLevel.LOW -> "Bajo (-19 dB)"
+                }
+            },
+            onValueSelected = onLoudnessLevelChange,
+            isEnabled = audioNormalization,
         )
 
         SwitchPreference(

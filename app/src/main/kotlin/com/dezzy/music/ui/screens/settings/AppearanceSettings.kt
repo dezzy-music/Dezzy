@@ -76,7 +76,10 @@ import com.dezzy.music.constants.LyricsScrollKey
 import com.dezzy.music.constants.LyricsTextPositionKey
 import com.dezzy.music.constants.PlayerDesignStyle
 import com.dezzy.music.constants.PlayerDesignStyleKey
+import com.dezzy.music.constants.MiniPlayerStyle
+import com.dezzy.music.constants.MiniPlayerStyleKey
 import com.dezzy.music.constants.UseNewMiniPlayerDesignKey
+import com.dezzy.music.constants.UseUnifiedDockKey
 import com.dezzy.music.constants.DynamicMiniPlayerColorKey
 import com.dezzy.music.constants.PlayerBackgroundStyle
 import com.dezzy.music.constants.PlayerBackgroundStyleKey
@@ -283,6 +286,10 @@ fun AppearanceSettings(
         UseNewMiniPlayerDesignKey,
         defaultValue = true
     )
+    val (miniPlayerStyle, onMiniPlayerStyleChange) = rememberEnumPreference(
+        MiniPlayerStyleKey,
+        defaultValue = MiniPlayerStyle.CARD
+    )
     val (dynamicMiniPlayerColor, onDynamicMiniPlayerColorChange) = rememberPreference(
         DynamicMiniPlayerColorKey,
         defaultValue = true
@@ -326,6 +333,7 @@ fun AppearanceSettings(
     val (disableBlur, onDisableBlurChange) = rememberPreference(DisableBlurKey, defaultValue = false)
     val (useSystemFont, onUseSystemFontChange) = rememberPreference(UseSystemFontKey, defaultValue = false)
     val (fontFamily, onFontFamilyChange) = rememberPreference(FontFamilyKey, defaultValue = "MATERIAL3")
+    val (useUnifiedDock, onUseUnifiedDockChange) = rememberPreference(UseUnifiedDockKey, defaultValue = false)
     val (enableBubble, onEnableBubbleChange) = rememberPreference(EnableBubbleKey, defaultValue = false)
     val (enableRecognitionBubble, onEnableRecognitionBubbleChange) = rememberPreference(
         EnableRecognitionBubbleKey,
@@ -806,20 +814,37 @@ fun AppearanceSettings(
         )
 
         SwitchPreference(
-            title = { Text(stringResource(R.string.new_mini_player_design)) },
+            title = { Text("Dock inteligente") },
+            description = "Integra el mini reproductor en la barra de navegación y se contrae al deslizar",
             icon = { Icon(painterResource(R.drawable.nav_bar), null) },
-            checked = useNewMiniPlayerDesign,
-            onCheckedChange = onUseNewMiniPlayerDesignChange,
+            checked = useUnifiedDock,
+            onCheckedChange = onUseUnifiedDockChange,
         )
 
-        AnimatedVisibility(visible = useNewMiniPlayerDesign) {
-            SwitchPreference(
-                title = { Text(stringResource(R.string.dynamic_color_mini_player)) },
-                description = stringResource(R.string.dynamic_color_mini_player_desc),
-                icon = { Icon(painterResource(R.drawable.palette), null) },
-                checked = dynamicMiniPlayerColor,
-                onCheckedChange = onDynamicMiniPlayerColorChange,
-            )
+        AnimatedVisibility(visible = !useUnifiedDock) {
+            Column {
+                MiniPlayerStylePreviewSelector(
+                    useNewDesign = useNewMiniPlayerDesign,
+                    miniPlayerStyle = miniPlayerStyle,
+                    bgStyle = miniPlayerBackgroundStyle,
+                    dynamicColor = dynamicMiniPlayerColor,
+                    onApplyPreset = { useNew, style, bg ->
+                        onUseNewMiniPlayerDesignChange(useNew)
+                        onMiniPlayerStyleChange(style)
+                        onMiniPlayerBackgroundStyleChange(bg)
+                    },
+                )
+
+                AnimatedVisibility(visible = useNewMiniPlayerDesign) {
+                    SwitchPreference(
+                        title = { Text(stringResource(R.string.dynamic_color_mini_player)) },
+                        description = stringResource(R.string.dynamic_color_mini_player_desc),
+                        icon = { Icon(painterResource(R.drawable.palette), null) },
+                        checked = dynamicMiniPlayerColor,
+                        onCheckedChange = onDynamicMiniPlayerColorChange,
+                    )
+                }
+            }
         }
 
 
@@ -875,23 +900,25 @@ fun AppearanceSettings(
             }
         }
 
-        ListPreference(
-            title = { Text(stringResource(R.string.miniplayer_background_style)) },
-            icon = { Icon(painterResource(R.drawable.gradient), null) },
-            selectedValue = miniPlayerBackgroundStyle,
-            values = listOf("DEFAULT", "BLUR", "GRADIENT", "GLOW_ANIMATED", "LIVE_MESH"),
-            valueText = {
-                when (it) {
-                    "DEFAULT" -> "Default"
-                    "BLUR" -> "Blur"
-                    "GRADIENT" -> "Gradient"
-                    "GLOW_ANIMATED" -> "Glow Animated"
-                    "LIVE_MESH" -> "Dezzy Style"
-                    else -> it
-                }
-            },
-            onValueSelected = onMiniPlayerBackgroundStyleChange,
-        )
+        AnimatedVisibility(visible = !useUnifiedDock) {
+            ListPreference(
+                title = { Text(stringResource(R.string.miniplayer_background_style)) },
+                icon = { Icon(painterResource(R.drawable.gradient), null) },
+                selectedValue = miniPlayerBackgroundStyle,
+                values = listOf("DEFAULT", "BLUR", "GRADIENT", "GLOW_ANIMATED", "LIVE_MESH"),
+                valueText = {
+                    when (it) {
+                        "DEFAULT" -> "Default"
+                        "BLUR" -> "Blur"
+                        "GRADIENT" -> "Gradient"
+                        "GLOW_ANIMATED" -> "Glow Animated"
+                        "LIVE_MESH" -> "Dezzy Style"
+                        else -> it
+                    }
+                },
+                onValueSelected = onMiniPlayerBackgroundStyleChange,
+            )
+        }
 
         SwitchPreference(
             title = { Text(stringResource(R.string.hide_player_thumbnail)) },
@@ -1494,12 +1521,12 @@ fun AppearanceSettings(
             onCheckedChange = onSwipeToSongChange
         )
 
-        SwitchPreference(
-            title = { Text(stringResource(R.string.slim_navbar)) },
-            icon = { Icon(painterResource(R.drawable.nav_bar), null) },
-            checked = slimNav,
-            onCheckedChange = onSlimNavChange
-        )
+        AnimatedVisibility(visible = !useUnifiedDock) {
+            NavBarStylePreviewSelector(
+                slimNav = slimNav,
+                onSlimNavChange = onSlimNavChange,
+            )
+        }
 
 
         EnumListPreference(
