@@ -12,6 +12,7 @@ import androidx.compose.material3.SliderColors
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 
 /**
  * Player slider color configuration for consistent styling across all slider types
@@ -20,6 +21,9 @@ import androidx.compose.ui.graphics.Color
  * used in the music player interface, ensuring visual consistency and proper contrast.
  */
 object PlayerSliderColors {
+
+    private fun inactiveBase(activeColor: Color): Color =
+        if (activeColor.luminance() < 0.45f) activeColor else Color.White
 
     /**
      * Standard slider colors for all slider types
@@ -37,7 +41,7 @@ object PlayerSliderColors {
             activeTrackColor = activeColor,
             activeTickColor = activeColor,
             thumbColor = activeColor,
-            inactiveTrackColor = Color.White.copy(alpha = inactiveAlpha)
+            inactiveTrackColor = inactiveBase(activeColor).copy(alpha = inactiveAlpha)
         )
     }
 
@@ -63,12 +67,13 @@ object PlayerSliderColors {
      */
     @Composable
     fun wavySliderColors(buttonColor: Color): SliderColors {
+        val base = inactiveBase(buttonColor)
         return SliderDefaults.colors(
             activeTrackColor = buttonColor,
             activeTickColor = buttonColor,
             thumbColor = Color.Transparent,
-            inactiveTrackColor = Color.White.copy(alpha = Config.INACTIVE_TRACK_ALPHA),
-            inactiveTickColor = Color.White.copy(alpha = Config.INACTIVE_TICK_ALPHA)
+            inactiveTrackColor = base.copy(alpha = Config.INACTIVE_TRACK_ALPHA),
+            inactiveTickColor = base.copy(alpha = Config.INACTIVE_TICK_ALPHA)
         )
     }
 
@@ -86,18 +91,19 @@ object PlayerSliderColors {
             activeTrackColor = buttonColor,
             activeTickColor = buttonColor,
             thumbColor = buttonColor,
-            inactiveTrackColor = Color.White.copy(alpha = Config.INACTIVE_TRACK_ALPHA)
+            inactiveTrackColor = inactiveBase(buttonColor).copy(alpha = Config.INACTIVE_TRACK_ALPHA)
         )
     }
 
     @Composable
     fun simpleSliderColors(buttonColor: Color): SliderColors {
+        val base = inactiveBase(buttonColor)
         return SliderDefaults.colors(
             activeTrackColor = buttonColor.copy(alpha = Config.SIMPLE_ACTIVE_TRACK_ALPHA),
             activeTickColor = buttonColor.copy(alpha = Config.SIMPLE_ACTIVE_TRACK_ALPHA),
             thumbColor = Color.Transparent,
-            inactiveTrackColor = Color.White.copy(alpha = Config.SIMPLE_INACTIVE_TRACK_ALPHA),
-            inactiveTickColor = Color.White.copy(alpha = Config.SIMPLE_INACTIVE_TRACK_ALPHA)
+            inactiveTrackColor = base.copy(alpha = Config.SIMPLE_INACTIVE_TRACK_ALPHA),
+            inactiveTickColor = base.copy(alpha = Config.SIMPLE_INACTIVE_TRACK_ALPHA)
         )
     }
 

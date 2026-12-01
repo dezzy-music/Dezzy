@@ -287,16 +287,21 @@ fun OnlinePlaylistScreen(
     }
 
     LaunchedEffect(lazyListState) {
-        snapshotFlow { lazyListState.layoutInfo.visibleItemsInfo.lastOrNull()?.index }
-            .collect { lastVisibleIndex ->
-                if (
-                    songs.size >= 5 &&
-                        lastVisibleIndex != null &&
-                        lastVisibleIndex >= songs.size - 5
-                ) {
-                    viewModel.loadMoreSongs()
-                }
+        snapshotFlow {
+            val layoutInfo = lazyListState.layoutInfo
+            val lastVisible = layoutInfo.visibleItemsInfo.lastOrNull()?.index
+            val totalCount = layoutInfo.totalItemsCount
+            Triple(lastVisible, totalCount, viewModel.continuation)
+        }.collect { (lastVisibleIndex, totalCount, nextToken) ->
+            if (
+                nextToken != null &&
+                    totalCount > 0 &&
+                    lastVisibleIndex != null &&
+                    lastVisibleIndex >= (totalCount - 6).coerceAtLeast(0)
+            ) {
+                viewModel.loadMoreSongs()
             }
+        }
     }
 
     Box(

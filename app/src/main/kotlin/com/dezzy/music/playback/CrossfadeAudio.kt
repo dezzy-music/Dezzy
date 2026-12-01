@@ -80,9 +80,9 @@ internal class CrossfadeAudio(
     private var handoffRampStarted = false
 
     // Constantes de handoff
-    private val handoffReseekMinIntervalMs = 180L
-    private val handoffDriftCorrectionThresholdMs = 220L
-    private val handoffRampStartDriftToleranceMs = 120L
+    private val handoffReseekMinIntervalMs = 450L
+    private val handoffDriftCorrectionThresholdMs = 350L
+    private val handoffRampStartDriftToleranceMs = 250L
     // Tope máximo que el player principal puede permanecer mudo (playbackFadeFactor = 0)
     // esperando a estabilizarse durante el handoff. Si no se estabiliza a tiempo,
     // completeHandoffFromOverlap() lo desmutea y detiene el overlap: preferimos un
@@ -226,8 +226,8 @@ internal class CrossfadeAudio(
             val positionMs = player.currentPosition.coerceAtLeast(0L)
             val nextIndex = player.nextMediaItemIndex
 
-            // No crossfade en repeat-one
-            if (player.repeatMode == Player.REPEAT_MODE_ONE) {
+            // No crossfade en repeat-one o cuando repeat-all vuelve a la misma pista
+            if (player.repeatMode == Player.REPEAT_MODE_ONE || nextIndex == player.currentMediaItemIndex) {
                 stopOverlapCrossfade(resetMainFade = true)
                 delay(150)
                 continue
@@ -453,8 +453,9 @@ internal class CrossfadeAudio(
                         )
 
             if (shouldResyncMainToOverlap) {
+                val leadCompensationMs = if (!handoffSeekIssued) 150L else 0L
                 handoffSeekIssued = true
-                handoffTargetPositionMs = overlapPositionMs
+                handoffTargetPositionMs = overlapPositionMs + leadCompensationMs
                 val currentIndex = player.currentMediaItemIndex
                 // Re-check: a manual skip (next/prev) may have aborted the handoff
                 // between the check above and this seek. If it was aborted, the

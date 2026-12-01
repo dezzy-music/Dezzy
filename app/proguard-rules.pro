@@ -103,9 +103,8 @@
 -keep class com.atilika.kuromoji.** { *; }
 
 ## Queue Persistence Rules
-# Keep queue-related classes to prevent serialization issues in release builds
+# Keep queue and app model classes for serialization/persistence without blocking R8 pruning in innertube.
 -keep class com.dezzy.music.models.** { *; }
--keep class com.dezzy.music.innertube.models.** { *; }
 -keep class com.dezzy.music.playback.queues.** { *; }
 
 
@@ -115,16 +114,9 @@
     private void readObject(java.io.ObjectInputStream);
 }
 
-## Media3 Protection Rules
-# Protect Guava from conflicts with system versions
--keep class com.google.common.** { *; }
--keep class com.google.common.util.concurrent.** { *; }
--keep class com.google.common.collect.** { *; }
+## Media3 & Guava R8 rules (rely on AAR consumer rules while keeping bridge interfaces)
+-keep interface com.google.common.util.concurrent.ListenableFuture { *; }
 -dontwarn com.google.common.**
-
-# Protect Media3 from obfuscation
--keep class androidx.media3.** { *; }
--keep interface androidx.media3.** { *; }
 -dontwarn androidx.media3.**
 
 ## JAudioTagger - suppress missing AWT/ImageIO classes (not available on Android)

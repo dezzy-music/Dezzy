@@ -158,30 +158,15 @@ object StreamClientUtils {
         val clientName = requestedClientName.uppercase(Locale.US)
         return when {
             clientName == "WEB_REMIX" -> YouTubeClient.WEB_REMIX
-            clientName == "WEB" -> YouTubeClient.WEB
-            clientName == "WEB_CREATOR" -> YouTubeClient.WEB_CREATOR
+            clientName == "WEB" || clientName == "WEB_CREATOR" -> YouTubeClient.WEB
             clientName == "MWEB" -> YouTubeClient.MWEB
             clientName == "WEB_EMBEDDED_PLAYER" || clientName == "WEB_EMBEDDED" -> YouTubeClient.WEB_EMBEDDED
             clientName == "TVHTML5" -> YouTubeClient.TVHTML5
             clientName == "TVHTML5_SIMPLY_EMBEDDED_PLAYER" || clientName == "TVHTML5_SIMPLY" ->
                 YouTubeClient.TVHTML5_SIMPLY_EMBEDDED_PLAYER
-            clientName == "IOS_MUSIC" -> YouTubeClient.IOS_MUSIC
-            clientName.startsWith("IOS") ->
-                if (requestedClientVersion == YouTubeClient.IPADOS.clientVersion) {
-                    YouTubeClient.IPADOS
-                } else {
-                    YouTubeClient.IOS
-                }
+            clientName.startsWith("IOS") -> YouTubeClient.IOS
             clientName == "ANDROID_MUSIC" -> YouTubeClient.ANDROID_MUSIC
-            clientName == "ANDROID_TESTSUITE" -> YouTubeClient.ANDROID_TESTSUITE
-            clientName == "ANDROID_UNPLUGGED" -> YouTubeClient.ANDROID_UNPLUGGED
-            clientName.startsWith("ANDROID_CREATOR") -> YouTubeClient.ANDROID_CREATOR
-            clientName.startsWith("ANDROID_VR") ->
-                when (requestedClientVersion) {
-                    YouTubeClient.ANDROID_VR_1_61_48.clientVersion -> YouTubeClient.ANDROID_VR_1_61_48
-                    YouTubeClient.ANDROID_VR_1_43_32.clientVersion -> YouTubeClient.ANDROID_VR_1_43_32
-                    else -> YouTubeClient.ANDROID_VR_NO_AUTH
-                }
+            clientName.startsWith("ANDROID_VR") -> YouTubeClient.ANDROID_VR_NO_AUTH
             clientName.startsWith("ANDROID") -> YouTubeClient.MOBILE
             clientName.startsWith("VISIONOS") -> YouTubeClient.VISIONOS
             else -> YouTubeClient.ANDROID_VR_NO_AUTH

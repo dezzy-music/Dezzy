@@ -16,8 +16,6 @@ import com.dezzy.music.utils.dataStore
 import com.my.kizzy.rpc.KizzyRPC
 import com.my.kizzy.rpc.RpcImage
 import timber.log.Timber
-import me.bush.translator.Translator
-import me.bush.translator.Language
 
 
 class DiscordRPC(
@@ -116,31 +114,23 @@ class DiscordRPC(
                 "{album}" to (song.song.albumName ?: song.album?.title ?: "")
             )
 
-            try {
-                val translator = Translator()
-                for (ctx in contextList) {
-                    val value = rawMap[ctx]
-                    if (!value.isNullOrBlank()) {
-                        val cacheKey = "${song.song.id}:$ctx:$targetLang"
-                        val translated = translationCache[cacheKey]
-
-                        if (translated != null) {
-                            translatedMap[ctx] = translated
-                        } else {
-                            try {
-                                val result = translator.translateBlocking(value, Language.valueOf(targetLang.uppercase()))
-                                translatedMap[ctx] = result.translatedText
-                                translationCache[cacheKey] = result.translatedText
-                            } catch (e: Exception) {
-                                Timber.tag(logtag).e(e, "Translation failed for $ctx")
-                                translatedMap[ctx] = value // fallback original
-                                translationCache[cacheKey] = value
-                            }
+            val targetIso = SimpleTranslator.toIsoLanguageCode(targetLang)
+            for (ctx in contextList) {
+                val value = rawMap[ctx]
+                if (!value.isNullOrBlank()) {
+                    val cacheKey = "${song.song.id}:$ctx:$targetIso"
+                    val cached = translationCache[cacheKey]
+                    if (cached != null) {
+                        translatedMap[ctx] = cached
+                    } else {
+                        val translated = SimpleTranslator.translate(value, targetIso).getOrElse {
+                            Timber.tag(logtag).e(it, "Translation failed for $ctx")
+                            value
                         }
+                        translatedMap[ctx] = translated
+                        translationCache[cacheKey] = translated
                     }
                 }
-            } catch (e: Exception) {
-                Timber.tag(logtag).e(e, "Translator init failed")
             }
         }
         // --- End Translator ---

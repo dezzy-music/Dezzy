@@ -67,9 +67,9 @@ class StandardAudioProcessorChain : AudioProcessorChain {
     private val delegate = DefaultAudioSink.DefaultAudioProcessorChain(
         arrayOf<AudioProcessor>(DezzyBiquadAudioProcessor()),
         SilenceSkippingAudioProcessor(
-            /* minimumSilenceDurationUs = */ 1_500_000L,
+            /* minimumSilenceDurationUs = */ 2_000_000L,
             /* silenceRetentionRatio = */ 0.35f,
-            /* maxSilenceToKeepDurationUs = */ 500_000L,
+            /* maxSilenceToKeepDurationUs = */ 650_000L,
             /* minVolumeToKeepPercentageWhenMuting = */ 10,
             /* silenceThresholdLevel = */ 150.toShort(),
         ),

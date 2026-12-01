@@ -469,6 +469,7 @@ fun IpodPlayer(
                                             // (título 8.5sp / artista 7.5sp) en vez del
                                             // tamaño global de letras (26sp por defecto).
                                             textSizeOverride = if (isLandscape) 8f else 10f,
+                                            textColorOverride = Color(0xFF141E1C),
                                         )
                                     }
                                 }

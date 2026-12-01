@@ -24,6 +24,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.clickable
@@ -436,31 +437,25 @@ fun BottomSheetPlayer(
 
     val changeBound = state.expandedBound / 3
 
-    val TextBackgroundColor =
-        if (playerDesignStyle == PlayerDesignStyle.V7) Color.White
-        else when (playerBackground) {
-            PlayerBackgroundStyle.DEFAULT -> MaterialTheme.colorScheme.onBackground
-            PlayerBackgroundStyle.BLUR -> Color.White
-            PlayerBackgroundStyle.GRADIENT -> Color.White
-            PlayerBackgroundStyle.COLORING -> Color.White
-            PlayerBackgroundStyle.BLUR_GRADIENT -> Color.White
-            PlayerBackgroundStyle.GLOW -> Color.White
-            PlayerBackgroundStyle.GLOW_ANIMATED -> Color.White
-            PlayerBackgroundStyle.CUSTOM -> Color.White
-        }
+    val usesLightOwnSurface =
+        (playerDesignStyle == PlayerDesignStyle.V1 ||
+            playerDesignStyle == PlayerDesignStyle.V5 ||
+            playerDesignStyle in RedesignedPlayerStyles) &&
+            MaterialTheme.colorScheme.surface.luminance() >= 0.5f
 
-    val icBackgroundColor =
-        if (playerDesignStyle == PlayerDesignStyle.V7) Color.Black
-        else when (playerBackground) {
-            PlayerBackgroundStyle.DEFAULT -> MaterialTheme.colorScheme.surface
-            PlayerBackgroundStyle.BLUR -> Color.Black
-            PlayerBackgroundStyle.GRADIENT -> Color.Black
-            PlayerBackgroundStyle.COLORING -> Color.Black
-            PlayerBackgroundStyle.BLUR_GRADIENT -> Color.Black
-            PlayerBackgroundStyle.GLOW -> Color.Black
-            PlayerBackgroundStyle.GLOW_ANIMATED -> Color.Black
-            PlayerBackgroundStyle.CUSTOM -> Color.Black
-        }
+    val TextBackgroundColor = when {
+        playerDesignStyle == PlayerDesignStyle.V7 -> Color.White
+        usesLightOwnSurface -> MaterialTheme.colorScheme.onBackground
+        playerBackground == PlayerBackgroundStyle.DEFAULT -> MaterialTheme.colorScheme.onBackground
+        else -> Color.White
+    }
+
+    val icBackgroundColor = when {
+        playerDesignStyle == PlayerDesignStyle.V7 -> Color.Black
+        usesLightOwnSurface -> MaterialTheme.colorScheme.surface
+        playerBackground == PlayerBackgroundStyle.DEFAULT -> MaterialTheme.colorScheme.surface
+        else -> Color.Black
+    }
 
     val (textButtonColor, iconButtonColor) = when (playerButtonsStyle) {
         PlayerButtonsStyle.DEFAULT -> Pair(TextBackgroundColor, icBackgroundColor)

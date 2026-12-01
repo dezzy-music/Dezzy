@@ -6,11 +6,7 @@
 
 package com.dezzy.music.ui.screens.settings
 
-import android.app.Activity
-import android.content.Intent
 import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
@@ -53,8 +49,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -71,7 +65,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.dezzy.music.LocalPlayerAwareWindowInsets
 import com.dezzy.music.R
@@ -86,13 +79,9 @@ import com.dezzy.music.ui.component.PreferenceGroupTitle
 import com.dezzy.music.ui.component.SwitchPreference
 import com.dezzy.music.ui.utils.backToMain
 import com.dezzy.music.utils.rememberPreference
-import com.dezzy.music.viewmodels.PoTokenState
-import com.dezzy.music.viewmodels.PoTokenViewModel
-
-private const val DEFAULT_EXTRACT_URL = "https://youtube.com/account"
 
 private val SUPPORTED_CLIENTS = listOf(
-    "web", "mweb", "web_safari", "web_embedded", "web_creator", "web_music"
+    "web", "mweb", "web_embedded", "web_remix", "tvhtml5"
 )
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -100,11 +89,9 @@ private val SUPPORTED_CLIENTS = listOf(
 fun PoTokenScreen(
     navController: NavController,
     scrollBehavior: TopAppBarScrollBehavior,
-    viewModel: PoTokenViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
     val clipboardManager = LocalClipboardManager.current
-    val tokenState by viewModel.state.collectAsState()
     var showRegenerateSheet by remember { mutableStateOf(false) }
     val regenerateSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
@@ -116,15 +103,15 @@ fun PoTokenScreen(
         PoTokenSourceUrlKey,
         defaultValue = ""
     )
-    var (storedGvsToken, onStoredGvsTokenChange) = rememberPreference(
+    val (storedGvsToken, _) = rememberPreference(
         PoTokenGvsKey,
         defaultValue = ""
     )
-    var (storedPlayerToken, onStoredPlayerTokenChange) = rememberPreference(
+    val (storedPlayerToken, _) = rememberPreference(
         PoTokenPlayerKey,
         defaultValue = ""
     )
-    var (storedVisitorData, onStoredVisitorDataChange) = rememberPreference(
+    val (storedVisitorData, _) = rememberPreference(
         VisitorDataKey,
         defaultValue = ""
     )
@@ -133,40 +120,12 @@ fun PoTokenScreen(
         defaultValue = ""
     )
 
-    val extractionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            val data = result.data
-            val gvsToken = data?.getStringExtra(PoTokenExtractionActivity.EXTRA_GVS_TOKEN).orEmpty()
-            val playerToken = data?.getStringExtra(PoTokenExtractionActivity.EXTRA_PLAYER_TOKEN).orEmpty()
-            val visitorData = data?.getStringExtra(PoTokenExtractionActivity.EXTRA_VISITOR_DATA).orEmpty()
-
-            if (gvsToken.isNotBlank() && playerToken.isNotBlank() && visitorData.isNotBlank()) {
-                viewModel.onTokensExtracted(
-                    visitorData = visitorData,
-                    poToken = gvsToken,
-                    playerToken = playerToken,
-                )
-            } else {
-                viewModel.onExtractionError(context.getString(R.string.token_generation_failed))
-            }
-        } else {
-            val error = result.data?.getStringExtra(PoTokenExtractionActivity.EXTRA_ERROR).orEmpty()
-            if (error.isNotBlank()) {
-                viewModel.onExtractionError(error)
-            }
-        }
-    }
-
     val coroutineScope = rememberCoroutineScope()
     val launchExtraction: () -> Unit = {
-        viewModel.resetState()
         Toast.makeText(context, R.string.generating_tokens, Toast.LENGTH_SHORT).show()
         coroutineScope.launch {
-            // Mint a genuine BotGuard token via the playback pipeline. This replaces the old
-            // WebView flow that produced fake tokens YouTube always rejected.
             val ok = com.dezzy.music.playback.potoken.PlaybackPoTokenController.forceRefresh()
+            if (ok && !webClientPoTokenEnabled) onWebClientPoTokenEnabledChange(true)
             Toast.makeText(
                 context,
                 if (ok) R.string.tokens_generated else R.string.token_generation_failed,
@@ -176,39 +135,9 @@ fun PoTokenScreen(
     }
 
     val hasCookie = innerTubeCookie.isNotBlank()
-
-    LaunchedEffect(tokenState) {
-        when (val state = tokenState) {
-            is PoTokenState.Success -> {
-                onStoredGvsTokenChange(state.gvsToken)
-                onStoredPlayerTokenChange(state.playerToken)
-                onStoredVisitorDataChange(state.visitorData)
-                // Generating a PoToken is useless unless it is actually applied to
-                // playback requests. Without these flags the token stays gated off
-                // (PlaybackAuthState.resolvePlayerPoToken/resolveGvsPoToken return null),
-                // so YouTube keeps rejecting streams with bot detection.
-                if (!webClientPoTokenEnabled) onWebClientPoTokenEnabledChange(true)
-                Toast.makeText(context, R.string.tokens_generated, Toast.LENGTH_SHORT).show()
-            }
-            is PoTokenState.Error -> {
-                Toast.makeText(context, state.message, Toast.LENGTH_LONG).show()
-            }
-            else -> {}
-        }
-    }
-
-    val displayGvsToken = when (val s = tokenState) {
-        is PoTokenState.Success -> s.gvsToken
-        else -> storedGvsToken
-    }
-    val displayPlayerToken = when (val s = tokenState) {
-        is PoTokenState.Success -> s.playerToken
-        else -> storedPlayerToken
-    }
-    val displayVisitorData = when (val s = tokenState) {
-        is PoTokenState.Success -> s.visitorData
-        else -> storedVisitorData
-    }
+    val displayGvsToken = storedGvsToken
+    val displayPlayerToken = storedPlayerToken
+    val displayVisitorData = storedVisitorData
 
     if (showRegenerateSheet) {
         ModalBottomSheet(

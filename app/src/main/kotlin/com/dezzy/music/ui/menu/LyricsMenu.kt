@@ -63,8 +63,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
-import me.bush.translator.Translator
-import me.bush.translator.Language
+import com.dezzy.music.utils.SimpleTranslator
 import com.dezzy.music.utils.TranslatorLanguages
 import com.dezzy.music.utils.TranslatorLang
 import androidx.compose.runtime.produceState
@@ -405,24 +404,10 @@ fun LyricsMenu(
                             val languageName = selectedLanguageName
                             coroutineScope.launch {
                                 try {
-                                    val lang = try {
-                                        Language(languageCode)
-                                    } catch (e: Exception) {
-                                        try { Language(languageName) } catch (_: Exception) { null }
-                                    }
-
-                                    if (lang == null) {
-                                        Toast.makeText(
-                                            context,
-                                            "Unsupported language: $languageName",
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-                                        return@launch
-                                    }
-
+                                    val targetIso = SimpleTranslator.toIsoLanguageCode(
+                                        languageCode.ifBlank { languageName }
+                                    )
                                     val translatedLyrics = withContext(Dispatchers.IO) {
-                                        val translator = Translator()
-
                                         val lines = inputText.split("\n")
                                         val tsRegex =
                                             Regex("^((?:\\[[0-9]{2}:[0-9]{2}(?:\\.[0-9]+)?\\])+)")
@@ -449,47 +434,12 @@ fun LyricsMenu(
                                         val translatedMap = mutableMapOf<Int, String>()
 
                                         if (translatableIndices.isNotEmpty()) {
-                                            var sep = "<<<SEP-${UUID.randomUUID()}>>>"
-                                            while (contents.any { it?.contains(sep) == true }) {
-                                                sep = "<<<SEP-${UUID.randomUUID()}>>>"
-                                            }
-
-                                            val maxCharsPerRequest = 4000
-                                            val maxItemsPerBatch = 50
-
-                                            var cursor = 0
-                                            while (cursor < translatableIndices.size) {
-                                                var currentChars = 0
-                                                val batchIndices = mutableListOf<Int>()
-                                                while (cursor < translatableIndices.size && batchIndices.size < maxItemsPerBatch) {
-                                                    val idx = translatableIndices[cursor]
-                                                    val pieceLen = contents[idx]!!.length
-                                                    if (batchIndices.isEmpty() || currentChars + pieceLen + sep.length <= maxCharsPerRequest) {
-                                                        batchIndices.add(idx)
-                                                        currentChars += pieceLen + sep.length
-                                                        cursor++
-                                                    } else break
-                                                }
-
-                                                val batchTexts = batchIndices.map { contents[it]!! }
-                                                val joined = batchTexts.joinToString(separator = sep)
-                                                val translatedJoined =
-                                                    translator.translateBlocking(joined, lang).translatedText
-
-                                                val parts = translatedJoined.split(sep)
-                                                if (parts.size == batchTexts.size) {
-                                                    for (i in batchIndices.indices) {
-                                                        translatedMap[batchIndices[i]] = parts[i]
-                                                    }
-                                                } else {
-                                                    for (idx in batchIndices) {
-                                                        val original = contents[idx]!!
-                                                        val singleTranslated = runCatching {
-                                                            translator.translateBlocking(original, lang).translatedText
-                                                        }.getOrNull() ?: original
-                                                        translatedMap[idx] = singleTranslated
-                                                    }
-                                                }
+                                            val batchTexts = translatableIndices.map { contents[it]!! }
+                                            val translatedBatch =
+                                                SimpleTranslator.translateLines(batchTexts, targetIso).getOrThrow()
+                                            for (i in translatableIndices.indices) {
+                                                translatedMap[translatableIndices[i]] =
+                                                    translatedBatch.getOrElse(i) { batchTexts[i] }
                                             }
                                         }
 

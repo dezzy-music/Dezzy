@@ -98,39 +98,44 @@ class InnerTube {
             authState = authState.copy(cookie = value).normalized()
         }
 
+    private fun rebuildHttpClient() {
+        httpClient.close()
+        httpClient = createClient()
+    }
+
     var proxy: Proxy? = null
         set(value) {
+            if (field == value) return
             field = value
-            httpClient.close()
-            httpClient = createClient()
+            rebuildHttpClient()
         }
 
     var proxyUsername: String? = null
         set(value) {
+            if (field == value) return
             field = value
-            httpClient.close()
-            httpClient = createClient()
+            rebuildHttpClient()
         }
 
     var proxyPassword: String? = null
         set(value) {
+            if (field == value) return
             field = value
-            httpClient.close()
-            httpClient = createClient()
+            rebuildHttpClient()
         }
 
     internal var proxySelector: RotatingProxySelector? = null
         set(value) {
+            if (field === value) return
             field = value
-            httpClient.close()
-            httpClient = createClient()
+            rebuildHttpClient()
         }
 
     var dns: Dns = Dns.SYSTEM
         set(value) {
+            if (field == value) return
             field = value
-            httpClient.close()
-            httpClient = createClient()
+            rebuildHttpClient()
         }
 
     var useLoginForBrowse: Boolean = false

@@ -76,9 +76,13 @@ data class PlaybackAuthState(
     companion object {
         val EMPTY = PlaybackAuthState()
 
-        internal fun needsServiceIntegrity(client: YouTubeClient): Boolean {
-            return true
-        }
+        internal fun needsServiceIntegrity(client: YouTubeClient): Boolean =
+            when (client.clientName.uppercase(Locale.US)) {
+                "WEB", "WEB_REMIX", "MWEB", "WEB_EMBEDDED_PLAYER",
+                "TVHTML5", "TVHTML5_SIMPLY_EMBEDDED_PLAYER", "TVHTML5_SIMPLY",
+                -> true
+                else -> false
+            }
     }
 }
 

@@ -8,13 +8,15 @@
 
 package com.dezzy.music.viewmodels
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dezzy.music.innertube.YouTube
 import com.dezzy.music.innertube.models.PlaylistItem
 import com.dezzy.music.innertube.models.SongItem
-import com.dezzy.music.innertube.utils.completed
 import com.dezzy.music.db.MusicDatabase
 import com.dezzy.music.utils.reportException
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -66,7 +68,7 @@ class OnlinePlaylistViewModel @Inject constructor(
     private val viewCountsInFlight = mutableSetOf<String>()
     private val viewCountsSemaphore = Semaphore(permits = 4)
 
-    var continuation: String? = null
+    var continuation by mutableStateOf<String?>(null)
         private set
 
     init {
@@ -78,23 +80,26 @@ class OnlinePlaylistViewModel @Inject constructor(
     }
 
     fun loadMoreSongs() {
-        if (_isLoadingMore.value) return // Prevent multiple concurrent requests
-        
-        continuation?.let {
-            viewModelScope.launch(Dispatchers.IO) {
-                _isLoadingMore.value = true
-                YouTube.playlistContinuation(it)
+        if (_isLoadingMore.value || _isLoading.value || _isRefreshing.value) return
+        val token = continuation?.takeUnless(String::isBlank) ?: return
+
+        viewModelScope.launch(Dispatchers.IO) {
+            _isLoadingMore.value = true
+            try {
+                YouTube.playlistContinuation(token)
                     .onSuccess { playlistContinuationPage ->
-                        val currentSongs = playlistSongs.value.toMutableList()
-                        currentSongs.addAll(playlistContinuationPage.songs)
-                        playlistSongs.value = currentSongs.distinctBy { it.id }
-                        continuation = playlistContinuationPage.continuation
-                        prefetchViewCounts(playlistContinuationPage.songs.map { song -> song.id })
-                        _isLoadingMore.value = false
+                        val nextSongs = playlistContinuationPage.songs
+                        playlistSongs.update { current ->
+                            (current + nextSongs).distinctBy { it.id }
+                        }
+                        val nextToken = playlistContinuationPage.continuation?.takeUnless(String::isBlank)
+                        continuation = if (nextToken == token) null else nextToken
+                        prefetchViewCounts(nextSongs.map { song -> song.id })
                     }.onFailure { throwable ->
-                        _isLoadingMore.value = false
                         reportException(throwable)
                     }
+            } finally {
+                _isLoadingMore.value = false
             }
         }
     }
@@ -121,11 +126,12 @@ class OnlinePlaylistViewModel @Inject constructor(
 
             YouTube
                 .playlist(playlistId)
-                .completed()
                 .onSuccess { playlistPage ->
                     playlist.value = playlistPage.playlist
                     playlistSongs.value = playlistPage.songs.distinctBy { it.id }
-                    continuation = playlistPage.songsContinuation
+                    continuation =
+                        playlistPage.songsContinuation?.takeUnless(String::isBlank)
+                            ?: playlistPage.continuation?.takeUnless(String::isBlank)
                     prefetchViewCounts(playlistPage.songs.map { song -> song.id })
                 }.onFailure { throwable ->
                     _error.value = throwable.message ?: "Failed to load playlist"

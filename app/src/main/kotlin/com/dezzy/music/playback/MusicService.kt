@@ -2233,7 +2233,8 @@ class MusicService :
                             1f
                         }
                     } else if (format == null) {
-                        normalizeFactor.value
+                        com.dezzy.music.audio.DezzyEqManager.setNormalizationBoostDb(0f)
+                        1f
                     } else {
                         if (targetOffsetDb <= 0f) {
                             com.dezzy.music.audio.DezzyEqManager.setNormalizationBoostDb(0f)
@@ -6340,20 +6341,31 @@ class MusicService :
             }
         }
 
+        val hasPartialPlayerCache =
+            currentMediaId != null &&
+                runCatching { playerCache.getCachedSpans(currentMediaId).isNotEmpty() }.getOrDefault(false)
+        val isCacheMismatchError =
+            hasPartialPlayerCache && (
+                error.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED ||
+                    error.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED ||
+                    error.errorCode == PlaybackException.ERROR_CODE_IO_UNSPECIFIED
+                )
+
         val shouldAttemptStreamRefresh =
             currentMediaId != null && (
                 error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS ||
                     error.errorCode == PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND ||
                     error.errorCode == PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE ||
+                    isCacheMismatchError ||
                     httpStatusCode in setOf(403, 404, 410, 416, 429, 500, 502, 503)
                 )
 
-        if (currentMediaId != null && error.errorCode == PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND) {
-            scope.launch(Dispatchers.IO) {
-                runCatching { downloadCache.removeResource(currentMediaId) }
-                runCatching { playerCache.removeResource(currentMediaId) }
-            }
-        }
+        val shouldPurgePlayerCacheBeforeRetry =
+            currentMediaId != null && (
+                error.errorCode == PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND ||
+                    error.errorCode == PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE ||
+                    isCacheMismatchError
+                )
 
         if (shouldAttemptStreamRefresh && currentMediaId != null && shouldSkipRedundantStreamRefresh(currentMediaId)) {
             Timber.tag("MusicService").w(
@@ -6381,8 +6393,21 @@ class MusicService :
             YTPlayerUtils.invalidateCachedStreamUrls(currentMediaId)
             playbackUrlCache.remove(currentMediaId)
             pendingStreamRefreshValidationMediaId = currentMediaId
-            player.prepare()
-            player.playWhenReady = true
+            if (shouldPurgePlayerCacheBeforeRetry) {
+                // Limpiar playerCache ANTES de re-preparar para no volver a leer spans rotos o de otro formato.
+                scope.launch {
+                    withContext(Dispatchers.IO) {
+                        runCatching { playerCache.removeResource(currentMediaId) }
+                    }
+                    if (player.currentMediaItem?.mediaId == currentMediaId) {
+                        player.prepare()
+                        player.playWhenReady = true
+                    }
+                }
+            } else {
+                player.prepare()
+                player.playWhenReady = true
+            }
             return
         }
 
@@ -6533,18 +6558,17 @@ class MusicService :
             // ── Fast path 2: recently resolved URL still valid (in-memory, zero I/O) ──
             playbackUrlCache[mediaId]?.takeIf { it.second > System.currentTimeMillis() }?.let {
                 scope.launch(Dispatchers.IO) { recoverSong(mediaId) }
-                val length = if (dataSpec.length >= 0) minOf(dataSpec.length, CHUNK_LENGTH) else CHUNK_LENGTH
-                return@Factory dataSpec.withUri(it.first.toUri()).subrange(dataSpec.uriPositionOffset, length)
+                return@Factory dataSpec.withUri(it.first.toUri())
             }
 
-            // ── Fast path 3: fully cached in player cache (loop mode or known length) ──
+            // ── Fast path 3: truly cached for the requested range in download/player cache ──
             val requiredCachedLength =
                 if (dataSpec.length >= 0) {
                     dataSpec.length
                 } else {
                     val contentLength =
                         runBlocking(Dispatchers.IO) {
-                            database.formatOnce(mediaId)?.contentLength
+                            database.formatOnce(mediaId)?.contentLength?.takeIf { it > 0L }
                         } ?: runCatching {
                             downloadCache
                                 .getContentMetadata(mediaId)
@@ -6560,13 +6584,10 @@ class MusicService :
                     }
                 }
 
-            val cachedSpans = playerCache.getCachedSpans(mediaId)
-            val isLoopingOrCached = cachedRepeatMode == Player.REPEAT_MODE_ONE && cachedSpans.isNotEmpty()
-            if (requiredCachedLength != null || isLoopingOrCached) {
+            if (requiredCachedLength != null) {
                 val isFullyCached =
-                    isLoopingOrCached ||
-                        downloadCache.isCached(mediaId, dataSpec.position, requiredCachedLength ?: 1L) ||
-                        playerCache.isCached(mediaId, dataSpec.position, requiredCachedLength ?: 1L)
+                    downloadCache.isCached(mediaId, dataSpec.position, requiredCachedLength) ||
+                        playerCache.isCached(mediaId, dataSpec.position, requiredCachedLength)
                 if (isFullyCached) {
                     scope.launch(Dispatchers.IO) { recoverSong(mediaId) }
                     return@Factory dataSpec
@@ -6693,8 +6714,7 @@ class MusicService :
 
                 playbackUrlCache[mediaId] =
                     streamUrl to System.currentTimeMillis() + (nonNullPlayback.streamExpiresInSeconds * 1000L)
-                val length = if (dataSpec.length >= 0) minOf(dataSpec.length, CHUNK_LENGTH) else CHUNK_LENGTH
-                return@Factory dataSpec.withUri(streamUrl.toUri()).subrange(dataSpec.uriPositionOffset, length)
+                return@Factory dataSpec.withUri(streamUrl.toUri())
             }
         }
         // Las canciones locales importadas (LOCAL_*) se rutean a archivo antes de
@@ -6848,8 +6868,8 @@ class MusicService :
             .setBufferDurationsMs(
                 /* minBufferMs = */ DefaultLoadControl.DEFAULT_MIN_BUFFER_MS,
                 /* maxBufferMs = */ 15 * 60 * 1000,
-                // Arranque agresivo tipo BitChord (500 ms) para iniciar audio al instante.
-                /* bufferForPlaybackMs = */ 500,
+                // Margen de 1200 ms al arrancar para evitar micro-rebufferings en el primer segundo.
+                /* bufferForPlaybackMs = */ 1_200,
                 /* bufferForPlaybackAfterRebufferMs = */ 2_000,
             )
             .setTargetBufferBytes(8 * 1024 * 1024)

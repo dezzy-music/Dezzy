@@ -13,6 +13,7 @@ import okhttp3.Request
 import org.json.JSONArray
 import java.net.URLEncoder
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
 /**
@@ -32,7 +33,33 @@ object SimpleTranslator {
         .build()
 
     // Small in-memory cache so re-tapping "translate" on the same comment is instant.
-    private val cache = HashMap<String, String>()
+    private val cache = ConcurrentHashMap<String, String>()
+
+    /** Maps human/enum language names (e.g. "ENGLISH", "CHINESE_SIMPLIFIED") to ISO codes for gtx. */
+    fun toIsoLanguageCode(nameOrCode: String): String {
+        val raw = nameOrCode.trim()
+        if (raw.isEmpty()) return deviceTargetLanguage()
+        if (raw.length in 2..5 && raw.all { it.isLetter() || it == '-' }) {
+            return raw.lowercase(Locale.ROOT)
+        }
+        val key = raw.uppercase(Locale.ROOT).replace(' ', '_')
+        KNOWN_LANGUAGE_CODES[key]?.let { return it }
+        val normalized = key.replace('_', ' ')
+        Locale.getISOLanguages().firstOrNull { iso ->
+            Locale.forLanguageTag(iso).getDisplayLanguage(Locale.ENGLISH).equals(normalized, ignoreCase = true)
+        }?.let { return it }
+        return deviceTargetLanguage()
+    }
+
+    private val KNOWN_LANGUAGE_CODES = mapOf(
+        "CHINESE" to "zh-CN",
+        "CHINESE_SIMPLIFIED" to "zh-CN",
+        "CHINESE_TRADITIONAL" to "zh-TW",
+        "FILIPINO" to "tl",
+        "HEBREW" to "iw",
+        "JAVANESE" to "jw",
+        "MYANMAR_BURMESE" to "my",
+    )
 
     /** Device UI language as a 2-letter code (e.g. "es", "en"), used as the default target. */
     fun deviceTargetLanguage(): String =

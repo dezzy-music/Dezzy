@@ -15,25 +15,16 @@ import com.dezzy.music.constants.PlayerStreamClient
 import com.dezzy.music.innertube.NewPipeUtils
 import com.dezzy.music.innertube.YouTube
 import com.dezzy.music.innertube.models.YouTubeClient
-import com.dezzy.music.innertube.models.YouTubeClient.Companion.IOS
-import com.dezzy.music.innertube.models.YouTubeClient.Companion.TVHTML5_SIMPLY_EMBEDDED_PLAYER
-import com.dezzy.music.innertube.models.YouTubeClient.Companion.WEB_REMIX
-import com.dezzy.music.innertube.models.YouTubeClient.Companion.ANDROID_TESTSUITE
-import com.dezzy.music.innertube.models.response.PlayerResponse
-import com.dezzy.music.innertube.models.YouTubeClient.Companion.ANDROID_CREATOR
 import com.dezzy.music.innertube.models.YouTubeClient.Companion.ANDROID_MUSIC
-import com.dezzy.music.innertube.models.YouTubeClient.Companion.ANDROID_TESTSUITE
-import com.dezzy.music.innertube.models.YouTubeClient.Companion.ANDROID_UNPLUGGED
-import com.dezzy.music.innertube.models.YouTubeClient.Companion.ANDROID_VR_1_43_32
-import com.dezzy.music.innertube.models.YouTubeClient.Companion.ANDROID_VR_1_61_48
 import com.dezzy.music.innertube.models.YouTubeClient.Companion.ANDROID_VR_NO_AUTH
-import com.dezzy.music.innertube.models.YouTubeClient.Companion.IPADOS
-import com.dezzy.music.innertube.models.YouTubeClient.Companion.IOS_MUSIC
+import com.dezzy.music.innertube.models.YouTubeClient.Companion.IOS
 import com.dezzy.music.innertube.models.YouTubeClient.Companion.MOBILE
 import com.dezzy.music.innertube.models.YouTubeClient.Companion.TVHTML5
+import com.dezzy.music.innertube.models.YouTubeClient.Companion.TVHTML5_SIMPLY_EMBEDDED_PLAYER
 import com.dezzy.music.innertube.models.YouTubeClient.Companion.VISIONOS
 import com.dezzy.music.innertube.models.YouTubeClient.Companion.WEB
-import com.dezzy.music.innertube.models.YouTubeClient.Companion.WEB_CREATOR
+import com.dezzy.music.innertube.models.YouTubeClient.Companion.WEB_REMIX
+import com.dezzy.music.innertube.models.response.PlayerResponse
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import timber.log.Timber
@@ -94,26 +85,18 @@ object YTPlayerUtils {
      */
     private val MAIN_CLIENT: YouTubeClient = WEB_REMIX
     /**
-     * Clients used for fallback streams in case the streams of the main client do not work.
+     * Active fallback stream clients ordered by reliability without legacy/duplicate client bloat.
      */
     private val STREAM_FALLBACK_CLIENTS: Array<YouTubeClient> = arrayOf(
+        ANDROID_VR_NO_AUTH,
+        VISIONOS,
         IOS,
         MOBILE,
         ANDROID_MUSIC,
-        IOS_MUSIC,
-        ANDROID_VR_NO_AUTH,
-        ANDROID_VR_1_61_48,
-        ANDROID_VR_1_43_32,
-        ANDROID_CREATOR,
-        ANDROID_TESTSUITE,
-        ANDROID_UNPLUGGED,
-        IPADOS,
-        VISIONOS,
-        TVHTML5,
         TVHTML5_SIMPLY_EMBEDDED_PLAYER,
+        TVHTML5,
         WEB,
-        WEB_CREATOR,
-        WEB_REMIX
+        WEB_REMIX,
     )
     private data class CachedStreamUrl(
         val url: String,
@@ -339,16 +322,11 @@ object YTPlayerUtils {
     )
 
     private val VIDEO_MODE_CLIENTS: List<YouTubeClient> = listOf(
-        // WEB first: ANDROID_VR / IOS / TVHTML5 are currently rejected by YouTube
-        // with LOGIN_REQUIRED ("Sign in to confirm you're not a bot") because those
-        // requests go out without a poToken. WEB mints a fresh per-video player
-        // poToken through the BotGuard bridge (PlaybackPoTokenController), so it is
-        // the client that can actually return streamingData for video mode.
+        // WEB mints a fresh per-video player poToken through BotGuard, followed by direct VR/visionOS.
         WEB,
-        ANDROID_VR_1_61_48,
-        ANDROID_VR_1_43_32,
+        ANDROID_VR_NO_AUTH,
+        VISIONOS,
         IOS,
-        ANDROID_TESTSUITE,
         TVHTML5,
     )
 

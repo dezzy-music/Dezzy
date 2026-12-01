@@ -15,12 +15,10 @@ import java.util.concurrent.TimeUnit
 class RotatingProxyClient {
     private val selector = RotatingProxySelector()
 
-    private val client: OkHttpClient =
+    private val fetchClient: OkHttpClient =
         OkHttpClient.Builder()
-            .proxySelector(selector)
-            .connectTimeout(10, TimeUnit.SECONDS)
-            .readTimeout(15, TimeUnit.SECONDS)
-            .retryOnConnectionFailure(false)
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(20, TimeUnit.SECONDS)
             .build()
 
     internal fun selector(): RotatingProxySelector = selector
@@ -31,36 +29,23 @@ class RotatingProxyClient {
 
     fun loadProxies(configs: List<ProxyConfig>) = selector.loadProxies(configs)
 
-    fun get(url: String): String {
-        val request = Request.Builder().url(url).build()
-        return client.newCall(request).execute().use { response ->
-            response.body?.string() ?: error("Empty response body for $url")
-        }
-    }
-
     suspend fun fetchAndLoad() {
         val configs = withContext(Dispatchers.IO) { fetchProxyConfigs() }
         selector.loadProxies(configs)
     }
 
     private fun fetchProxyConfigs(): List<ProxyConfig> {
-        val fetchClient =
-            OkHttpClient.Builder()
-                .connectTimeout(15, TimeUnit.SECONDS)
-                .readTimeout(20, TimeUnit.SECONDS)
-                .build()
         val request =
             Request.Builder()
                 .url("https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/http.txt")
                 .build()
         return fetchClient.newCall(request).execute().use { response ->
             if (!response.isSuccessful) return emptyList()
-            response.body?.string()
-                ?.lineSequence()
-                ?.mapNotNull(::parseProxyLine)
-                ?.take(100)
-                ?.toList()
-                ?: emptyList()
+            response.body.string()
+                .lineSequence()
+                .mapNotNull(::parseProxyLine)
+                .take(100)
+                .toList()
         }
     }
 

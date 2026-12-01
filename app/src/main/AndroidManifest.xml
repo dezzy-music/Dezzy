@@ -641,11 +641,6 @@
         </activity>
 
         <activity
-            android:name=".ui.screens.settings.PoTokenExtractionActivity"
-            android:exported="false"
-            android:theme="@style/Theme.Dezzy" />
-
-        <activity
             android:name=".recognition.RecognitionCapturePermissionActivity"
             android:excludeFromRecents="true"
             android:exported="false"

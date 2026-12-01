@@ -98,8 +98,8 @@ android {
         applicationId = "com.dezzy.music"
         minSdk = 26
         targetSdk = 36
-        versionCode = 145
-        versionName = "3.0.14"
+        versionCode = 146
+        versionName = "3.0.15"
 //        versionName = "3.0.2-$gitCommit"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -131,7 +131,7 @@ android {
         externalNativeBuild {
             cmake {
                 cppFlags.add("-std=c++20")
-                arguments.add("-DANDROID_STL=c++_shared")
+                arguments.add("-DANDROID_STL=c++_static")
             }
         }
     }
@@ -202,7 +202,6 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
-        prefab = true
     }
 
     dependenciesInfo {
@@ -232,9 +231,10 @@ android {
         }
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
-            excludes += "META-INF/NOTICE.md"
-            excludes += "META-INF/CONTRIBUTORS.md"
-            excludes += "META-INF/LICENSE.md"
+            excludes += "META-INF/*.md"
+            excludes += "META-INF/*.txt"
+            excludes += "DebugProbesKt.bin"
+            excludes += "kotlin-tooling-metadata.json"
         }
     }
 
@@ -254,7 +254,6 @@ ksp {
 }
 
 dependencies {
-    implementation("com.google.oboe:oboe:1.8.1")
     implementation(libs.guava)
     implementation(libs.coroutines.guava)
     implementation(libs.concurrent.futures)
@@ -272,9 +271,7 @@ dependencies {
     implementation(libs.compose.ui.util)
     implementation(libs.media)
     implementation(libs.ui.graphics)
-    implementation(libs.ui.tooling.preview)
     implementation(libs.backdrop)
-    implementation(libs.kashif.mehmood.km.backdrop)
     implementation(libs.dev.haze)
     compileOnly("androidx.compose.ui:ui-tooling-preview:${libs.versions.compose.get()}")
     debugImplementation("androidx.compose.ui:ui-tooling-preview:${libs.versions.compose.get()}")
@@ -286,9 +283,6 @@ dependencies {
     implementation(libs.viewmodel)
     implementation(libs.viewmodel.compose)
 
-    implementation("io.ktor:ktor-client-content-negotiation:3.0.3")
-    implementation("io.ktor:ktor-serialization-kotlinx-json:3.0.3")
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.0")
     // Red social P2P (Nostr): curva secp256k1 para firmas Schnorr y cifrado NIP-44.
     implementation("org.bouncycastle:bcprov-jdk18on:1.79")
 
@@ -338,6 +332,7 @@ dependencies {
 
     implementation(libs.ktor.client.core)
     implementation(libs.ktor.client.okhttp)
+    implementation(libs.ktor.client.content.negotiation)
     implementation(libs.ktor.serialization.json)
     implementation(libs.innertubex)
     implementation(libs.kotlinx.serialization.protobuf)
@@ -353,7 +348,6 @@ dependencies {
     implementation(libs.jaudiotagger)
     implementation(libs.androidx.browser)
     testImplementation(libs.junit)
-    implementation("com.github.therealbush:translator:1.1.1")
     implementation("com.google.mlkit:language-id:17.0.6")
     // Traducción offline on-device (letras sin IA); cada modelo de idioma pesa ~30 MB
     implementation("com.google.mlkit:translate:17.0.3")
@@ -365,7 +359,6 @@ dependencies {
     implementation("org.osmdroid:osmdroid-android:6.1.20")
     implementation("androidx.lifecycle:lifecycle-process:2.10.0")
     implementation("androidx.compose.material3.adaptive:adaptive:1.2.0")
-    implementation("net.jthink:jaudiotagger:3.0.1")
 }
 
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {

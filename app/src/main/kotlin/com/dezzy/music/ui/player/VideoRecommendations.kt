@@ -7,21 +7,26 @@
 package com.dezzy.music.ui.player
 
 import android.view.LayoutInflater
+import androidx.annotation.OptIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
+import java.util.WeakHashMap
 import com.dezzy.music.R
 import com.dezzy.music.constants.VideoResizeMode
 import com.dezzy.music.innertube.YouTube
@@ -264,11 +269,16 @@ class VideoRecommendations(private val scope: CoroutineScope) {
     }
 }
 
+/** Registro global del último PlayerView dueño de cada ExoPlayer para traspaso atómico sin fotogramas en negro. */
+private val activePlayerViews = WeakHashMap<ExoPlayer, PlayerView>()
+private val lastPlayerByView = WeakHashMap<PlayerView, ExoPlayer>()
+
 /**
  * Superficie de video (PlayerView con TextureView, sin controlador). Solo se engancha al
- * reproductor mientras [active]: así dos superficies (la cabecera de "Solo videos" y su
- * ventanita flotante, o el video y la pantalla completa) se pasan el video sin pelearse.
+ * reproductor mientras [active]: usa `PlayerView.switchTargetView` al pasar entre vistas
+ * (inline ↔ pantalla completa / PiP) para no dejar al códec sin superficie ni perder fotogramas.
  */
+@OptIn(UnstableApi::class)
 @Composable
 internal fun VideoSurface(
     player: ExoPlayer?,
@@ -277,19 +287,60 @@ internal fun VideoSurface(
     resizeMode: Int = AspectRatioFrameLayout.RESIZE_MODE_FIT,
     /** La superficie de la capa de imagen en imagen: es la única activa en PiP. */
     pipSurface: Boolean = false,
+    onAttachedChange: ((Boolean) -> Unit)? = null,
 ) {
     val inPip by com.dezzy.music.video.VideoPipState.inPip.collectAsState()
     val attached = active && (pipSurface || !inPip)
+    val latestOnAttached by rememberUpdatedState(onAttachedChange)
+
+    DisposableEffect(Unit) {
+        onDispose { latestOnAttached?.invoke(false) }
+    }
+
     AndroidView(
         factory = { ctx ->
-            LayoutInflater.from(ctx).inflate(R.layout.video_player_view, null, false) as PlayerView
+            (LayoutInflater.from(ctx).inflate(R.layout.video_player_view, null, false) as PlayerView).apply {
+                useController = false
+            }
         },
         update = { view ->
-            val target = if (attached) player else null
-            if (view.player !== target) view.player = target
             if (view.resizeMode != resizeMode) view.resizeMode = resizeMode
+            val prevPlayer = lastPlayerByView[view]
+            if (attached && player != null) {
+                val prevOwner = activePlayerViews[player]
+                if (prevOwner !== view) {
+                    if (prevOwner != null && prevOwner.player === player) {
+                        PlayerView.switchTargetView(player, prevOwner, view)
+                    } else if (view.player !== player) {
+                        view.player = player
+                    }
+                    activePlayerViews[player] = view
+                    lastPlayerByView[view] = player
+                    latestOnAttached?.invoke(true)
+                }
+            } else {
+                if (prevPlayer != null && activePlayerViews[prevPlayer] === view) {
+                    activePlayerViews.remove(prevPlayer)
+                    if (view.player === prevPlayer) view.player = null
+                } else if (view.player != null && activePlayerViews[view.player] === view) {
+                    activePlayerViews.remove(view.player)
+                    view.player = null
+                }
+                lastPlayerByView.remove(view)
+                latestOnAttached?.invoke(false)
+            }
         },
-        onRelease = { it.player = null },
+        onRelease = { view ->
+            val p = lastPlayerByView.remove(view)
+            if (p != null && activePlayerViews[p] === view) {
+                activePlayerViews.remove(p)
+                if (view.player === p) view.player = null
+            } else if (view.player != null && activePlayerViews[view.player] === view) {
+                activePlayerViews.remove(view.player)
+                view.player = null
+            }
+            latestOnAttached?.invoke(false)
+        },
         modifier = modifier,
     )
 }

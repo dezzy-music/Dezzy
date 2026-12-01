@@ -1606,7 +1606,7 @@ private fun AnimatedWordV2(
             .drawBehind {
                 if (glassCardAlpha > 0f) {
                     drawRoundRect(
-                        color = Color.White.copy(alpha = glassCardAlpha),
+                        color = textColor.copy(alpha = glassCardAlpha),
                         cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx())
                     )
                 }
@@ -1631,7 +1631,7 @@ private fun AnimatedWordV2(
                 LyricsV2Style.HEAT_MAP -> {
                     when {
                         progress < 0.5f -> androidx.compose.ui.graphics.lerp(Color(0xFF00E5FF), Color(0xFFFF9100), progress * 2f)
-                        else -> androidx.compose.ui.graphics.lerp(Color(0xFFFF9100), Color.White, (progress - 0.5f) * 2f)
+                        else -> androidx.compose.ui.graphics.lerp(Color(0xFFFF9100), textColor, (progress - 0.5f) * 2f)
                     }
                 }
                 LyricsV2Style.CHROMATIC -> {

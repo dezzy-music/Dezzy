@@ -90,6 +90,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.lerp as lerpColor
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.animation.AnimatedVisibility
@@ -427,6 +429,7 @@ fun Lyrics(
     // iPod player's split pane) where the global size (26sp default) would be huge next
     // to the host's ~8sp typography.
     textSizeOverride: Float? = null,
+    textColorOverride: Color? = null,
 ) {
     val playerConnection = LocalPlayerConnection.current ?: return
     val menuState = LocalMenuState.current
@@ -700,9 +703,24 @@ fun Lyrics(
         }
     }
 
-    val lyricsBaseColor = if (useDarkTheme || playerBackground != PlayerBackgroundStyle.DEFAULT) Color.White else Color.Black
-    val lyricsGlowColor = remember(gradientColors, useDarkTheme, playerBackground) {
-        gradientColors.firstOrNull() ?: if (useDarkTheme || playerBackground != PlayerBackgroundStyle.DEFAULT) Color.White else Color.Black
+    // "Desenfoque estilo Apple Music" (Apariencia): difumina las líneas inactivas.
+    val lyricsLineBlur by rememberPreference(AppleMusicLyricsBlurKey, true)
+    // "Desenfoque de letras estándar" (Apariencia): portada difuminada de fondo.
+    val lyricsStandardBlur by rememberPreference(LyricsStandardBlurKey, false)
+
+    val surfaceIsDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val hasDarkLyricsSurface = textColorOverride == null &&
+        (surfaceIsDark || useDarkTheme || playerBackground != PlayerBackgroundStyle.DEFAULT || lyricsStandardBlur)
+    val lyricsBaseColor = textColorOverride ?: if (hasDarkLyricsSurface) Color.White else Color.Black
+    val lyricsGlowColor = remember(gradientColors, lyricsBaseColor, hasDarkLyricsSurface) {
+        val raw = gradientColors.firstOrNull()
+        when {
+            textColorOverride != null -> textColorOverride
+            raw == null -> lyricsBaseColor
+            !hasDarkLyricsSurface && raw.luminance() > 0.55f -> lerpColor(raw, Color.Black, 0.5f)
+            hasDarkLyricsSurface && raw.luminance() < 0.18f -> lerpColor(raw, Color.White, 0.55f)
+            else -> raw
+        }
     }
     val textColor = lyricsBaseColor
 
@@ -757,10 +775,6 @@ fun Lyrics(
     var showColorPickerDialog by remember { mutableStateOf(false) }
     var selectedGlassStyle by remember { mutableStateOf(LyricsGlassStyle.FrostedDark) }
     var paletteGlassStyle by remember { mutableStateOf<LyricsGlassStyle?>(null) }
-    // "Desenfoque estilo Apple Music" (Apariencia): difumina las líneas inactivas.
-    val lyricsLineBlur by rememberPreference(AppleMusicLyricsBlurKey, true)
-    // "Desenfoque de letras estándar" (Apariencia): portada difuminada de fondo.
-    val lyricsStandardBlur by rememberPreference(LyricsStandardBlurKey, false)
 
     var isSelectionModeActive by rememberSaveable { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(com.dezzy.music.lyrics.LyricsSelectionState.isSelectingForShare) {

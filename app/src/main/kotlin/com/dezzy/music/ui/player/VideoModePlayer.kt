@@ -423,6 +423,7 @@ private fun VideoModeScreen(
     }
 
     var fullscreen by rememberSaveable { mutableStateOf(false) }
+    var fullscreenSurfaceReady by remember(fullscreen) { mutableStateOf(false) }
     var showComments by remember { mutableStateOf(false) }
     var showPlaylistDialog by remember { mutableStateOf(false) }
     var showQuality by remember { mutableStateOf(false) }
@@ -552,8 +553,9 @@ private fun VideoModeScreen(
         ) {
             VideoStage(
                 player = videoPlayer,
-                // En PiP la superficie la pone la capa raíz de MainActivity (una sola a la vez).
-                surfaceActive = !fullscreen && !inPip,
+                // Mantiene la superficie previa viva hasta que pantalla completa enlace la suya
+                // mediante switchTargetView, evitando perder fotogramas o atascar el códec.
+                surfaceActive = (!fullscreen || !fullscreenSurfaceReady) && !inPip,
                 loading = loading,
                 playback = playback,
                 resizeMode = resizeModePref.toPlayerViewMode(),
@@ -691,6 +693,7 @@ private fun VideoModeScreen(
                 onCollapse = { fullscreen = false },
                 onToggleFullscreen = { fullscreen = false },
                 menuItems = menuItems,
+                onSurfaceAttachedChange = { fullscreenSurfaceReady = it },
                 modifier = Modifier.fillMaxSize(),
             )
         }
@@ -759,6 +762,7 @@ internal fun VideoStage(
     modifier: Modifier = Modifier,
     qualityLabel: String? = null,
     onOpenQuality: (() -> Unit)? = null,
+    onSurfaceAttachedChange: ((Boolean) -> Unit)? = null,
 ) {
     var controlsVisible by remember { mutableStateOf(true) }
     var hideTick by remember { mutableIntStateOf(0) }
@@ -820,6 +824,7 @@ internal fun VideoStage(
             player = player,
             active = surfaceActive,
             resizeMode = resizeMode,
+            onAttachedChange = onSurfaceAttachedChange,
             modifier = Modifier.fillMaxSize(),
         )
 
